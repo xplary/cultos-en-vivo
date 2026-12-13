@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Admin - I.E.B Cuerpo de Cristo</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
     html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -22,6 +24,7 @@
     .badge.offline { background: #e2e8f0; color: #475569; }
     .badge.live { background: #dc2626; color: #ffffff; }
 
+    /* Recuadros rectangulares 16:9 garantizados */
     .meet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; background: #0f172a; flex-shrink: 0; }
     .cam-card { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #1e293b; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 12px !important; text-align: center; padding: 6px; border: 2px solid #334155; }
     .cam-card video { width: 100%; height: 100%; object-fit: cover; transform: translateZ(0); }
@@ -56,7 +59,7 @@
       <input type="text" id="adminNameInput" placeholder="Tu nombre (ej. Juan Pérez)" autocomplete="name">
       <input type="password" id="adminPinInput" inputmode="numeric" placeholder="Contraseña / PIN">
       <div id="loginError" class="error-msg"></div>
-      <button type="button" id="btnEntrar" onclick="validarYEntrar()">Entrar a la Sala</button>
+      <button type="button" onclick="entrarSala()">Entrar a la Sala</button>
     </div>
   </div>
 
@@ -81,76 +84,25 @@
 
   <div id="streamLoader" class="stream-loader">
     <div class="mini-spin"></div>
-    <span>Conectando transmisión en vivo...</span>
+    <span>Iniciando transmisión en vivo...</span>
   </div>
 
   <div class="controls">
-    <button type="button" id="micBtn" class="btn btn-sec">🎤 Micro</button>
-    <button type="button" id="camBtn" class="btn btn-sec">📷 Cámara</button>
-    <button type="button" id="flipBtn" class="btn btn-flip" title="Voltear cámara">🔄</button>
-    <button type="button" id="liveBtn" class="btn btn-live">TRANSMITIR</button>
+    <button type="button" id="micBtn" class="btn btn-sec" onclick="toggleMic()">🎤 Micro</button>
+    <button type="button" id="camBtn" class="btn btn-sec" onclick="toggleCam()">📷 Cámara</button>
+    <button type="button" class="btn btn-flip" onclick="cambiarCamara()" title="Voltear cámara">🔄</button>
+    <button type="button" id="liveBtn" class="btn btn-live" onclick="toggleTransmision()">TRANSMITIR</button>
   </div>
 
   <div id="chatArea" class="chat-area"></div>
 
-  <form class="chat-form" id="chatForm">
+  <form class="chat-form" onsubmit="enviarMensaje(event)">
     <input type="text" id="msgInput" placeholder="Escribir en el chat..." required>
     <button type="submit" class="send-btn">Enviar</button>
   </form>
 
-  <!-- Script inmediato sin dependencias para validar el login al instante -->
   <script>
     const PIN_ADMIN = "1234";
-    const nameInput = document.getElementById('adminNameInput');
-    const pinInput = document.getElementById('adminPinInput');
-    const loginError = document.getElementById('loginError');
-
-    if (localStorage.getItem('ieb_admin_name')) {
-      nameInput.value = localStorage.getItem('ieb_admin_name');
-    }
-
-    function validarYEntrar() {
-      const rawName = nameInput.value.trim();
-      const pin = pinInput.value.trim();
-      loginError.style.display = 'none';
-
-      if (!rawName) {
-        loginError.textContent = "Por favor escribe tu nombre.";
-        loginError.style.display = 'block';
-        return;
-      }
-      if (pin !== PIN_ADMIN) {
-        loginError.textContent = "Contraseña incorrecta.";
-        loginError.style.display = 'block';
-        return;
-      }
-
-      localStorage.setItem('ieb_admin_name', rawName);
-      const displayName = rawName.toLowerCase().startsWith('hno') ? rawName : `Hno. ${rawName}`;
-      window.__iebDisplayName = displayName;
-      document.getElementById('labelLocal').textContent = displayName;
-      document.getElementById('loginOverlay').style.display = 'none';
-
-      if (typeof window.__iniciarSalaFirebase === 'function') {
-        window.__iniciarSalaFirebase(displayName);
-      } else {
-        window.__pendienteIniciar = true;
-      }
-    }
-
-    pinInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        validarYEntrar();
-      }
-    });
-  </script>
-
-  <!-- Módulo Firebase y WebRTC separado -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, set, push, onChildAdded, onValue, remove, onDisconnect, off } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
@@ -162,12 +114,16 @@
       measurementId: "G-PC8VKZ9DKG"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const servers = {
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }
+      ]
+    };
 
     const myAdminId = 'adm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
-    let myDisplayName = window.__iebDisplayName || "Admin";
+    let myDisplayName = "Admin";
     let facingMode = "user";
     let localStream = null;
     let remoteStream = null;
@@ -180,14 +136,29 @@
     let activeRoomPath = null;
     const viewerConnections = {};
 
+    const nameInput = document.getElementById('adminNameInput');
+    const pinInput = document.getElementById('adminPinInput');
+    const loginError = document.getElementById('loginError');
+
+    if (localStorage.getItem('ieb_admin_name')) {
+      nameInput.value = localStorage.getItem('ieb_admin_name');
+    }
+
+    pinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        entrarSala();
+      }
+    });
+
     async function obtenerStreamCamara() {
       try {
         return await navigator.mediaDevices.getUserMedia({
-          video: { facingMode, width: { ideal: 854 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+          video: { facingMode: facingMode, width: { ideal: 854 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
-      } catch (_) {
-        return await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: true });
+      } catch (e) {
+        return await navigator.mediaDevices.getUserMedia({ video: { facingMode: facingMode }, audio: true });
       }
     }
 
@@ -207,29 +178,48 @@
       }
     }
 
-    window.__iniciarSalaFirebase = async (nombre) => {
-      myDisplayName = nombre || window.__iebDisplayName || "Admin";
+    async function entrarSala() {
+      const rawName = nameInput.value.trim();
+      const pin = pinInput.value.trim();
+      loginError.style.display = 'none';
+
+      if (!rawName) {
+        loginError.textContent = "Por favor escribe tu nombre.";
+        loginError.style.display = 'block';
+        return;
+      }
+      if (pin !== PIN_ADMIN) {
+        loginError.textContent = "Contraseña incorrecta.";
+        loginError.style.display = 'block';
+        return;
+      }
+
+      localStorage.setItem('ieb_admin_name', rawName);
+      myDisplayName = rawName.toLowerCase().startsWith('hno') ? rawName : 'Hno. ' + rawName;
+      document.getElementById('labelLocal').textContent = myDisplayName;
+
       try {
         localStream = await obtenerStreamCamara();
         activeStream = localStream;
-        document.getElementById('localVideo').srcObject = localStream;
+        const localVid = document.getElementById('localVideo');
+        localVid.srcObject = localStream;
+        localVid.play().catch(() => {});
+
+        document.getElementById('loginOverlay').style.display = 'none';
 
         await registrarPresenciaYCamara(true);
         vigilarParticipantesYReconectar();
         sincronizarEstadoEnVivo();
       } catch (err) {
-        alert("Permite el acceso a cámara y micrófono en tu navegador.");
+        loginError.textContent = "Activa los permisos de cámara y micrófono en tu navegador.";
+        loginError.style.display = 'block';
       }
-    };
-
-    if (window.__pendienteIniciar) {
-      window.__iniciarSalaFirebase(window.__iebDisplayName);
     }
 
     async function registrarPresenciaYCamara(encendida) {
-      const myRef = ref(db, `meet/users/${myAdminId}`);
-      onDisconnect(myRef).remove();
-      await set(myRef, {
+      const myRef = db.ref('meet/users/' + myAdminId);
+      myRef.onDisconnect().remove();
+      await myRef.set({
         name: myDisplayName,
         camOn: encendida,
         updatedAt: Date.now()
@@ -237,9 +227,8 @@
     }
 
     function sincronizarEstadoEnVivo() {
-      onValue(ref(db, 'stream/isLive'), (snap) => {
-        const liveState = !!snap.val();
-        isLive = liveState;
+      db.ref('stream/isLive').on('value', (snap) => {
+        isLive = !!snap.val();
         const btn = document.getElementById('liveBtn');
         const badge = document.getElementById('statusBadge');
         if (isLive) {
@@ -259,10 +248,10 @@
 
     function limpiarMeetAnterior() {
       if (activeRoomPath) {
-        off(ref(db, `${activeRoomPath}/offer`));
-        off(ref(db, `${activeRoomPath}/answer`));
-        off(ref(db, `${activeRoomPath}/callerCandidates`));
-        off(ref(db, `${activeRoomPath}/calleeCandidates`));
+        db.ref(activeRoomPath + '/offer').off();
+        db.ref(activeRoomPath + '/answer').off();
+        db.ref(activeRoomPath + '/callerCandidates').off();
+        db.ref(activeRoomPath + '/calleeCandidates').off();
         activeRoomPath = null;
       }
       if (pcMeet) {
@@ -278,7 +267,7 @@
     }
 
     function vigilarParticipantesYReconectar() {
-      onValue(ref(db, 'meet/users'), (snapshot) => {
+      db.ref('meet/users').on('value', (snapshot) => {
         const users = snapshot.val() || {};
         const otros = Object.entries(users).filter(([id]) => id !== myAdminId);
 
@@ -328,8 +317,7 @@
       if (!localStream) return;
 
       const idsOrdenados = [myAdminId, otroId].sort();
-      const roomId = `${idsOrdenados[0]}__${idsOrdenados[1]}`;
-      const roomPath = `meet/rooms/${roomId}`;
+      const roomPath = 'meet/rooms/' + idsOrdenados[0] + '__' + idsOrdenados[1];
       activeRoomPath = roomPath;
 
       const soyCaller = (myAdminId === idsOrdenados[0]);
@@ -362,88 +350,78 @@
       };
 
       if (soyCaller) {
-        await remove(ref(db, roomPath));
-        onDisconnect(ref(db, roomPath)).remove();
-
-        pcMeet.onicecandidate = (e) => {
-          if (e.candidate && activeRoomPath === roomPath) {
-            push(ref(db, `${roomPath}/callerCandidates`), e.candidate.toJSON());
-          }
-        };
+        await db.ref(roomPath).remove();
+        db.ref(roomPath).onDisconnect().remove();
 
         const offer = await pcMeet.createOffer();
         await pcMeet.setLocalDescription(offer);
-        await set(ref(db, `${roomPath}/offer`), { type: offer.type, sdp: offer.sdp });
+        await db.ref(roomPath + '/offer').set({ type: offer.type, sdp: offer.sdp });
 
-        onValue(ref(db, `${roomPath}/answer`), async (snap) => {
+        pcMeet.onicecandidate = (e) => {
+          if (e.candidate && activeRoomPath === roomPath) {
+            db.ref(roomPath + '/callerCandidates').push(e.candidate.toJSON());
+          }
+        };
+
+        db.ref(roomPath + '/answer').on('value', async (snap) => {
           const data = snap.val();
           if (data && pcMeet && !pcMeet.currentRemoteDescription) {
             try {
               await pcMeet.setRemoteDescription(new RTCSessionDescription(data));
-              while (iceQueue.length > 0) {
-                await pcMeet.addIceCandidate(iceQueue.shift());
-              }
+              while (iceQueue.length > 0) await pcMeet.addIceCandidate(iceQueue.shift());
             } catch (_) {}
           }
         });
 
-        onChildAdded(ref(db, `${roomPath}/calleeCandidates`), async (snap) => {
+        db.ref(roomPath + '/calleeCandidates').on('child_added', async (snap) => {
           if (!pcMeet || !snap.val()) return;
           try {
             const cand = new RTCIceCandidate(snap.val());
-            if (pcMeet.currentRemoteDescription) {
-              await pcMeet.addIceCandidate(cand);
-            } else {
-              iceQueue.push(cand);
-            }
+            if (pcMeet.currentRemoteDescription) await pcMeet.addIceCandidate(cand);
+            else iceQueue.push(cand);
           } catch (_) {}
         });
       } else {
         pcMeet.onicecandidate = (e) => {
           if (e.candidate && activeRoomPath === roomPath) {
-            push(ref(db, `${roomPath}/calleeCandidates`), e.candidate.toJSON());
+            db.ref(roomPath + '/calleeCandidates').push(e.candidate.toJSON());
           }
         };
 
-        onValue(ref(db, `${roomPath}/offer`), async (snap) => {
+        db.ref(roomPath + '/offer').on('value', async (snap) => {
           const offerData = snap.val();
           if (offerData && pcMeet && !pcMeet.currentRemoteDescription) {
             try {
               await pcMeet.setRemoteDescription(new RTCSessionDescription(offerData));
               const answer = await pcMeet.createAnswer();
               await pcMeet.setLocalDescription(answer);
-              await set(ref(db, `${roomPath}/answer`), { type: answer.type, sdp: answer.sdp });
-              while (iceQueue.length > 0) {
-                await pcMeet.addIceCandidate(iceQueue.shift());
-              }
+              await db.ref(roomPath + '/answer').set({ type: answer.type, sdp: answer.sdp });
+              while (iceQueue.length > 0) await pcMeet.addIceCandidate(iceQueue.shift());
             } catch (_) {}
           }
         });
 
-        onChildAdded(ref(db, `${roomPath}/callerCandidates`), async (snap) => {
+        db.ref(roomPath + '/callerCandidates').on('child_added', async (snap) => {
           if (!pcMeet || !snap.val()) return;
           try {
             const cand = new RTCIceCandidate(snap.val());
-            if (pcMeet.currentRemoteDescription) {
-              await pcMeet.addIceCandidate(cand);
-            } else {
-              iceQueue.push(cand);
-            }
+            if (pcMeet.currentRemoteDescription) await pcMeet.addIceCandidate(cand);
+            else iceQueue.push(cand);
           } catch (_) {}
         });
       }
     }
 
-    document.getElementById('micBtn').addEventListener('click', () => {
+    function toggleMic() {
       if (!localStream) return;
       const track = localStream.getAudioTracks()[0];
       track.enabled = !track.enabled;
       const btn = document.getElementById('micBtn');
       btn.classList.toggle('off', !track.enabled);
       btn.textContent = track.enabled ? '🎤 Micro' : '🔇 Mudo';
-    });
+    }
 
-    document.getElementById('camBtn').addEventListener('click', async () => {
+    async function toggleCam() {
       if (!localStream) return;
       const track = localStream.getVideoTracks()[0];
       track.enabled = !track.enabled;
@@ -451,4 +429,21 @@
       btn.classList.toggle('off', !track.enabled);
       btn.textContent = track.enabled ? '📷 Cámara' : '🚫 Apagada';
       document.getElementById('localOffOverlay').style.display = track.enabled ? 'none' : 'flex';
-      await registrarPresen
+      await registrarPresenciaYCamara(track.enabled);
+    }
+
+    async function cambiarCamara() {
+      if (!localStream) return;
+      facingMode = (facingMode === "user") ? "environment" : "user";
+      const oldVideoTrack = localStream.getVideoTracks()[0];
+      const wasEnabled = oldVideoTrack ? oldVideoTrack.enabled : true;
+      if (oldVideoTrack) oldVideoTrack.stop();
+
+      try {
+        const nuevoStream = await obtenerStreamCamara();
+        const newVideoTrack = nuevoStream.getVideoTracks()[0];
+        newVideoTrack.enabled = wasEnabled;
+
+        localStream.removeTrack(oldVideoTrack);
+        localStream.addTrack(newVideoTrack);
+        document.getElementById('localVideo').srcObject = 
