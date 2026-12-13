@@ -12,9 +12,10 @@
     body { background: #f8fafc; color: #0f172a; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 
     .login-overlay { position: fixed; inset: 0; background: #0f172a; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .login-card { background: #ffffff; width: 100%; max-width: 340px; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .login-card { background: #ffffff; width: 100%; max-width: 340px; border-radius: 16px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
     .login-card h2 { font-size: 18px !important; font-weight: 800; text-align: center; color: #0f172a; }
-    .login-card input { width: 100%; height: 46px; padding: 0 12px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 16px !important; }
+    .login-card input { width: 100%; height: 48px; padding: 0 14px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 16px !important; outline: none; }
+    .login-card input:focus { border-color: #2563eb; }
     .login-card button { height: 48px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 16px !important; font-weight: 800; cursor: pointer; }
     .error-msg { color: #dc2626; font-size: 13px !important; font-weight: 700; text-align: center; display: none; }
 
@@ -24,12 +25,11 @@
     .badge.offline { background: #e2e8f0; color: #475569; }
     .badge.live { background: #dc2626; color: #ffffff; }
 
-    /* Recuadros rectangulares 16:9 garantizados */
     .meet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; background: #0f172a; flex-shrink: 0; }
     .cam-card { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #1e293b; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 12px !important; text-align: center; padding: 6px; border: 2px solid #334155; }
     .cam-card video { width: 100%; height: 100%; object-fit: cover; transform: translateZ(0); }
     .cam-label { position: absolute; bottom: 5px; left: 5px; right: 5px; background: rgba(0,0,0,0.72); color: #fff; padding: 2px 7px; border-radius: 6px; font-size: 11px !important; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-    .cam-off-overlay { position: absolute; inset: 0; background: #1e293b; display: none; align-items: center; justify-content: center; color: #94a3b8; font-weight: 700; font-size: 12px !important; }
+    .cam-off-overlay { position: absolute; inset: 0; background: #1e293b; display: none; align-items: center; justify-content: center; color: #94a3b8; font-weight: 700; font-size: 12px !important; padding: 8px; text-align: center; }
 
     .stream-loader { display: none; align-items: center; justify-content: center; gap: 8px; background: #1e293b; color: #38bdf8; padding: 6px; font-size: 13px !important; font-weight: 700; flex-shrink: 0; }
     .mini-spin { width: 16px; height: 16px; border: 2.5px solid rgba(56,189,248,0.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
@@ -54,13 +54,12 @@
 </head>
 <body>
   <div id="loginOverlay" class="login-overlay">
-    <div class="login-card">
-      <h2>Acceso Sala de Culto</h2>
-      <input type="text" id="adminNameInput" placeholder="Tu nombre (ej. Juan Pérez)" autocomplete="name">
-      <input type="password" id="adminPinInput" inputmode="numeric" placeholder="Contraseña / PIN">
+    <form class="login-card" onsubmit="entrarSala(event)">
+      <h2>Sala de Culto (Admin)</h2>
+      <input type="text" id="adminNameInput" placeholder="Tu nombre (ej. Juan Pérez)" autocomplete="name" required>
       <div id="loginError" class="error-msg"></div>
-      <button type="button" onclick="entrarSala()">Entrar a la Sala</button>
-    </div>
+      <button type="submit" id="btnEntrar">Entrar a la Sala</button>
+    </form>
   </div>
 
   <header>
@@ -71,7 +70,7 @@
   <div class="meet-grid">
     <div class="cam-card">
       <video id="localVideo" autoplay playsinline muted></video>
-      <div id="localOffOverlay" class="cam-off-overlay">Cámara apagada</div>
+      <div id="localOffOverlay" class="cam-off-overlay">Activando cámara...</div>
       <span id="labelLocal" class="cam-label">Hno. ...</span>
     </div>
     <div class="cam-card">
@@ -102,7 +101,6 @@
   </form>
 
   <script>
-    const PIN_ADMIN = "1234";
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
@@ -114,8 +112,16 @@
       measurementId: "G-PC8VKZ9DKG"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
+    let db = null;
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+      }
+    } catch (e) {
+      console.error("Error Firebase:", e);
+    }
+
     const servers = {
       iceServers: [
         { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }
@@ -137,21 +143,15 @@
     const viewerConnections = {};
 
     const nameInput = document.getElementById('adminNameInput');
-    const pinInput = document.getElementById('adminPinInput');
     const loginError = document.getElementById('loginError');
-
     if (localStorage.getItem('ieb_admin_name')) {
       nameInput.value = localStorage.getItem('ieb_admin_name');
     }
 
-    pinInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        entrarSala();
-      }
-    });
-
     async function obtenerStreamCamara() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Tu navegador bloquea la cámara. Abre este enlace en Chrome o Safari.");
+      }
       try {
         return await navigator.mediaDevices.getUserMedia({
           video: { facingMode: facingMode, width: { ideal: 854 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
@@ -178,9 +178,10 @@
       }
     }
 
-    async function entrarSala() {
+    // Entra de inmediato sin contraseña y luego activa la cámara
+    async function entrarSala(e) {
+      if (e) e.preventDefault();
       const rawName = nameInput.value.trim();
-      const pin = pinInput.value.trim();
       loginError.style.display = 'none';
 
       if (!rawName) {
@@ -188,8 +189,9 @@
         loginError.style.display = 'block';
         return;
       }
-      if (pin !== PIN_ADMIN) {
-        loginError.textContent = "Contraseña incorrecta.";
+
+      if (!db) {
+        loginError.textContent = "Sin conexión a Firebase. Recarga la página.";
         loginError.style.display = 'block';
         return;
       }
@@ -198,21 +200,29 @@
       myDisplayName = rawName.toLowerCase().startsWith('hno') ? rawName : 'Hno. ' + rawName;
       document.getElementById('labelLocal').textContent = myDisplayName;
 
+      // Ocultar login de inmediato para que el usuario vea que entró
+      document.getElementById('loginOverlay').style.display = 'none';
+      const localOverlay = document.getElementById('localOffOverlay');
+      localOverlay.textContent = 'Activando cámara...';
+      localOverlay.style.display = 'flex';
+
+      iniciarChat();
+      sincronizarEstadoEnVivo();
+
       try {
         localStream = await obtenerStreamCamara();
         activeStream = localStream;
         const localVid = document.getElementById('localVideo');
         localVid.srcObject = localStream;
         localVid.play().catch(() => {});
-
-        document.getElementById('loginOverlay').style.display = 'none';
+        localOverlay.style.display = 'none';
 
         await registrarPresenciaYCamara(true);
         vigilarParticipantesYReconectar();
-        sincronizarEstadoEnVivo();
       } catch (err) {
-        loginError.textContent = "Activa los permisos de cámara y micrófono en tu navegador.";
-        loginError.style.display = 'block';
+        localOverlay.textContent = 'Permite cámara/micro en Chrome';
+        localOverlay.style.display = 'flex';
+        alert("No se pudo activar la cámara: " + (err.message || "Permiso denegado. Abre el enlace en Chrome o Safari."));
       }
     }
 
@@ -428,7 +438,9 @@
       const btn = document.getElementById('camBtn');
       btn.classList.toggle('off', !track.enabled);
       btn.textContent = track.enabled ? '📷 Cámara' : '🚫 Apagada';
-      document.getElementById('localOffOverlay').style.display = track.enabled ? 'none' : 'flex';
+      const localOverlay = document.getElementById('localOffOverlay');
+      localOverlay.textContent = 'Cámara apagada';
+      localOverlay.style.display = track.enabled ? 'none' : 'flex';
       await registrarPresenciaYCamara(track.enabled);
     }
 
@@ -446,4 +458,120 @@
 
         localStream.removeTrack(oldVideoTrack);
         localStream.addTrack(newVideoTrack);
-        document.getElementById('localVideo').srcObject = 
+        document.getElementById('localVideo').srcObject = localStream;
+
+        if (pcMeet) {
+          const meetSender = pcMeet.getSenders().find(s => s.track && s.track.kind === 'video');
+          if (meetSender) await meetSender.replaceTrack(newVideoTrack);
+        }
+        if (activeStream === localStream) {
+          Object.values(viewerConnections).forEach(pc => {
+            const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (sender) sender.replaceTrack(newVideoTrack).catch(() => {});
+          });
+        }
+      } catch (_) {
+        alert("No se pudo cambiar de cámara en este dispositivo.");
+      }
+    }
+
+    async function toggleTransmision() {
+      if (!db || !localStream) {
+        alert("Primero activa tu cámara para poder transmitir.");
+        return;
+      }
+      const liveRef = db.ref('stream/isLive');
+      const loader = document.getElementById('streamLoader');
+
+      if (!isLive) {
+        loader.style.display = 'flex';
+        isBroadcaster = true;
+        await db.ref('stream/viewers').remove();
+        await liveRef.set(true);
+        liveRef.onDisconnect().set(false);
+        escucharEspectadores();
+        setTimeout(() => { loader.style.display = 'none'; }, 1000);
+      } else {
+        isBroadcaster = false;
+        await liveRef.set(false);
+        Object.values(viewerConnections).forEach(pc => pc.close());
+      }
+    }
+
+    function escucharEspectadores() {
+      db.ref('stream/viewers').off();
+      db.ref('stream/viewers').on('child_added', (snapshot) => {
+        if (!isLive || !isBroadcaster) return;
+        const viewerId = snapshot.key;
+        const viewerRef = db.ref('stream/viewers/' + viewerId);
+
+        viewerRef.child('offer').on('value', async (offerSnap) => {
+          const offerData = offerSnap.val();
+          if (!offerData || viewerConnections[viewerId]) return;
+
+          const pc = new RTCPeerConnection(servers);
+          viewerConnections[viewerId] = pc;
+          const iceQueue = [];
+
+          const streamAEnviar = activeStream || localStream;
+          streamAEnviar.getTracks().forEach(track => pc.addTrack(track, streamAEnviar));
+          await optimizarCalidadVideo(pc);
+
+          pc.onicecandidate = (event) => {
+            if (event.candidate) {
+              viewerRef.child('adminCandidates').push(event.candidate.toJSON());
+            }
+          };
+
+          viewerRef.child('viewerCandidates').on('child_added', async (candSnap) => {
+            if (!candSnap.val()) return;
+            try {
+              const cand = new RTCIceCandidate(candSnap.val());
+              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await viewerRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
+            while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift());
+          } catch (_) {}
+        });
+      });
+    }
+
+    let chatIniciado = false;
+    function iniciarChat() {
+      if (chatIniciado || !db) return;
+      chatIniciado = true;
+      const chatArea = document.getElementById('chatArea');
+      db.ref('chat').limitToLast(50).on('child_added', (snapshot) => {
+        const data = snapshot.val();
+        if (!data) return;
+        const div = document.createElement('div');
+        div.className = 'msg';
+        const strong = document.createElement('strong');
+        strong.textContent = data.nombre || 'Hermano';
+        const span = document.createElement('span');
+        span.textContent = data.texto || '';
+        div.appendChild(strong);
+        div.appendChild(span);
+        chatArea.appendChild(div);
+        chatArea.scrollTop = chatArea.scrollHeight;
+      });
+    }
+
+    function enviarMensaje(e) {
+      e.preventDefault();
+      if (!db) return;
+      const texto = document.getElementById('msgInput').value.trim();
+      if (!texto) return;
+      db.ref('chat').push({ nombre: myDisplayName || "Admin", texto: texto, timestamp: Date.now() });
+      document.getElementById('msgInput').value = '';
+    }
+  </script>
+</body>
+</html>
