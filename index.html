@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>I.E.B Cuerpo de Cristo</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
     html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -16,9 +18,9 @@
     .badge.live { background: #dc2626; color: #ffffff; animation: pulse 1.5s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 
-    /* Contenedor rectangular 16:9 garantizado en cualquier celular */
+    /* Contenedor rectangular 16:9 garantizado */
     .stage-wrapper { background: #0f172a; padding: 10px 14px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
-    .video-box { width: 100%; max-width: 360px; aspect-ratio: 16 / 9; background: #1e293b; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid #334155; }
+    .video-box { width: 100%; max-width: 380px; aspect-ratio: 16 / 9; background: #1e293b; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid #334155; }
     video { width: 100%; height: 100%; object-fit: cover; display: none; transform: translateZ(0); }
     .offline-msg { color: #94a3b8; font-size: 16px !important; font-weight: 600; text-align: center; padding: 14px; }
 
@@ -26,7 +28,7 @@
     .spinner { width: 36px; height: 36px; border: 4px solid rgba(255,255,255,0.2); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .unmute-btn { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.85); color: #fff; border: 1.5px solid #fff; padding: 7px 12px; border-radius: 10px; font-size: 14px !important; font-weight: 700; display: none; cursor: pointer; }
+    .unmute-btn { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.85); color: #fff; border: 1.5px solid #fff; padding: 8px 14px; border-radius: 10px; font-size: 14px !important; font-weight: 700; display: none; cursor: pointer; }
 
     .chat-area { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
     .msg { background: #ffffff; padding: 9px 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 16px !important; line-height: 1.35; word-break: break-word; }
@@ -69,10 +71,7 @@
     </div>
   </form>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, push, onValue, set, onChildAdded, onDisconnect, off, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-
+  <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
@@ -84,8 +83,13 @@
       measurementId: "G-PC8VKZ9DKG"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const servers = {
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }
+      ]
+    };
 
     const nombreInput = document.getElementById('nombreInput');
     if (localStorage.getItem('ieb_nombre')) {
@@ -97,9 +101,10 @@
     const offlineText = document.getElementById('offlineText');
     const loaderBox = document.getElementById('loaderBox');
     const unmuteBtn = document.getElementById('unmuteBtn');
+
     let peerConnection = null;
     let currentViewerId = null;
-    const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+    let isCurrentlyLive = false;
 
     videoEl.onplaying = () => {
       loaderBox.style.display = 'none';
@@ -107,11 +112,11 @@
       if (videoEl.muted) unmuteBtn.style.display = 'block';
     };
 
-    function cerrarConexionActual() {
+    function cerrarConexion() {
       if (currentViewerId) {
-        off(ref(db, `stream/viewers/${currentViewerId}/answer`));
-        off(ref(db, `stream/viewers/${currentViewerId}/adminCandidates`));
-        remove(ref(db, `stream/viewers/${currentViewerId}`)).catch(() => {});
+        db.ref('stream/viewers/' + currentViewerId + '/answer').off();
+        db.ref('stream/viewers/' + currentViewerId + '/adminCandidates').off();
+        db.ref('stream/viewers/' + currentViewerId).remove().catch(() => {});
         currentViewerId = null;
       }
       if (peerConnection) {
@@ -121,9 +126,9 @@
       videoEl.srcObject = null;
     }
 
-    onValue(ref(db, 'stream/isLive'), async (snapshot) => {
-      const isLive = !!snapshot.val();
-      if (isLive) {
+    db.ref('stream/isLive').on('value', (snapshot) => {
+      isCurrentlyLive = !!snapshot.val();
+      if (isCurrentlyLive) {
         badge.textContent = 'EN VIVO';
         badge.className = 'badge live';
         offlineText.style.display = 'none';
@@ -136,16 +141,16 @@
         loaderBox.style.display = 'none';
         unmuteBtn.style.display = 'none';
         offlineText.style.display = 'block';
-        cerrarConexionActual();
+        cerrarConexion();
       }
     });
 
     async function conectarAlStream() {
-      cerrarConexionActual();
-      const viewerId = 'viewer_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+      cerrarConexion();
+      const viewerId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
       currentViewerId = viewerId;
-      const viewerRef = ref(db, `stream/viewers/${viewerId}`);
-      onDisconnect(viewerRef).remove();
+      const viewerRef = db.ref('stream/viewers/' + viewerId);
+      viewerRef.onDisconnect().remove();
 
       peerConnection = new RTCPeerConnection(servers);
       const candidateQueue = [];
@@ -160,27 +165,28 @@
       peerConnection.oniceconnectionstatechange = () => {
         if (!peerConnection) return;
         const st = peerConnection.iceConnectionState;
-        if (st === 'disconnected' || st === 'failed') {
+        if (st === 'failed' || st === 'disconnected') {
           loaderBox.style.display = 'flex';
           videoEl.style.display = 'none';
           setTimeout(() => {
-            if (badge.classList.contains('live')) conectarAlStream();
-          }, 1500);
+            if (isCurrentlyLive && currentViewerId === viewerId) conectarAlStream();
+          }, 2000);
         }
       };
 
       const offer = await peerConnection.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
       await peerConnection.setLocalDescription(offer);
 
+      // Escribir la oferta primero para evitar condiciones de carrera
+      await viewerRef.child('offer').set({ type: offer.type, sdp: offer.sdp });
+
       peerConnection.onicecandidate = (event) => {
         if (event.candidate && currentViewerId === viewerId) {
-          push(ref(db, `stream/viewers/${viewerId}/viewerCandidates`), event.candidate.toJSON());
+          viewerRef.child('viewerCandidates').push(event.candidate.toJSON());
         }
       };
 
-      await set(ref(db, `stream/viewers/${viewerId}/offer`), { type: offer.type, sdp: offer.sdp });
-
-      onValue(ref(db, `stream/viewers/${viewerId}/answer`), async (snap) => {
+      viewerRef.child('answer').on('value', async (snap) => {
         const data = snap.val();
         if (data && peerConnection && !peerConnection.currentRemoteDescription) {
           try {
@@ -192,45 +198,48 @@
         }
       });
 
-      onChildAdded(ref(db, `stream/viewers/${viewerId}/adminCandidates`), async (snap) => {
+      viewerRef.child('adminCandidates').on('child_added', async (snap) => {
         if (!peerConnection || !snap.val()) return;
         try {
           const cand = new RTCIceCandidate(snap.val());
-          if (peerConnection.currentRemoteDescription) {
-            await peerConnection.addIceCandidate(cand);
-          } else {
-            candidateQueue.push(cand);
-          }
+          if (peerConnection.currentRemoteDescription) await peerConnection.addIceCandidate(cand);
+          else candidateQueue.push(cand);
         } catch (_) {}
       });
     }
 
-    window.activarAudio = () => {
+    function activarAudio() {
       videoEl.muted = false;
       videoEl.play().catch(() => {});
       unmuteBtn.style.display = 'none';
-    };
+    }
 
+    // Chat rápido (últimos 50 mensajes) y seguro contra HTML
     const chatArea = document.getElementById('chatArea');
-    onChildAdded(ref(db, 'chat'), (snapshot) => {
+    db.ref('chat').limitToLast(50).on('child_added', (snapshot) => {
       const data = snapshot.val();
       if (!data) return;
       const div = document.createElement('div');
       div.className = 'msg';
-      div.innerHTML = `<strong>${data.nombre}</strong>${data.texto}`;
+      const strong = document.createElement('strong');
+      strong.textContent = data.nombre || 'Hermano';
+      const span = document.createElement('span');
+      span.textContent = data.texto || '';
+      div.appendChild(strong);
+      div.appendChild(span);
       chatArea.appendChild(div);
       chatArea.scrollTop = chatArea.scrollHeight;
     });
 
-    window.enviarMensaje = (e) => {
+    function enviarMensaje(e) {
       e.preventDefault();
       const nombre = nombreInput.value.trim();
       const texto = document.getElementById('msgInput').value.trim();
       if (!nombre || !texto) return;
       localStorage.setItem('ieb_nombre', nombre);
-      push(ref(db, 'chat'), { nombre, texto, timestamp: Date.now() });
+      db.ref('chat').push({ nombre: nombre, texto: texto, timestamp: Date.now() });
       document.getElementById('msgInput').value = '';
-    };
+    }
   </script>
 </body>
 </html>
