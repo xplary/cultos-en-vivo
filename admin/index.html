@@ -19,8 +19,11 @@
     .login-card button { height: 46px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 16px !important; font-weight: 800; cursor: pointer; }
     .error-msg { color: #dc2626; font-size: 13px !important; font-weight: 700; text-align: center; display: none; }
 
-    header { background: #ffffff; height: 44px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
-    h1 { font-size: 15px !important; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68%; }
+    header { background: #ffffff; height: 44px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+    h1 { font-size: 15px !important; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .viewer-pill { display: none; align-items: center; gap: 4px; background: #f1f5f9; color: #475569; padding: 4px 8px; border-radius: 999px; font-size: 11px !important; font-weight: 700; border: 1px solid #e2e8f0; }
+    .viewer-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
     .badge { padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 11px !important; flex-shrink: 0; }
     .badge.offline { background: #e2e8f0; color: #475569; }
     .badge.live { background: #dc2626; color: #ffffff; }
@@ -79,7 +82,16 @@
 
   <header>
     <h1>I.E.B Cuerpo de Cristo</h1>
-    <span id="statusBadge" class="badge offline">DESCONECTADO</span>
+    <div class="header-right">
+      <span id="viewerBadge" class="viewer-pill" title="Espectadores viendo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span id="viewerCount">0</span>
+      </span>
+      <span id="statusBadge" class="badge offline">DESCONECTADO</span>
+    </div>
   </header>
 
   <div class="main-layout">
@@ -183,6 +195,8 @@
     let isBroadcaster = false;
     let isHorizontal = false;
     let heartbeatTimer = null;
+    let viewerCountTimer = null;
+    let lastPublishedViewerCount = -1;
     let lastUsersMap = {};
 
     let pcMeet = null;
@@ -377,7 +391,50 @@
       }, 5000);
     }
 
+    function publicarConteoEspectadores() {
+      if (!db || !isLive || !isBroadcaster) return;
+      const activos = Object.values(viewerConnections).filter((entry) => {
+        if (!entry || !entry.pc) return false;
+        const st = entry.pc.iceConnectionState;
+        return st !== 'failed' && st !== 'closed';
+      }).length;
+
+      if (activos !== lastPublishedViewerCount) {
+        lastPublishedViewerCount = activos;
+        db.ref('stream/viewerCount').set(activos).catch(() => {});
+      }
+    }
+
+    function iniciarPublicacionConteo() {
+      detenerPublicacionConteo(false);
+      lastPublishedViewerCount = 0;
+      const countRef = db.ref('stream/viewerCount');
+      countRef.set(0).catch(() => {});
+      countRef.onDisconnect().set(0);
+      setTimeout(publicarConteoEspectadores, 2500);
+      viewerCountTimer = setInterval(publicarConteoEspectadores, 6000);
+    }
+
+    function detenerPublicacionConteo(resetear = true) {
+      if (viewerCountTimer) {
+        clearInterval(viewerCountTimer);
+        viewerCountTimer = null;
+      }
+      lastPublishedViewerCount = -1;
+      if (resetear && db) {
+        db.ref('stream/viewerCount').set(0).catch(() => {});
+      }
+    }
+
     function sincronizarEstadoEnVivo() {
+      const viewerBadge = document.getElementById('viewerBadge');
+      const viewerCountEl = document.getElementById('viewerCount');
+
+      db.ref('stream/viewerCount').on('value', (snap) => {
+        const total = Number(snap.val()) || 0;
+        viewerCountEl.textContent = total;
+      });
+
       db.ref('stream/isLive').on('value', (snap) => {
         isLive = !!snap.val();
         const btn = document.getElementById('liveBtn');
@@ -387,12 +444,16 @@
           btn.classList.add('active');
           badge.textContent = 'EN VIVO';
           badge.className = 'badge live';
+          viewerBadge.style.display = 'flex';
         } else {
           btn.textContent = 'TRANSMITIR';
           btn.classList.remove('active');
           badge.textContent = 'DESCONECTADO';
           badge.className = 'badge offline';
+          viewerBadge.style.display = 'none';
+          viewerCountEl.textContent = '0';
           isBroadcaster = false;
+          detenerPublicacionConteo(false);
           cerrarTodosLosViewers();
         }
         actualizarBordeTransmision();
@@ -567,7 +628,6 @@
       pcMeet = new RTCPeerConnection(servers);
       localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
 
-      // Registrar onicecandidate ANTES de setLocalDescription
       pcMeet.onicecandidate = (e) => {
         if (e.candidate && activeRoomPath === roomPath && currentCallerOfferId === offerId) {
           db.ref(roomPath + '/callerCandidates').push({
@@ -623,7 +683,6 @@
           sdp: offer.sdp
         });
 
-        // Reintentar si el otro hermano no logra conectarse en 10 segundos
         programarReintento(10000);
 
         db.ref(roomPath + '/answer').on('value', async (snap) => {
@@ -670,7 +729,6 @@
         pcMeet = new RTCPeerConnection(servers);
         localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
 
-        // Registrar onicecandidate ANTES de setLocalDescription
         pcMeet.onicecandidate = (e) => {
           if (e.candidate && activeRoomPath === roomPath && lastAnsweredOfferId === offerId) {
             db.ref(roomPath + '/calleeCandidates').push({
@@ -815,10 +873,12 @@
         await db.ref('stream/viewers').remove();
         await liveRef.set(true);
         liveRef.onDisconnect().set(false);
+        iniciarPublicacionConteo();
         escucharEspectadores();
         setTimeout(() => { loader.style.display = 'none'; }, 1000);
       } else {
         isBroadcaster = false;
+        detenerPublicacionConteo(true);
         await liveRef.set(false);
         cerrarTodosLosViewers();
       }
