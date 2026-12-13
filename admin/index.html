@@ -29,9 +29,10 @@
     .video-section { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #0f172a; }
 
     .meet-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 10px; overflow: hidden; }
-    .cam-card { position: relative; width: 100%; max-width: 340px; aspect-ratio: 16 / 9; background: #1e293b; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 12px !important; text-align: center; padding: 6px; border: 3px solid #334155; flex-shrink: 0; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+    /* Fondo negro puro y video completo sin recortar */
+    .cam-card { position: relative; width: 100%; max-width: 340px; aspect-ratio: 16 / 9; background: #000000; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 12px !important; text-align: center; padding: 0; border: 3px solid #334155; flex-shrink: 0; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
     .cam-card.broadcasting { border-color: #ef4444 !important; box-shadow: 0 0 12px rgba(239, 68, 68, 0.6); }
-    .cam-card video { width: 100%; height: 100%; object-fit: cover; transform: translateZ(0); }
+    .cam-card video { width: 100%; height: 100%; object-fit: contain; background: #000000; transform: translateZ(0); }
     .cam-label { position: absolute; bottom: 5px; left: 5px; background: rgba(0,0,0,0.75); color: #fff; padding: 2px 8px; border-radius: 5px; font-size: 11px !important; font-weight: 700; max-width: 80%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cam-off-overlay { position: absolute; inset: 0; background: #1e293b; display: none; align-items: center; justify-content: center; color: #94a3b8; font-weight: 700; font-size: 12px !important; padding: 8px; text-align: center; }
 
@@ -39,12 +40,13 @@
     .mini-spin { width: 14px; height: 14px; border: 2px solid rgba(56,189,248,0.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .controls { display: flex; gap: 6px; padding: 6px 8px; background: #ffffff; border-top: 1px solid #e2e8f0; flex-shrink: 0; height: 48px; }
-    .btn { flex: 1; height: 100%; border: none; border-radius: 8px; font-size: 12px !important; font-weight: 800; cursor: pointer; padding: 0 4px; }
+    .controls { display: flex; gap: 5px; padding: 6px 8px; background: #ffffff; border-top: 1px solid #e2e8f0; flex-shrink: 0; height: 48px; }
+    .btn { flex: 1; height: 100%; border: none; border-radius: 8px; font-size: 11px !important; font-weight: 800; cursor: pointer; padding: 0 3px; white-space: nowrap; }
     .btn-sec { background: #e2e8f0; color: #0f172a; }
     .btn-sec.off { background: #fee2e2; color: #b91c1c; }
-    .btn-flip { flex: 0.45; background: #e2e8f0; color: #0f172a; font-size: 14px !important; }
-    .btn-live { background: #16a34a; color: #ffffff; flex: 1.3; font-size: 12px !important; }
+    .btn-icon { flex: 0.48; background: #e2e8f0; color: #0f172a; font-size: 14px !important; }
+    .btn-icon.active { background: #dbeafe; color: #1d4ed8; }
+    .btn-live { background: #16a34a; color: #ffffff; flex: 1.25; font-size: 12px !important; }
     .btn-live.active { background: #dc2626; }
 
     .chat-section { height: 155px; flex-shrink: 0; display: flex; flex-direction: column; border-top: 1px solid #e2e8f0; background: #f8fafc; }
@@ -104,8 +106,9 @@
 
       <div class="controls">
         <button type="button" id="micBtn" class="btn btn-sec" onclick="toggleMic()">🎤 Micro</button>
-        <button type="button" id="camBtn" class="btn btn-sec" onclick="toggleCam()">📷 Cámara</button>
-        <button type="button" class="btn btn-flip" onclick="cambiarCamara()" title="Voltear cámara">🔄</button>
+        <button type="button" id="camBtn" class="btn btn-sec" onclick="toggleCam()">📷 Cám</button>
+        <button type="button" class="btn btn-icon" onclick="cambiarCamara()" title="Voltear cámara">🔄</button>
+        <button type="button" id="rotateBtn" class="btn btn-icon" onclick="toggleOrientacion()" title="Girar a horizontal">📱</button>
         <button type="button" id="liveBtn" class="btn btn-live" onclick="toggleTransmision()">TRANSMITIR</button>
       </div>
     </div>
@@ -161,6 +164,7 @@
     let activeStream = null;
     let isLive = false;
     let isBroadcaster = false;
+    let isHorizontal = false;
 
     let pcMeet = null;
     let activePeerId = null;
@@ -177,6 +181,50 @@
       if (e.key === 'Enter') {
         e.preventDefault();
         entrarSala();
+      }
+    });
+
+    // Botón para girar a horizontal y quitar el relleno negro
+    async function toggleOrientacion() {
+      const btn = document.getElementById('rotateBtn');
+      if (!isHorizontal) {
+        try {
+          if (document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          } else if (document.documentElement.webkitRequestFullscreen) {
+            await document.documentElement.webkitRequestFullscreen();
+          }
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape');
+          }
+          isHorizontal = true;
+          btn.classList.add('active');
+        } catch (_) {
+          alert("Activa la rotación automática de tu celular y gíralo de lado.");
+        }
+      } else {
+        try {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+          if (document.exitFullscreen && document.fullscreenElement) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+            await document.webkitExitFullscreen();
+          }
+        } catch (_) {}
+        isHorizontal = false;
+        btn.classList.remove('active');
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+        isHorizontal = false;
+        document.getElementById('rotateBtn').classList.remove('active');
+        if (screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch (_) {}
+        }
       }
     });
 
@@ -204,7 +252,6 @@
             facingMode: facingMode,
             width: { ideal: 1280 },
             height: { ideal: 720 },
-            aspectRatio: { ideal: 16 / 9 },
             frameRate: { ideal: 30, max: 30 }
           },
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -491,7 +538,7 @@
       track.enabled = !track.enabled;
       const btn = document.getElementById('camBtn');
       btn.classList.toggle('off', !track.enabled);
-      btn.textContent = track.enabled ? '📷 Cámara' : '🚫 Apagada';
+      btn.textContent = track.enabled ? '📷 Cám' : '🚫 Off';
       const localOverlay = document.getElementById('localOffOverlay');
       localOverlay.textContent = 'Cámara apagada';
       localOverlay.style.display = track.enabled ? 'none' : 'flex';
