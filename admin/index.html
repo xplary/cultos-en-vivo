@@ -156,6 +156,14 @@
           db.ref('.info/serverTimeOffset').on('value', (snap) => {
             serverOffset = snap.val() || 0;
           });
+          // Re-asegura el nodo raíz del admin automáticamente si hubo un microcorte de red
+          db.ref('.info/connected').on('value', (snap) => {
+            if (snap.val() === true && isBroadcaster && isLive) {
+              db.ref('stream/isLive').onDisconnect().set(false);
+              db.ref('stream/viewerCount').onDisconnect().set(0);
+              registrarNodoRaizAdmin().catch(() => {});
+            }
+          });
           return true;
         }
       } catch (e) {
@@ -206,6 +214,7 @@
     let presenceDebounceTimer = null;
     let lastPublishedViewerCount = -1;
     let lastUsersMap = {};
+    let recuperandoCamara = false;
 
     let pcMeet = null;
     let activePeerId = null;
@@ -261,9 +270,63 @@
       }
     }
 
+    // Si el celular pausó o cerró la cámara al pasar a segundo plano, la reactiva sin detener la transmisión
+    async function asegurarCamaraViva() {
+      if (!localStream || recuperandoCamara) return;
+      const localVid = document.getElementById('localVideo');
+      if (localVid && localVid.paused) {
+        localVid.play().catch(() => {});
+      }
+
+      const vTrack = localStream.getVideoTracks()[0];
+      const aTrack = localStream.getAudioTracks()[0];
+      const pistaMuerta = !vTrack || vTrack.readyState === 'ended' || (aTrack && aTrack.readyState === 'ended');
+      if (!pistaMuerta) return;
+
+      recuperandoCamara = true;
+      const wasCamEnabled = vTrack ? vTrack.enabled : true;
+      const wasMicEnabled = aTrack ? aTrack.enabled : true;
+
+      try {
+        const nuevoStream = await obtenerStreamCamara();
+        const newV = nuevoStream.getVideoTracks()[0];
+        const newA = nuevoStream.getAudioTracks()[0];
+        if (newV) newV.enabled = wasCamEnabled;
+        if (newA) newA.enabled = wasMicEnabled;
+
+        localStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+        localStream = nuevoStream;
+        if (localVid) {
+          localVid.srcObject = localStream;
+          localVid.play().catch(() => {});
+        }
+
+        if (pcMeet) {
+          pcMeet.getSenders().forEach((sender) => {
+            if (sender.track && sender.track.kind === 'video' && newV) sender.replaceTrack(newV).catch(() => {});
+            if (sender.track && sender.track.kind === 'audio' && newA) sender.replaceTrack(newA).catch(() => {});
+          });
+        }
+
+        if (!remoteStream || activeStream !== remoteStream) {
+          actualizarFuenteEnVivo(localStream);
+        }
+      } catch (_) {
+      } finally {
+        recuperandoCamara = false;
+      }
+    }
+
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && isBroadcaster) {
-        activarWakeLock();
+      if (!document.hidden) {
+        asegurarCamaraViva();
+        if (isBroadcaster) {
+          activarWakeLock();
+          if (db && isLive) {
+            db.ref('stream/nodes/' + myAdminId + '/lastSeen').set(ahoraServidor()).catch(() => {});
+            db.ref('stream/nodes/' + myAdminId + '/ready').set(true).catch(() => {});
+          }
+        }
       }
     });
 
@@ -910,13 +973,15 @@
       }
     }
 
-    function limpiarViewer(viewerId) {
+    function limpiarViewer(viewerId, borrarEnlace = false) {
       const entry = viewerConnections[viewerId];
       if (!entry) return;
       if (entry.disconnectTimer) clearTimeout(entry.disconnectTimer);
+      if (entry.handshakeTimer) clearTimeout(entry.handshakeTimer);
       if (entry.ref) {
         entry.ref.child('offer').off();
         entry.ref.child('childCandidates').off();
+        if (borrarEnlace) entry.ref.remove().catch(() => {});
       }
       if (entry.pc) {
         entry.pc.onicecandidate = null;
@@ -944,7 +1009,7 @@
         isDesktop: !isMobileDevice,
         depth: 0,
         maxSlots: MAX_DIRECT_VIEWERS,
-        activeChildren: 0,
+        activeChildren: Object.keys(viewerConnections).length,
         ready: true,
         lastSeen: ahoraServidor()
       });
@@ -953,7 +1018,7 @@
       nodeHeartbeatTimer = setInterval(() => {
         if (!db || !isLive || !isBroadcaster) return;
         nodeRef.child('lastSeen').set(ahoraServidor()).catch(() => {});
-      }, 10000);
+      }, 8000);
     }
 
     async function toggleTransmision() {
@@ -966,6 +1031,7 @@
 
       if (!isLive) {
         loader.style.display = 'flex';
+        await asegurarCamaraViva();
         isBroadcaster = true;
         cerrarTodosLosViewers();
         await Promise.all([
@@ -1012,38 +1078,57 @@
           const offerData = offerSnap.val();
           if (!offerData || viewerConnections[viewerId]) return;
 
+          await asegurarCamaraViva();
+          if (!isLive || !isBroadcaster || viewerConnections[viewerId]) return;
+
           const pc = new RTCPeerConnection(servers);
           const iceQueue = [];
-          viewerConnections[viewerId] = { pc: pc, ref: viewerRef, disconnectTimer: null };
+          const entry = { pc: pc, ref: viewerRef, disconnectTimer: null, handshakeTimer: null };
+          viewerConnections[viewerId] = entry;
           actualizarHijosDirectosAdmin();
 
+          // Libera el cupo automáticamente si un espectador nunca termina de conectar en 15s
+          entry.handshakeTimer = setTimeout(() => {
+            if (viewerConnections[viewerId] === entry) {
+              const st = pc.iceConnectionState;
+              if (st !== 'connected' && st !== 'completed') {
+                limpiarViewer(viewerId, true);
+              }
+            }
+          }, 15000);
+
           const streamAEnviar = activeStream || localStream;
-          streamAEnviar.getTracks().forEach(track => pc.addTrack(track, streamAEnviar));
+          streamAEnviar.getTracks().forEach(track => {
+            if (track.readyState !== 'ended') pc.addTrack(track, streamAEnviar);
+          });
 
           pc.onicecandidate = (event) => {
-            if (event.candidate && viewerConnections[viewerId]) {
+            if (event.candidate && viewerConnections[viewerId] === entry) {
               viewerRef.child('parentCandidates').push(event.candidate.toJSON());
             }
           };
 
           const evaluarEstadoViewer = () => {
-            const entry = viewerConnections[viewerId];
-            if (!entry) return;
+            if (viewerConnections[viewerId] !== entry) return;
             const st = pc.iceConnectionState;
             const cst = pc.connectionState || '';
-            if (st === 'connected' || st === 'completed') {
+            if (st === 'connected' || st === 'completed' || cst === 'connected') {
+              if (entry.handshakeTimer) {
+                clearTimeout(entry.handshakeTimer);
+                entry.handshakeTimer = null;
+              }
               if (entry.disconnectTimer) {
                 clearTimeout(entry.disconnectTimer);
                 entry.disconnectTimer = null;
               }
               optimizarCalidadVideo(pc, obtenerBitrateOptimo());
             } else if (st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed') {
-              limpiarViewer(viewerId);
+              limpiarViewer(viewerId, true);
             } else if (st === 'disconnected' || cst === 'disconnected') {
               if (!entry.disconnectTimer) {
                 entry.disconnectTimer = setTimeout(() => {
-                  if (viewerConnections[viewerId] && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected')) {
-                    limpiarViewer(viewerId);
+                  if (viewerConnections[viewerId] === entry && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected')) {
+                    limpiarViewer(viewerId, true);
                   }
                 }, 4000);
               }
@@ -1054,7 +1139,7 @@
           pc.onconnectionstatechange = evaluarEstadoViewer;
 
           viewerRef.child('childCandidates').on('child_added', async (candSnap) => {
-            if (!candSnap.val() || !viewerConnections[viewerId]) return;
+            if (!candSnap.val() || viewerConnections[viewerId] !== entry) return;
             try {
               const cand = new RTCIceCandidate(candSnap.val());
               if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
@@ -1071,7 +1156,7 @@
               await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
             }
           } catch (_) {
-            limpiarViewer(viewerId);
+            limpiarViewer(viewerId, true);
           }
         });
       });
