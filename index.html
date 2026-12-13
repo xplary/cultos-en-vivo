@@ -189,7 +189,7 @@
     const softReconnect = document.getElementById('softReconnect');
     const fsBtn = document.getElementById('fsBtn');
 
-    // Caché en tiempo real de puentes disponibles para reconectar al instante sin esperar consulta
+    // Caché en tiempo real de puentes disponibles para reconectar rápido
     let cachedNodes = {};
     let nodesListenerActive = false;
 
@@ -201,7 +201,7 @@
     let currentLinkId = null;
     let incomingStream = null;
 
-    // Conexión paralela para cambio invisible (make-before-break)
+    // Conexión paralela para cambio suave sin pantalla negra
     let pendingConn = null;
     let connectAttemptId = 0;
 
@@ -245,13 +245,18 @@
       nodesListenerActive = true;
       db.ref('stream/nodes').on('value', (snap) => {
         cachedNodes = snap.val() || {};
-        // Si estamos conectados a un hermano repetidor y desaparece o pasa a segundo plano, cambiamos de inmediato
-        if (isCurrentlyLive && !document.hidden && currentParentId && currentParentRole !== 'admin') {
+        if (!isCurrentlyLive || document.hidden) return;
+
+        // Si un hermano repetidor se sale o minimiza, cambia de puente de inmediato
+        if (currentParentId && currentParentRole !== 'admin') {
           const parentInfo = cachedNodes[currentParentId];
           if (!parentInfo || parentInfo.ready === false) {
             failedParents[currentParentId] = Date.now();
-            iniciarCambioRapido(currentParentId);
+            iniciarCambioRapido(currentParentId, false);
           }
+        } else if (!peerConnection && !pendingConn && Object.keys(cachedNodes).length > 0) {
+          // Si estábamos esperando que aparezca un nodo disponible, conecta de inmediato
+          programarReconexion(150, isVideoPlaying);
         }
       });
     }
@@ -448,7 +453,6 @@
         clearInterval(relayHeartbeatTimer);
         relayHeartbeatTimer = null;
       }
-      // Primero avisa en Firebase que este nodo sale para que sus hijos inicien el relevo al instante
       db.ref('stream/nodes/' + myViewerNodeId).remove().catch(() => {});
       db.ref('stream/links/' + myViewerNodeId).off();
       Object.keys(relayConnections).forEach(id => limpiarHijoRelay(id));
@@ -554,18 +558,17 @@
       });
     }
 
-    // Inicia cambio de puente en paralelo de forma inmediata sin cancelar uno ya en curso hacia otro nodo
-    function iniciarCambioRapido(padreCaidoId) {
+    function iniciarCambioRapido(padreCaidoId, forzar = false) {
       if (!isCurrentlyLive) return;
-      if (pendingConn && pendingConn.parentId !== padreCaidoId) return;
+      if (!forzar && pendingConn && pendingConn.parentId !== padreCaidoId) return;
       if (reconnectTimer) {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
       }
-      conectarAlStream(true);
+      conectarAlStream(true, forzar);
     }
 
-    // --- WATCHDOG RÁPIDO (1 SEGUNDO) QUE RESPETA SEGUNDO PLANO ---
+    // --- WATCHDOG (RESPETA SEGUNDO PLANO Y EVITA BLOQUEOS ETERNOS) ---
     function obtenerFramesDecodificados() {
       if (typeof videoEl.getVideoPlaybackQuality === 'function') {
         return videoEl.getVideoPlaybackQuality().totalVideoFrames || 0;
@@ -594,7 +597,7 @@
           if (connectingTicks >= 6) {
             connectingTicks = 0;
             if (currentParentId) failedParents[currentParentId] = Date.now();
-            programarReconexion(150, false);
+            conectarAlStream(false, true);
           }
           return;
         }
@@ -609,15 +612,19 @@
 
         if (avanzo && videoEl.readyState >= 2) {
           stalledTicks = 0;
+          connectingTicks = 0;
           if (!pendingConn) ocultarIndicadoresCarga();
         } else {
           stalledTicks++;
-          // Si está en un repetidor, reacciona a los 2s de pausa; si está directo al admin, a los 4s
-          const limiteTicks = (currentParentRole !== 'admin') ? 2 : 4;
-          if (stalledTicks >= limiteTicks) {
+          const limiteTicks = (currentParentRole !== 'admin') ? 2 : 5;
+          if (stalledTicks === limiteTicks) {
+            if (currentParentId) failedParents[currentParentId] = Date.now();
+            iniciarCambioRapido(currentParentId, false);
+          } else if (stalledTicks >= limiteTicks + 6) {
+            // Si lleva varios segundos congelado, fuerza un reintento fresco consultando Firebase
             stalledTicks = 0;
             if (currentParentId) failedParents[currentParentId] = Date.now();
-            iniciarCambioRapido(currentParentId);
+            iniciarCambioRapido(currentParentId, true);
           }
         }
 
@@ -626,12 +633,12 @@
       }, 1000);
     }
 
-    function programarReconexion(delay = 500, silencioso = false) {
+    function programarReconexion(delay = 500, silencioso = false, forzarLectura = false) {
       if (!isCurrentlyLive) return;
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
-        if (isCurrentlyLive) conectarAlStream(silencioso);
+        if (isCurrentlyLive) conectarAlStream(silencioso, forzarLectura);
       }, delay);
     }
 
@@ -721,21 +728,24 @@
         if (videoEl.srcObject && videoEl.paused) {
           intentarReproducirConAudio();
         }
-        const st = peerConnection ? peerConnection.iceConnectionState : 'closed';
-        const cst = peerConnection ? (peerConnection.connectionState || '') : 'closed';
-        if (!peerConnection || st === 'failed' || st === 'disconnected' || st === 'closed' || cst === 'failed' || cst === 'closed') {
-          programarReconexion(100, isVideoPlaying);
-        } else if (relayActive) {
-          db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(true).catch(() => {});
-        } else if (isVideoPlaying && currentParentDepth < MAX_TREE_DEPTH) {
-          iniciarRelay();
-        }
+        setTimeout(() => {
+          if (document.hidden || !isCurrentlyLive) return;
+          const st = peerConnection ? peerConnection.iceConnectionState : 'closed';
+          const cst = peerConnection ? (peerConnection.connectionState || '') : 'closed';
+          if (!peerConnection || st === 'failed' || st === 'disconnected' || st === 'closed' || cst === 'failed' || cst === 'closed') {
+            programarReconexion(150, isVideoPlaying, true);
+          } else if (relayActive) {
+            db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(true).catch(() => {});
+          } else if (isVideoPlaying && currentParentDepth < MAX_TREE_DEPTH) {
+            iniciarRelay();
+          }
+        }, 350);
       }
     });
 
     window.addEventListener('online', () => {
       if (isCurrentlyLive) {
-        programarReconexion(300, isVideoPlaying);
+        programarReconexion(300, isVideoPlaying, true);
       }
     });
 
@@ -750,7 +760,7 @@
         loaderBox.style.display = 'flex';
         registrarPresenciaEspectador();
         iniciarEscuchaNodos();
-        conectarAlStream(false);
+        conectarAlStream(false, true);
         iniciarWatchdog();
       } else {
         statusText.textContent = 'Desconectado';
@@ -769,40 +779,49 @@
       }
     });
 
-    // Selección instantánea desde memoria (solo consulta Firebase si aún no llegó la lista)
-    async function elegirMejorNodo(excluirId = null) {
-      let nodes = cachedNodes;
-      if (!nodes || Object.keys(nodes).length === 0) {
-        const snap = await db.ref('stream/nodes').once('value');
-        nodes = snap.val() || {};
-        cachedNodes = nodes;
-      }
-
+    function filtrarNodosValidos(nodes) {
       const ahora = ahoraServidor();
-      const nowLocal = Date.now();
       const validos = [];
-
-      Object.entries(nodes).forEach(([id, info]) => {
-        if (!info || id === myViewerNodeId || info.ready !== true) return;
-        const inactivo = info.lastSeen ? (ahora - info.lastSeen) : 0;
-        if (inactivo > 30000) return;
+      Object.entries(nodes || {}).forEach(([id, info]) => {
+        if (!info || id === myViewerNodeId) return;
+        const esAdmin = (info.role === 'admin');
+        // El nodo del admin NUNCA se descarta por lastSeen mientras isLive siga en true
+        if (!esAdmin) {
+          if (info.ready !== true) return;
+          const inactivo = info.lastSeen ? (ahora - info.lastSeen) : 0;
+          if (inactivo > 30000) return;
+        }
         validos.push({
           id: id,
           role: info.role || 'viewer',
           isDesktop: !!info.isDesktop,
-          depth: Number(info.depth) || 0,
+          depth: esAdmin ? 0 : (Number(info.depth) || 1),
           maxSlots: Number(info.maxSlots) || MAX_RELAY_CHILDREN,
           activeChildren: Number(info.activeChildren) || 0,
           rand: Math.random()
         });
       });
+      return validos;
+    }
+
+    async function elegirMejorNodo(excluirId = null, forzarLectura = false) {
+      let nodes = cachedNodes;
+      let validos = forzarLectura ? [] : filtrarNodosValidos(nodes);
+
+      if (forzarLectura || validos.length === 0) {
+        const snap = await db.ref('stream/nodes').once('value');
+        nodes = snap.val() || {};
+        cachedNodes = nodes;
+        validos = filtrarNodosValidos(nodes);
+      }
 
       if (validos.length === 0) return null;
 
+      const nowLocal = Date.now();
       let candidatos = validos.filter((n) => {
         if (excluirId && n.id === excluirId && validos.length > 1) return false;
         const falloHace = failedParents[n.id] ? (nowLocal - failedParents[n.id]) : 999999;
-        return falloHace > 12000;
+        return falloHace > 10000;
       });
 
       if (candidatos.length === 0) {
@@ -823,7 +842,7 @@
       return lista[0];
     }
 
-    async function conectarAlStream(silencioso = false) {
+    async function conectarAlStream(silencioso = false, forzarLectura = false) {
       if (!isCurrentlyLive) return;
 
       const myAttempt = ++connectAttemptId;
@@ -838,14 +857,14 @@
 
       let nodoElegido = null;
       try {
-        nodoElegido = await elegirMejorNodo(usarCambioSuave ? currentParentId : null);
+        nodoElegido = await elegirMejorNodo(usarCambioSuave ? currentParentId : null, forzarLectura);
       } catch (_) {}
 
       if (myAttempt !== connectAttemptId || !isCurrentlyLive) return;
 
       if (!nodoElegido) {
         if (usarCambioSuave) softReconnect.classList.add('visible');
-        programarReconexion(800, usarCambioSuave);
+        programarReconexion(1000, usarCambioSuave, true);
         return;
       }
 
@@ -864,13 +883,15 @@
         parentRole: nodoElegido.role,
         parentDepth: nodoElegido.depth,
         linkId: linkId,
+        stream: null,
+        iceConnected: false,
         promoted: false,
         timeout: null,
         softHintTimer: null
       };
       pendingConn = connObj;
 
-      // En cambio suave, solo muestra la píldora discreta si tarda más de 1.2s (nunca oscurece la pantalla)
+      // En cambio suave, solo muestra la píldora discreta si tarda más de 1.2s
       if (usarCambioSuave) {
         connObj.softHintTimer = setTimeout(() => {
           if (pendingConn === connObj && !connObj.promoted && isCurrentlyLive) {
@@ -879,13 +900,14 @@
         }, 1200);
       }
 
+      // Tiempo límite de conexión: solo se cancela cuando ICE realmente conectó
       connObj.timeout = setTimeout(() => {
-        if (myAttempt === connectAttemptId && pendingConn === connObj && !connObj.promoted && isCurrentlyLive) {
+        if (myAttempt === connectAttemptId && !connObj.iceConnected && isCurrentlyLive) {
           failedParents[parentId] = Date.now();
-          limpiarConexionPendiente();
-          programarReconexion(150, usarCambioSuave);
+          if (pendingConn === connObj) limpiarConexionPendiente();
+          programarReconexion(250, usarCambioSuave, true);
         }
-      }, 4500);
+      }, 7000);
 
       pc.onicecandidate = (event) => {
         if (event.candidate && (pendingConn === connObj || currentLinkId === linkId)) {
@@ -893,19 +915,21 @@
         }
       };
 
-      const promoverConexion = (nuevoStream) => {
-        if (myAttempt !== connectAttemptId || !isCurrentlyLive) {
-          if (pendingConn === connObj) limpiarConexionPendiente();
-          return;
+      const intentarPromover = () => {
+        if (myAttempt !== connectAttemptId || !isCurrentlyLive || !connObj.stream) return;
+
+        // En cambio suave espera a que ICE conecte (o haya video activo) para no cortar la imagen actual antes de tiempo
+        if (usarCambioSuave && !connObj.iceConnected) {
+          const vTrack = connObj.stream.getVideoTracks()[0];
+          if (!vTrack || vTrack.muted) return;
         }
 
         if (!connObj.promoted) {
           connObj.promoted = true;
-          if (connObj.timeout) { clearTimeout(connObj.timeout); connObj.timeout = null; }
           if (connObj.softHintTimer) { clearTimeout(connObj.softHintTimer); connObj.softHintTimer = null; }
+          if (connObj.iceConnected && connObj.timeout) { clearTimeout(connObj.timeout); connObj.timeout = null; }
           if (pendingConn === connObj) pendingConn = null;
 
-          // Cierra la conexión anterior recién cuando el nuevo puente ya entregó video
           cerrarConexionActivaSoloStream();
 
           peerConnection = pc;
@@ -915,12 +939,12 @@
           currentLinkId = linkId;
         }
 
-        incomingStream = nuevoStream;
+        incomingStream = connObj.stream;
         if (videoEl.srcObject !== incomingStream) {
           videoEl.srcObject = incomingStream;
         }
         intentarReproducirConAudio();
-        ocultarIndicadoresCarga();
+        if (connObj.iceConnected) ocultarIndicadoresCarga();
         actualizarTracksRelay(incomingStream);
       };
 
@@ -928,16 +952,17 @@
         event.track.onended = () => {
           if (isCurrentlyLive && !document.hidden && peerConnection === pc && currentLinkId === linkId) {
             failedParents[parentId] = Date.now();
-            iniciarCambioRapido(parentId);
+            iniciarCambioRapido(parentId, false);
           }
         };
 
         if (event.streams && event.streams[0]) {
-          promoverConexion(event.streams[0]);
+          connObj.stream = event.streams[0];
         } else {
           fallbackStream.addTrack(event.track);
-          promoverConexion(fallbackStream);
+          connObj.stream = fallbackStream;
         }
+        intentarPromover();
       };
 
       const manejarEstadoICE = () => {
@@ -948,20 +973,25 @@
 
         if (!esActiva && !esPendiente) return;
 
-        if (st === 'failed' || cst === 'failed') {
+        if (st === 'connected' || st === 'completed' || cst === 'connected') {
+          connObj.iceConnected = true;
+          if (connObj.timeout) { clearTimeout(connObj.timeout); connObj.timeout = null; }
+          if (connObj.softHintTimer) { clearTimeout(connObj.softHintTimer); connObj.softHintTimer = null; }
+          intentarPromover();
+          if (esActiva) ocultarIndicadoresCarga();
+        } else if (st === 'failed' || cst === 'failed') {
           failedParents[parentId] = Date.now();
           if (esPendiente) limpiarConexionPendiente();
           if (!document.hidden) {
-            iniciarCambioRapido(parentId);
+            iniciarCambioRapido(parentId, true);
           }
         } else if (st === 'disconnected' || cst === 'disconnected') {
-          // Si era un repetidor, prepara el relevo en 500ms; si era el admin directo, espera 2s
-          const espera = (nodoElegido.role !== 'admin') ? 500 : 2000;
+          const espera = (nodoElegido.role !== 'admin') ? 600 : 2500;
           setTimeout(() => {
             if (isCurrentlyLive && !document.hidden && peerConnection === pc && currentLinkId === linkId) {
               if (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected') {
                 failedParents[parentId] = Date.now();
-                iniciarCambioRapido(parentId);
+                iniciarCambioRapido(parentId, false);
               }
             }
           }, espera);
@@ -1003,7 +1033,7 @@
       } catch (_) {
         failedParents[parentId] = Date.now();
         if (pendingConn === connObj) limpiarConexionPendiente();
-        programarReconexion(600, usarCambioSuave);
+        programarReconexion(700, usarCambioSuave, true);
       }
     }
 
