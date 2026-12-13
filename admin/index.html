@@ -450,4 +450,488 @@
 
     function vigilarParticipantesYReconectar() {
       db.ref('meet/users').on('value', (snapshot) => {
-        const users =
+        const users = snapshot.val() || {};
+        const ahora = ahoraServidor();
+        const activos = {};
+
+        Object.entries(users).forEach(([id, data]) => {
+          if (!data) return;
+          const tiempoInactivo = data.lastSeen ? (ahora - data.lastSeen) : 0;
+          if (id === myAdminId || tiempoInactivo < 25000) {
+            activos[id] = data;
+          } else {
+            db.ref('meet/users/' + id).remove().catch(() => {});
+          }
+        });
+
+        lastUsersMap = activos;
+        const otros = Object.entries(activos).filter(([id]) => id !== myAdminId);
+
+        if (otros.length > 0) {
+          otros.sort((a, b) => (b[1].lastSeen || 0) - (a[1].lastSeen || 0));
+          const [otroId, otroData] = otros[0];
+
+          document.getElementById('labelRemote').textContent = otroData.name || 'Hermano';
+          if (remoteStream) {
+            document.getElementById('remoteOffOverlay').style.display = otroData.camOn ? 'none' : 'flex';
+          }
+
+          if (activePeerId !== otroId) {
+            activePeerId = otroId;
+            iniciarConexionMeetCon(otroId);
+          }
+        } else {
+          activePeerId = null;
+          document.getElementById('labelRemote').textContent = 'Sala libre';
+          limpiarMeetAnterior();
+        }
+
+        evaluarCamaraActiva();
+      });
+    }
+
+    function actualizarFuenteEnVivo(nuevoStream) {
+      if (!nuevoStream) return;
+      activeStream = nuevoStream;
+      actualizarBordeTransmision();
+      const newVideoTrack = activeStream.getVideoTracks()[0];
+      const newAudioTrack = activeStream.getAudioTracks()[0];
+
+      Object.values(viewerConnections).forEach((entry) => {
+        if (!entry || !entry.pc) return;
+        entry.pc.getSenders().forEach((sender) => {
+          if (sender.track && sender.track.kind === 'video' && newVideoTrack) {
+            sender.replaceTrack(newVideoTrack).catch(() => {});
+          }
+          if (sender.track && sender.track.kind === 'audio' && newAudioTrack) {
+            sender.replaceTrack(newAudioTrack).catch(() => {});
+          }
+        });
+      });
+    }
+
+    function mostrarVideoRemoto(stream) {
+      remoteStream = stream;
+      const dirVid = document.getElementById('dirigenteVideo');
+      if (dirVid.srcObject !== remoteStream) {
+        dirVid.srcObject = remoteStream;
+      }
+      dirVid.style.display = 'block';
+      dirVid.muted = false;
+      dirVid.play().catch(() => {
+        dirVid.muted = true;
+        dirVid.play().catch(() => {});
+        const desmutear = () => {
+          dirVid.muted = false;
+          dirVid.play().catch(() => {});
+        };
+        document.addEventListener('touchstart', desmutear, { once: true });
+        document.addEventListener('click', desmutear, { once: true });
+      });
+      document.getElementById('dirigenteWait').style.display = 'none';
+      const otroData = lastUsersMap[activePeerId];
+      if (otroData) {
+        document.getElementById('remoteOffOverlay').style.display = otroData.camOn ? 'none' : 'flex';
+      }
+      evaluarCamaraActiva();
+    }
+
+    async function iniciarConexionMeetCon(otroId) {
+      limpiarMeetAnterior();
+      if (!localStream) return;
+
+      const idsOrdenados = [myAdminId, otroId].sort();
+      const roomPath = 'meet/rooms/' + idsOrdenados[0] + '__' + idsOrdenados[1];
+      activeRoomPath = roomPath;
+      const soyCaller = (myAdminId === idsOrdenados[0]);
+
+      if (soyCaller) {
+        iniciarLlamadaCaller(otroId, roomPath);
+      } else {
+        escucharLlamadaCallee(otroId, roomPath);
+      }
+    }
+
+    async function iniciarLlamadaCaller(otroId, roomPath) {
+      if (activePeerId !== otroId || activeRoomPath !== roomPath || !localStream) return;
+
+      db.ref(roomPath + '/answer').off();
+      db.ref(roomPath + '/calleeCandidates').off();
+      cerrarSoloPCMeet();
+
+      const offerId = myAdminId + '_' + Date.now();
+      currentCallerOfferId = offerId;
+      const iceQueue = [];
+      const fallbackStream = new MediaStream();
+
+      pcMeet = new RTCPeerConnection(servers);
+      localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
+
+      // Registrar onicecandidate ANTES de setLocalDescription
+      pcMeet.onicecandidate = (e) => {
+        if (e.candidate && activeRoomPath === roomPath && currentCallerOfferId === offerId) {
+          db.ref(roomPath + '/callerCandidates').push({
+            offerId: offerId,
+            candidate: e.candidate.toJSON()
+          });
+        }
+      };
+
+      pcMeet.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          mostrarVideoRemoto(event.streams[0]);
+        } else {
+          fallbackStream.addTrack(event.track);
+          mostrarVideoRemoto(fallbackStream);
+        }
+      };
+
+      const programarReintento = (espera) => {
+        if (meetRetryTimer) clearTimeout(meetRetryTimer);
+        meetRetryTimer = setTimeout(() => {
+          if (activePeerId === otroId && activeRoomPath === roomPath && currentCallerOfferId === offerId) {
+            const st = pcMeet ? pcMeet.iceConnectionState : 'closed';
+            if (st !== 'connected' && st !== 'completed') {
+              iniciarLlamadaCaller(otroId, roomPath);
+            }
+          }
+        }, espera);
+      };
+
+      pcMeet.oniceconnectionstatechange = () => {
+        if (!pcMeet) return;
+        const st = pcMeet.iceConnectionState;
+        if (st === 'connected' || st === 'completed') {
+          if (meetRetryTimer) { clearTimeout(meetRetryTimer); meetRetryTimer = null; }
+          optimizarCalidadVideo(pcMeet, 1000000);
+        } else if (st === 'failed') {
+          programarReintento(1500);
+        } else if (st === 'disconnected') {
+          programarReintento(4000);
+        }
+      };
+
+      try {
+        await db.ref(roomPath).remove();
+        db.ref(roomPath).onDisconnect().remove();
+
+        const offer = await pcMeet.createOffer();
+        await pcMeet.setLocalDescription(offer);
+        await db.ref(roomPath + '/offer').set({
+          offerId: offerId,
+          type: offer.type,
+          sdp: offer.sdp
+        });
+
+        // Reintentar si el otro hermano no logra conectarse en 10 segundos
+        programarReintento(10000);
+
+        db.ref(roomPath + '/answer').on('value', async (snap) => {
+          const data = snap.val();
+          if (!data || data.offerId !== offerId || !pcMeet || pcMeet.currentRemoteDescription) return;
+          try {
+            await pcMeet.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
+            while (iceQueue.length > 0) {
+              await pcMeet.addIceCandidate(iceQueue.shift()).catch(() => {});
+            }
+          } catch (_) {}
+        });
+
+        db.ref(roomPath + '/calleeCandidates').on('child_added', async (snap) => {
+          const item = snap.val();
+          if (!pcMeet || !item || item.offerId !== offerId || !item.candidate) return;
+          try {
+            const cand = new RTCIceCandidate(item.candidate);
+            if (pcMeet.currentRemoteDescription) await pcMeet.addIceCandidate(cand);
+            else iceQueue.push(cand);
+          } catch (_) {}
+        });
+      } catch (_) {
+        programarReintento(2500);
+      }
+    }
+
+    function escucharLlamadaCallee(otroId, roomPath) {
+      db.ref(roomPath + '/offer').off();
+      db.ref(roomPath + '/offer').on('value', async (snap) => {
+        const offerData = snap.val();
+        if (!offerData || !offerData.offerId || activePeerId !== otroId || activeRoomPath !== roomPath) return;
+        if (offerData.offerId === lastAnsweredOfferId) return;
+        lastAnsweredOfferId = offerData.offerId;
+
+        db.ref(roomPath + '/callerCandidates').off();
+        cerrarSoloPCMeet();
+        if (!localStream) return;
+
+        const offerId = offerData.offerId;
+        const iceQueue = [];
+        const fallbackStream = new MediaStream();
+
+        pcMeet = new RTCPeerConnection(servers);
+        localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
+
+        // Registrar onicecandidate ANTES de setLocalDescription
+        pcMeet.onicecandidate = (e) => {
+          if (e.candidate && activeRoomPath === roomPath && lastAnsweredOfferId === offerId) {
+            db.ref(roomPath + '/calleeCandidates').push({
+              offerId: offerId,
+              candidate: e.candidate.toJSON()
+            });
+          }
+        };
+
+        pcMeet.ontrack = (event) => {
+          if (event.streams && event.streams[0]) {
+            mostrarVideoRemoto(event.streams[0]);
+          } else {
+            fallbackStream.addTrack(event.track);
+            mostrarVideoRemoto(fallbackStream);
+          }
+        };
+
+        pcMeet.oniceconnectionstatechange = () => {
+          if (!pcMeet) return;
+          const st = pcMeet.iceConnectionState;
+          if (st === 'connected' || st === 'completed') {
+            optimizarCalidadVideo(pcMeet, 1000000);
+          }
+        };
+
+        try {
+          await pcMeet.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
+          const answer = await pcMeet.createAnswer();
+          await pcMeet.setLocalDescription(answer);
+          await db.ref(roomPath + '/answer').set({
+            offerId: offerId,
+            type: answer.type,
+            sdp: answer.sdp
+          });
+
+          db.ref(roomPath + '/callerCandidates').on('child_added', async (candSnap) => {
+            const item = candSnap.val();
+            if (!pcMeet || !item || item.offerId !== offerId || !item.candidate) return;
+            try {
+              const cand = new RTCIceCandidate(item.candidate);
+              if (pcMeet.currentRemoteDescription) await pcMeet.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          while (iceQueue.length > 0) {
+            await pcMeet.addIceCandidate(iceQueue.shift()).catch(() => {});
+          }
+        } catch (_) {}
+      });
+    }
+
+    function toggleMic() {
+      if (!localStream) return;
+      const track = localStream.getAudioTracks()[0];
+      track.enabled = !track.enabled;
+      const btn = document.getElementById('micBtn');
+      btn.classList.toggle('off', !track.enabled);
+      btn.textContent = track.enabled ? '🎤 Micro' : '🔇 Mudo';
+    }
+
+    async function toggleCam() {
+      if (!localStream) return;
+      const track = localStream.getVideoTracks()[0];
+      track.enabled = !track.enabled;
+      const btn = document.getElementById('camBtn');
+      btn.classList.toggle('off', !track.enabled);
+      btn.textContent = track.enabled ? '📷 Cám' : '🚫 Off';
+      const localOverlay = document.getElementById('localOffOverlay');
+      localOverlay.textContent = 'Cámara apagada';
+      localOverlay.style.display = track.enabled ? 'none' : 'flex';
+      await registrarPresenciaYCamara(track.enabled);
+    }
+
+    async function cambiarCamara() {
+      if (!localStream) return;
+      facingMode = (facingMode === "user") ? "environment" : "user";
+      const oldVideoTrack = localStream.getVideoTracks()[0];
+      const wasEnabled = oldVideoTrack ? oldVideoTrack.enabled : true;
+      if (oldVideoTrack) oldVideoTrack.stop();
+
+      try {
+        const nuevoStream = await obtenerStreamCamara();
+        const newVideoTrack = nuevoStream.getVideoTracks()[0];
+        newVideoTrack.enabled = wasEnabled;
+
+        localStream.removeTrack(oldVideoTrack);
+        localStream.addTrack(newVideoTrack);
+        document.getElementById('localVideo').srcObject = localStream;
+
+        if (pcMeet) {
+          const meetSender = pcMeet.getSenders().find(s => s.track && s.track.kind === 'video');
+          if (meetSender) await meetSender.replaceTrack(newVideoTrack);
+        }
+        if (activeStream === localStream) {
+          Object.values(viewerConnections).forEach((entry) => {
+            if (!entry || !entry.pc) return;
+            const sender = entry.pc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (sender) sender.replaceTrack(newVideoTrack).catch(() => {});
+          });
+        }
+      } catch (_) {
+        alert("No se pudo cambiar de cámara en este dispositivo.");
+      }
+    }
+
+    function limpiarViewer(viewerId) {
+      const entry = viewerConnections[viewerId];
+      if (!entry) return;
+      if (entry.disconnectTimer) clearTimeout(entry.disconnectTimer);
+      if (entry.ref) {
+        entry.ref.child('offer').off();
+        entry.ref.child('viewerCandidates').off();
+      }
+      if (entry.pc) {
+        entry.pc.onicecandidate = null;
+        entry.pc.oniceconnectionstatechange = null;
+        entry.pc.onconnectionstatechange = null;
+        entry.pc.close();
+      }
+      delete viewerConnections[viewerId];
+    }
+
+    function cerrarTodosLosViewers() {
+      if (db) db.ref('stream/viewers').off();
+      Object.keys(viewerConnections).forEach(id => limpiarViewer(id));
+    }
+
+    async function toggleTransmision() {
+      if (!db || !localStream) {
+        alert("Primero activa tu cámara para poder transmitir.");
+        return;
+      }
+      const liveRef = db.ref('stream/isLive');
+      const loader = document.getElementById('streamLoader');
+
+      if (!isLive) {
+        loader.style.display = 'flex';
+        isBroadcaster = true;
+        cerrarTodosLosViewers();
+        await db.ref('stream/viewers').remove();
+        await liveRef.set(true);
+        liveRef.onDisconnect().set(false);
+        escucharEspectadores();
+        setTimeout(() => { loader.style.display = 'none'; }, 1000);
+      } else {
+        isBroadcaster = false;
+        await liveRef.set(false);
+        cerrarTodosLosViewers();
+      }
+    }
+
+    function escucharEspectadores() {
+      const viewersRoot = db.ref('stream/viewers');
+      viewersRoot.off();
+
+      viewersRoot.on('child_removed', (snapshot) => {
+        limpiarViewer(snapshot.key);
+      });
+
+      viewersRoot.on('child_added', (snapshot) => {
+        if (!isLive || !isBroadcaster) return;
+        const viewerId = snapshot.key;
+        const viewerRef = db.ref('stream/viewers/' + viewerId);
+
+        viewerRef.child('offer').on('value', async (offerSnap) => {
+          const offerData = offerSnap.val();
+          if (!offerData || viewerConnections[viewerId]) return;
+
+          const pc = new RTCPeerConnection(servers);
+          const iceQueue = [];
+          viewerConnections[viewerId] = { pc: pc, ref: viewerRef, disconnectTimer: null };
+
+          const streamAEnviar = activeStream || localStream;
+          streamAEnviar.getTracks().forEach(track => pc.addTrack(track, streamAEnviar));
+
+          pc.onicecandidate = (event) => {
+            if (event.candidate && viewerConnections[viewerId]) {
+              viewerRef.child('adminCandidates').push(event.candidate.toJSON());
+            }
+          };
+
+          pc.oniceconnectionstatechange = () => {
+            const entry = viewerConnections[viewerId];
+            if (!entry) return;
+            const st = pc.iceConnectionState;
+            if (st === 'connected' || st === 'completed') {
+              if (entry.disconnectTimer) {
+                clearTimeout(entry.disconnectTimer);
+                entry.disconnectTimer = null;
+              }
+              const totalViewers = Object.keys(viewerConnections).length;
+              const targetBitrate = totalViewers > 3 ? 1000000 : 1800000;
+              optimizarCalidadVideo(pc, targetBitrate);
+            } else if (st === 'failed' || st === 'closed') {
+              limpiarViewer(viewerId);
+            } else if (st === 'disconnected') {
+              if (!entry.disconnectTimer) {
+                entry.disconnectTimer = setTimeout(() => {
+                  if (viewerConnections[viewerId] && pc.iceConnectionState === 'disconnected') {
+                    limpiarViewer(viewerId);
+                  }
+                }, 6000);
+              }
+            }
+          };
+
+          viewerRef.child('viewerCandidates').on('child_added', async (candSnap) => {
+            if (!candSnap.val() || !viewerConnections[viewerId]) return;
+            try {
+              const cand = new RTCIceCandidate(candSnap.val());
+              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await viewerRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
+            while (iceQueue.length > 0) {
+              await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+            }
+          } catch (_) {
+            limpiarViewer(viewerId);
+          }
+        });
+      });
+    }
+
+    let chatIniciado = false;
+    function iniciarChat() {
+      if (chatIniciado || !db) return;
+      chatIniciado = true;
+      const chatArea = document.getElementById('chatArea');
+      db.ref('chat').limitToLast(50).on('child_added', (snapshot) => {
+        const data = snapshot.val();
+        if (!data) return;
+        const div = document.createElement('div');
+        div.className = 'msg';
+        const strong = document.createElement('strong');
+        strong.textContent = data.nombre || 'Hermano';
+        const span = document.createElement('span');
+        span.textContent = data.texto || '';
+        div.appendChild(strong);
+        div.appendChild(span);
+        chatArea.appendChild(div);
+        chatArea.scrollTop = chatArea.scrollHeight;
+      });
+    }
+
+    function enviarMensaje(e) {
+      e.preventDefault();
+      if (!db) return;
+      const texto = document.getElementById('msgInput').value.trim();
+      if (!texto) return;
+      db.ref('chat').push({ nombre: myDisplayName || "Admin", texto: texto, timestamp: Date.now() });
+      document.getElementById('msgInput').value = '';
+    }
+  </script>
+</body>
+</html>
