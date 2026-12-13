@@ -19,23 +19,25 @@
     .login-card button { height: 48px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 16px !important; font-weight: 800; cursor: pointer; }
     .error-msg { color: #dc2626; font-size: 13px !important; font-weight: 700; text-align: center; display: none; }
 
-    header { background: #ffffff; height: 52px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+    header { background: #ffffff; height: 48px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
     h1 { font-size: 16px !important; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68%; }
-    .badge { padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 12px !important; flex-shrink: 0; }
+    .badge { padding: 4px 11px; border-radius: 999px; font-weight: 800; font-size: 11px !important; flex-shrink: 0; }
     .badge.offline { background: #e2e8f0; color: #475569; }
     .badge.live { background: #dc2626; color: #ffffff; }
 
-    .meet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; background: #0f172a; flex-shrink: 0; }
-    .cam-card { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #1e293b; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 12px !important; text-align: center; padding: 6px; border: 2px solid #334155; }
+    /* Cámaras protagonistas apiladas en 16:9 */
+    .meet-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 10px 14px; background: #0f172a; overflow-y: auto; }
+    .cam-card { position: relative; width: 100%; max-width: 340px; aspect-ratio: 16 / 9; background: #1e293b; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 13px !important; text-align: center; padding: 6px; border: 3px solid #334155; flex-shrink: 0; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+    .cam-card.broadcasting { border-color: #ef4444 !important; box-shadow: 0 0 12px rgba(239, 68, 68, 0.55); }
     .cam-card video { width: 100%; height: 100%; object-fit: cover; transform: translateZ(0); }
-    .cam-label { position: absolute; bottom: 5px; left: 5px; right: 5px; background: rgba(0,0,0,0.72); color: #fff; padding: 2px 7px; border-radius: 6px; font-size: 11px !important; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-    .cam-off-overlay { position: absolute; inset: 0; background: #1e293b; display: none; align-items: center; justify-content: center; color: #94a3b8; font-weight: 700; font-size: 12px !important; padding: 8px; text-align: center; }
+    .cam-label { position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.75); color: #fff; padding: 3px 9px; border-radius: 6px; font-size: 12px !important; font-weight: 700; max-width: 75%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cam-off-overlay { position: absolute; inset: 0; background: #1e293b; display: none; align-items: center; justify-content: center; color: #94a3b8; font-weight: 700; font-size: 13px !important; padding: 8px; text-align: center; }
 
-    .stream-loader { display: none; align-items: center; justify-content: center; gap: 8px; background: #1e293b; color: #38bdf8; padding: 6px; font-size: 13px !important; font-weight: 700; flex-shrink: 0; }
-    .mini-spin { width: 16px; height: 16px; border: 2.5px solid rgba(56,189,248,0.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    .stream-loader { display: none; align-items: center; justify-content: center; gap: 8px; background: #1e293b; color: #38bdf8; padding: 5px; font-size: 12px !important; font-weight: 700; flex-shrink: 0; }
+    .mini-spin { width: 14px; height: 14px; border: 2px solid rgba(56,189,248,0.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .controls { display: flex; gap: 6px; padding: 8px 10px; background: #ffffff; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; height: 58px; }
+    .controls { display: flex; gap: 6px; padding: 8px 10px; background: #ffffff; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; height: 54px; }
     .btn { flex: 1; height: 100%; border: none; border-radius: 10px; font-size: 12px !important; font-weight: 800; cursor: pointer; padding: 0 4px; }
     .btn-sec { background: #e2e8f0; color: #0f172a; }
     .btn-sec.off { background: #fee2e2; color: #b91c1c; }
@@ -43,13 +45,14 @@
     .btn-live { background: #16a34a; color: #ffffff; flex: 1.3; font-size: 13px !important; }
     .btn-live.active { background: #dc2626; }
 
-    .chat-area { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { background: #ffffff; padding: 9px 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 15px !important; line-height: 1.35; word-break: break-word; }
-    .msg strong { color: #1d4ed8; font-size: 13px !important; display: block; margin-bottom: 2px; }
+    /* Chat compacto */
+    .chat-area { height: 115px; flex-shrink: 0; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: #f8fafc; }
+    .msg { background: #ffffff; padding: 7px 10px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 14px !important; line-height: 1.3; word-break: break-word; }
+    .msg strong { color: #1d4ed8; font-size: 12px !important; margin-right: 6px; }
 
-    .chat-form { background: #ffffff; padding: 8px 10px; border-top: 1px solid #e2e8f0; display: flex; gap: 6px; flex-shrink: 0; height: 58px; }
-    .chat-form input { flex: 1; min-width: 0; height: 100%; padding: 0 12px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 15px !important; }
-    .send-btn { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 15px !important; flex-shrink: 0; }
+    .chat-form { background: #ffffff; padding: 6px 10px; border-top: 1px solid #e2e8f0; display: flex; gap: 6px; flex-shrink: 0; height: 52px; }
+    .chat-form input { flex: 1; min-width: 0; height: 100%; padding: 0 12px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 14px !important; }
+    .send-btn { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 0 14px; font-weight: 700; font-size: 14px !important; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -64,16 +67,16 @@
 
   <header>
     <h1>I.E.B Cuerpo de Cristo</h1>
-    <span id="statusBadge" class="badge offline">OFFLINE</span>
+    <span id="statusBadge" class="badge offline">DESCONECTADO</span>
   </header>
 
   <div class="meet-grid">
-    <div class="cam-card">
+    <div id="cardLocal" class="cam-card">
       <video id="localVideo" autoplay playsinline muted></video>
       <div id="localOffOverlay" class="cam-off-overlay">Activando cámara...</div>
       <span id="labelLocal" class="cam-label">Hno. ...</span>
     </div>
-    <div class="cam-card">
+    <div id="cardRemote" class="cam-card">
       <span id="dirigenteWait">Esperando hermano...</span>
       <video id="dirigenteVideo" autoplay playsinline style="display:none;"></video>
       <div id="remoteOffOverlay" class="cam-off-overlay">Cámara apagada</div>
@@ -148,6 +151,20 @@
       nameInput.value = localStorage.getItem('ieb_admin_name');
     }
 
+    function actualizarBordeTransmision() {
+      const cardLocal = document.getElementById('cardLocal');
+      const cardRemote = document.getElementById('cardRemote');
+      cardLocal.classList.remove('broadcasting');
+      cardRemote.classList.remove('broadcasting');
+
+      if (!isLive) return;
+      if (activeStream && remoteStream && activeStream === remoteStream) {
+        cardRemote.classList.add('broadcasting');
+      } else if (localStream) {
+        cardLocal.classList.add('broadcasting');
+      }
+    }
+
     async function obtenerStreamCamara() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("Tu navegador bloquea la cámara. Abre este enlace en Chrome o Safari.");
@@ -178,7 +195,6 @@
       }
     }
 
-    // Entra de inmediato sin contraseña y luego activa la cámara
     async function entrarSala(e) {
       if (e) e.preventDefault();
       const rawName = nameInput.value.trim();
@@ -200,7 +216,6 @@
       myDisplayName = rawName.toLowerCase().startsWith('hno') ? rawName : 'Hno. ' + rawName;
       document.getElementById('labelLocal').textContent = myDisplayName;
 
-      // Ocultar login de inmediato para que el usuario vea que entró
       document.getElementById('loginOverlay').style.display = 'none';
       const localOverlay = document.getElementById('localOffOverlay');
       localOverlay.textContent = 'Activando cámara...';
@@ -217,12 +232,13 @@
         localVid.play().catch(() => {});
         localOverlay.style.display = 'none';
 
+        actualizarBordeTransmision();
         await registrarPresenciaYCamara(true);
         vigilarParticipantesYReconectar();
       } catch (err) {
         localOverlay.textContent = 'Permite cámara/micro en Chrome';
         localOverlay.style.display = 'flex';
-        alert("No se pudo activar la cámara: " + (err.message || "Permiso denegado. Abre el enlace en Chrome o Safari."));
+        alert("No se pudo activar la cámara: " + (err.message || "Permiso denegado."));
       }
     }
 
@@ -249,10 +265,11 @@
         } else {
           btn.textContent = 'TRANSMITIR';
           btn.classList.remove('active');
-          badge.textContent = 'OFFLINE';
+          badge.textContent = 'DESCONECTADO';
           badge.className = 'badge offline';
           isBroadcaster = false;
         }
+        actualizarBordeTransmision();
       });
     }
 
@@ -274,6 +291,7 @@
       dirVid.style.display = 'none';
       document.getElementById('remoteOffOverlay').style.display = 'none';
       document.getElementById('dirigenteWait').style.display = 'block';
+      actualizarBordeTransmision();
     }
 
     function vigilarParticipantesYReconectar() {
@@ -315,6 +333,7 @@
     function actualizarFuenteEnVivo(nuevoStream) {
       if (!nuevoStream) return;
       activeStream = nuevoStream;
+      actualizarBordeTransmision();
       const newVideoTrack = activeStream.getVideoTracks()[0];
       Object.values(viewerConnections).forEach(pc => {
         const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
