@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Admin - I.E.B Cuerpo de Cristo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f8fafc; color: #0f172a; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    header { background: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; }
+    h1 { font-size: 1.05rem; font-weight: 800; }
+    .badge { padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; }
+    .badge.offline { background: #e2e8f0; color: #475569; }
+    .badge.live { background: #dc2626; color: #ffffff; }
+    .meet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; background: #0f172a; flex-shrink: 0; }
+    .cam-card { position: relative; aspect-ratio: 4 / 3; background: #1e293b; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 0.9rem; text-align: center; padding: 8px; }
+    .cam-card video { width: 100%; height: 100%; object-fit: cover; }
+    .cam-label { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.65); color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; }
+    .controls { display: flex; gap: 8px; padding: 10px; background: #ffffff; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+    .btn { flex: 1; padding: 14px 8px; border: none; border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer; }
+    .btn-sec { background: #e2e8f0; color: #0f172a; }
+    .btn-sec.off { background: #fee2e2; color: #b91c1c; }
+    .btn-live { background: #16a34a; color: #ffffff; flex: 1.4; }
+    .btn-live.active { background: #dc2626; }
+    .chat-area { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { background: #ffffff; padding: 10px 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 1rem; }
+    .msg strong { color: #1d4ed8; font-size: 0.9rem; display: block; }
+    .chat-form { background: #ffffff; padding: 8px 10px; border-top: 1px solid #e2e8f0; display: flex; gap: 8px; }
+    input { flex: 1; padding: 12px; border: 2px solid #cbd5e1; border-radius: 12px; font-size: 1rem; }
+    .send-btn { background: #2563eb; color: #fff; border: none; border-radius: 12px; padding: 0 18px; font-weight: 700; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>I.E.B Cuerpo de Cristo <small style="color:#64748b;">(Admin)</small></h1>
+    <span id="statusBadge" class="badge offline">OFFLINE</span>
+  </header>
+
+  <div class="meet-grid">
+    <div class="cam-card">
+      <video id="localVideo" autoplay playsinline muted></video>
+      <span class="cam-label">Tú (Cámara)</span>
+    </div>
+    <div class="cam-card">
+      <span id="dirigenteWait">Esperando dirigente...</span>
+      <video id="dirigenteVideo" autoplay playsinline style="display:none;"></video>
+      <span class="cam-label">Dirigente</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="micBtn" class="btn btn-sec" onclick="toggleMic()">🎤 Micrófono</button>
+    <button id="camBtn" class="btn btn-sec" onclick="toggleCam()">📷 Cámara</button>
+    <button id="liveBtn" class="btn btn-live" onclick="toggleTransmision()">TRANSMITIR</button>
+  </div>
+
+  <div id="chatArea" class="chat-area"></div>
+
+  <form class="chat-form" onsubmit="enviarMensaje(event)">
+    <input type="text" id="msgInput" placeholder="Responder como Pastor / Admin..." required>
+    <button type="submit" class="send-btn">Enviar</button>
+  </form>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set, push, onChildAdded, onValue, remove, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const PIN_ADMIN = "1234";
+    if (sessionStorage.getItem('ieb_auth') !== 'ok') {
+      const pin = prompt("Ingresa el PIN de Administrador:");
+      if (pin !== PIN_ADMIN) {
+        document.body.innerHTML = "<h2 style='padding:20px;text-align:center;'>Acceso denegado</h2>";
+        throw new Error("PIN incorrecto");
+      }
+      sessionStorage.setItem('ieb_auth', 'ok');
+    }
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
+      authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
+      databaseURL: "https://ieb-cuerpo-de-cristo-default-rtdb.firebaseio.com",
+      projectId: "ieb-cuerpo-de-cristo",
+      storageBucket: "ieb-cuerpo-de-cristo.firebasestorage.app",
+      messagingSenderId: "646069016767",
+      appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
+      measurementId: "G-PC8VKZ9DKG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+
+    let localStream = null;
+    let isLive = false;
+    const peerConnections = {};
+
+    async function iniciarCamara() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+        document.getElementById('localVideo').srcObject = localStream;
+        conectarSalaMeet();
+      } catch (err) {
+        alert("Activa los permisos de cámara y micrófono en tu navegador.");
+      }
+    }
+    iniciarCamara();
+
+    window.toggleMic = () => {
+      if (!localStream) return;
+      const track = localStream.getAudioTracks()[0];
+      track.enabled = !track.enabled;
+      const btn = document.getElementById('micBtn');
+      btn.classList.toggle('off', !track.enabled);
+      btn.textContent = track.enabled ? '🎤 Micrófono' : '🔇 Silenciado';
+    };
+
+    window.toggleCam = () => {
+      if (!localStream) return;
+      const track = localStream.getVideoTracks()[0];
+      track.enabled = !track.enabled;
+      const btn = document.getElementById('camBtn');
+      btn.classList.toggle('off', !track.enabled);
+      btn.textContent = track.enabled ? '📷 Cámara' : '🚫 Sin cámara';
+    };
+
+    // Conexión tipo Meet entre Pastor y Dirigente
+    async function conectarSalaMeet() {
+      const pcMeet = new RTCPeerConnection(servers);
+      localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
+
+      pcMeet.ontrack = (event) => {
+        const dirVid = document.getElementById('dirigenteVideo');
+        dirVid.srcObject = event.streams[0];
+        dirVid.style.display = 'block';
+        document.getElementById('dirigenteWait').style.display = 'none';
+      };
+
+      const meetSnap = await get(ref(db, 'meet/offer'));
+      if (!meetSnap.exists()) {
+        // Primer administrador en entrar crea la sala
+        pcMeet.onicecandidate = (e) => {
+          if (e.candidate) push(ref(db, 'meet/callerCandidates'), e.candidate.toJSON());
+        };
+        const offer = await pcMeet.createOffer();
+        await pcMeet.setLocalDescription(offer);
+        await set(ref(db, 'meet/offer'), { type: offer.type, sdp: offer.sdp });
+
+        onValue(ref(db, 'meet/answer'), async (snap) => {
+          const data = snap.val();
+          if (data && !pcMeet.currentRemoteDescription) {
+            await pcMeet.setRemoteDescription(new RTCSessionDescription(data));
+          }
+        });
+        onChildAdded(ref(db, 'meet/calleeCandidates'), (snap) => {
+          pcMeet.addIceCandidate(new RTCIceCandidate(snap.val()));
+        });
+      } else {
+        // Segundo administrador (Dirigente) se une a la sala existente
+        pcMeet.onicecandidate = (e) => {
+          if (e.candidate) push(ref(db, 'meet/calleeCandidates'), e.candidate.toJSON());
+        };
+        await pcMeet.setRemoteDescription(new RTCSessionDescription(meetSnap.val()));
+        const answer = await pcMeet.createAnswer();
+        await pcMeet.setLocalDescription(answer);
+        await set(ref(db, 'meet/answer'), { type: answer.type, sdp: answer.sdp });
+
+        onChildAdded(ref(db, 'meet/callerCandidates'), (snap) => {
+          pcMeet.addIceCandidate(new RTCIceCandidate(snap.val()));
+        });
+      }
+    }
+
+    // Botón TRANSMITIR hacia index.html
+    window.toggleTransmision = async () => {
+      isLive = !isLive;
+      const btn = document.getElementById('liveBtn');
+      const badge = document.getElementById('statusBadge');
+
+      if (isLive) {
+        btn.textContent = 'DETENER';
+        btn.classList.add('active');
+        badge.textContent = 'EN VIVO';
+        badge.className = 'badge live';
+        await remove(ref(db, 'stream/viewers'));
+        await set(ref(db, 'stream/isLive'), true);
+        escucharEspectadores();
+      } else {
+        btn.textContent = 'TRANSMITIR';
+        btn.classList.remove('active');
+        badge.textContent = 'OFFLINE';
+        badge.className = 'badge offline';
+        await set(ref(db, 'stream/isLive'), false);
+        await remove(ref(db, 'meet'));
+        Object.values(peerConnections).forEach(pc => pc.close());
+      }
+    };
+
+    function escucharEspectadores() {
+      onChildAdded(ref(db, 'stream/viewers'), async (snapshot) => {
+        if (!isLive) return;
+        const viewerId = snapshot.key;
+        const pc = new RTCPeerConnection(servers);
+        peerConnections[viewerId] = pc;
+
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            push(ref(db, `stream/viewers/${viewerId}/adminCandidates`), event.candidate.toJSON());
+          }
+        };
+
+        onChildAdded(ref(db, `stream/viewers/${viewerId}/viewerCandidates`), (candSnap) => {
+          pc.addIceCandidate(new RTCIceCandidate(candSnap.val()));
+        });
+
+        const offerData = snapshot.val().offer;
+        if (offerData) {
+          await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await set(ref(db, `stream/viewers/${viewerId}/answer`), { type: answer.type, sdp: answer.sdp });
+        }
+      });
+    }
+
+    const chatArea = document.getElementById('chatArea');
+    onChildAdded(ref(db, 'chat'), (snapshot) => {
+      const data = snapshot.val();
+      const div = document.createElement('div');
+      div.className = 'msg';
+      div.innerHTML = `<strong>${data.nombre}</strong>${data.texto}`;
+      chatArea.appendChild(div);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    });
+
+    window.enviarMensaje = (e) => {
+      e.preventDefault();
+      const texto = document.getElementById('msgInput').value.trim();
+      if (!texto) return;
+      push(ref(db, 'chat'), { nombre: "I.E.B Cuerpo de Cristo (Admin)", texto, timestamp: Date.now() });
+      document.getElementById('msgInput').value = '';
+    };
+  </script>
+</body>
+</html>
