@@ -14,13 +14,11 @@
     header { background: #ffffff; height: 50px; padding: 0 14px; display: flex; justify-content: center; align-items: center; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
     h1 { font-size: 17px !important; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Contenedor rectangular 16:9 con fondo negro y sin recortes */
     .stage-wrapper { background: #0f172a; padding: 10px 14px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
     .video-box { width: 100%; max-width: 380px; aspect-ratio: 16 / 9; background: #000000; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid #334155; }
     video { width: 100%; height: 100%; object-fit: contain; background: #000000; display: none; transform: translateZ(0); }
     .offline-msg { color: #94a3b8; font-size: 16px !important; font-weight: 600; text-align: center; padding: 14px; }
 
-    /* Modo pantalla completa */
     .video-box:fullscreen, .video-box:-webkit-full-screen {
       width: 100vw !important;
       height: 100vh !important;
@@ -48,14 +46,12 @@
       object-fit: contain;
     }
 
-    /* Indicador pequeño arriba a la derecha dentro del video */
     .status-pill { position: absolute; top: 8px; right: 8px; z-index: 10; background: rgba(15, 23, 42, 0.82); color: #ffffff; padding: 4px 9px; border-radius: 7px; font-size: 11px !important; font-weight: 700; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,0.15); }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .status-pill.offline .status-dot { background: #94a3b8; }
     .status-pill.live .status-dot { background: #ef4444; box-shadow: 0 0 6px #ef4444; animation: pulse 1.4s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
-    /* Botón pantalla completa / salir */
     .fs-btn { position: absolute; bottom: 8px; right: 8px; z-index: 15; background: rgba(15, 23, 42, 0.82); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 10px; border-radius: 8px; font-size: 12px !important; font-weight: 700; cursor: pointer; display: none; align-items: center; gap: 5px; }
 
     .loader-box { display: none; flex-direction: column; align-items: center; gap: 10px; color: #ffffff; font-size: 14px !important; font-weight: 600; }
@@ -122,8 +118,18 @@
     const db = firebase.database();
     const servers = {
       iceServers: [
-        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }
-      ]
+        {
+          urls: [
+            'stun:stun.l.google.com:19302',
+            'stun:stun1.l.google.com:19302',
+            'stun:stun2.l.google.com:19302',
+            'stun:stun3.l.google.com:19302',
+            'stun:stun4.l.google.com:19302',
+            'stun:stun.cloudflare.com:3478'
+          ]
+        }
+      ],
+      iceCandidatePoolSize: 10
     };
 
     const nombreInput = document.getElementById('nombreInput');
@@ -143,8 +149,13 @@
     let currentViewerId = null;
     let isCurrentlyLive = false;
     let isFullscreen = false;
+    let reconnectTimer = null;
+    let watchdogTimer = null;
+    let lastFrameCount = -1;
+    let lastVideoTime = -1;
+    let stalledTicks = 0;
+    let connectingTicks = 0;
 
-    // Intenta reproducir con audio; si el navegador lo bloquea, desbloquea en el primer toque
     function intentarReproducirConAudio() {
       videoEl.muted = false;
       videoEl.play().catch(() => {
@@ -165,6 +176,8 @@
       loaderBox.style.display = 'none';
       videoEl.style.display = 'block';
       fsBtn.style.display = 'flex';
+      stalledTicks = 0;
+      connectingTicks = 0;
     };
 
     function actualizarBotonFS() {
@@ -215,7 +228,76 @@
     });
     document.addEventListener('webkitfullscreenchange', actualizarBotonFS);
 
+    function obtenerFramesDecodificados() {
+      if (typeof videoEl.getVideoPlaybackQuality === 'function') {
+        return videoEl.getVideoPlaybackQuality().totalVideoFrames || 0;
+      }
+      return videoEl.webkitDecodedFrameCount || 0;
+    }
+
+    function detenerWatchdog() {
+      if (watchdogTimer) {
+        clearInterval(watchdogTimer);
+        watchdogTimer = null;
+      }
+      stalledTicks = 0;
+      connectingTicks = 0;
+      lastFrameCount = -1;
+      lastVideoTime = -1;
+    }
+
+    function iniciarWatchdog() {
+      detenerWatchdog();
+      watchdogTimer = setInterval(() => {
+        if (!isCurrentlyLive || document.hidden) return;
+
+        if (!videoEl.srcObject) {
+          connectingTicks++;
+          if (connectingTicks >= 5) {
+            connectingTicks = 0;
+            programarReconexion(200);
+          }
+          return;
+        }
+
+        if (videoEl.paused) {
+          intentarReproducirConAudio();
+        }
+
+        const frames = obtenerFramesDecodificados();
+        const tiempo = videoEl.currentTime;
+        const avanzo = (frames > lastFrameCount) || (tiempo > lastVideoTime + 0.05);
+
+        if (avanzo && videoEl.readyState >= 2) {
+          stalledTicks = 0;
+        } else {
+          stalledTicks++;
+          if (stalledTicks >= 3) {
+            stalledTicks = 0;
+            loaderBox.style.display = 'flex';
+            programarReconexion(200);
+          }
+        }
+
+        lastFrameCount = frames;
+        lastVideoTime = tiempo;
+      }, 2000);
+    }
+
+    function programarReconexion(delay = 1500) {
+      if (!isCurrentlyLive) return;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (isCurrentlyLive) conectarAlStream();
+      }, delay);
+    }
+
     function cerrarConexion() {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
       if (currentViewerId) {
         db.ref('stream/viewers/' + currentViewerId + '/answer').off();
         db.ref('stream/viewers/' + currentViewerId + '/adminCandidates').off();
@@ -223,11 +305,37 @@
         currentViewerId = null;
       }
       if (peerConnection) {
+        peerConnection.onicecandidate = null;
+        peerConnection.ontrack = null;
+        peerConnection.oniceconnectionstatechange = null;
+        peerConnection.onconnectionstatechange = null;
         peerConnection.close();
         peerConnection = null;
       }
       videoEl.srcObject = null;
     }
+
+    window.addEventListener('pagehide', cerrarConexion);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isCurrentlyLive) {
+        if (videoEl.srcObject && videoEl.paused) {
+          intentarReproducirConAudio();
+        }
+        const st = peerConnection ? peerConnection.iceConnectionState : 'closed';
+        if (!peerConnection || st === 'failed' || st === 'disconnected' || st === 'closed') {
+          loaderBox.style.display = 'flex';
+          programarReconexion(300);
+        }
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (isCurrentlyLive) {
+        loaderBox.style.display = 'flex';
+        programarReconexion(500);
+      }
+    });
 
     db.ref('stream/isLive').on('value', (snapshot) => {
       isCurrentlyLive = !!snapshot.val();
@@ -237,6 +345,7 @@
         offlineText.style.display = 'none';
         loaderBox.style.display = 'flex';
         conectarAlStream();
+        iniciarWatchdog();
       } else {
         statusText.textContent = 'Desconectado';
         badge.className = 'status-pill offline';
@@ -244,6 +353,7 @@
         loaderBox.style.display = 'none';
         fsBtn.style.display = 'none';
         offlineText.style.display = 'block';
+        detenerWatchdog();
         if (isFullscreen) togglePantallaCompleta();
         cerrarConexion();
       }
@@ -251,6 +361,8 @@
 
     async function conectarAlStream() {
       cerrarConexion();
+      if (!isCurrentlyLive) return;
+
       const viewerId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
       currentViewerId = viewerId;
       const viewerRef = db.ref('stream/viewers/' + viewerId);
@@ -258,56 +370,69 @@
 
       peerConnection = new RTCPeerConnection(servers);
       const candidateQueue = [];
+      const fallbackStream = new MediaStream();
 
-      peerConnection.ontrack = (event) => {
-        if (event.streams && event.streams[0]) {
-          videoEl.srcObject = event.streams[0];
-          intentarReproducirConAudio();
-        }
-      };
-
-      peerConnection.oniceconnectionstatechange = () => {
-        if (!peerConnection) return;
-        const st = peerConnection.iceConnectionState;
-        if (st === 'failed' || st === 'disconnected') {
-          loaderBox.style.display = 'flex';
-          videoEl.style.display = 'none';
-          setTimeout(() => {
-            if (isCurrentlyLive && currentViewerId === viewerId) conectarAlStream();
-          }, 2000);
-        }
-      };
-
-      const offer = await peerConnection.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
-      await peerConnection.setLocalDescription(offer);
-      await viewerRef.child('offer').set({ type: offer.type, sdp: offer.sdp });
-
+      // Registrar onicecandidate ANTES de setLocalDescription
       peerConnection.onicecandidate = (event) => {
         if (event.candidate && currentViewerId === viewerId) {
           viewerRef.child('viewerCandidates').push(event.candidate.toJSON());
         }
       };
 
-      viewerRef.child('answer').on('value', async (snap) => {
-        const data = snap.val();
-        if (data && peerConnection && !peerConnection.currentRemoteDescription) {
-          try {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(data));
-            while (candidateQueue.length > 0) {
-              await peerConnection.addIceCandidate(candidateQueue.shift());
-            }
-          } catch (_) {}
+      peerConnection.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          videoEl.srcObject = event.streams[0];
+        } else {
+          fallbackStream.addTrack(event.track);
+          videoEl.srcObject = fallbackStream;
         }
-      });
+        intentarReproducirConAudio();
+      };
 
-      viewerRef.child('adminCandidates').on('child_added', async (snap) => {
-        if (!peerConnection || !snap.val()) return;
-        try {
-          const cand = new RTCIceCandidate(snap.val());
-          if (peerConnection.currentRemoteDescription) await peerConnection.addIceCandidate(cand);
-          else candidateQueue.push(cand);
-        } catch (_) {}
-      });
+      peerConnection.oniceconnectionstatechange = () => {
+        if (!peerConnection || currentViewerId !== viewerId) return;
+        const st = peerConnection.iceConnectionState;
+        if (st === 'failed') {
+          loaderBox.style.display = 'flex';
+          programarReconexion(1200);
+        } else if (st === 'disconnected') {
+          setTimeout(() => {
+            if (isCurrentlyLive && currentViewerId === viewerId && peerConnection && peerConnection.iceConnectionState === 'disconnected') {
+              loaderBox.style.display = 'flex';
+              programarReconexion(500);
+            }
+          }, 3000);
+        }
+      };
+
+      try {
+        const offer = await peerConnection.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
+        await peerConnection.setLocalDescription(offer);
+        await viewerRef.child('offer').set({ type: offer.type, sdp: offer.sdp });
+
+        viewerRef.child('answer').on('value', async (snap) => {
+          const data = snap.val();
+          if (data && peerConnection && currentViewerId === viewerId && !peerConnection.currentRemoteDescription) {
+            try {
+              await peerConnection.setRemoteDescription(new RTCSessionDescription(data));
+              while (candidateQueue.length > 0) {
+                await peerConnection.addIceCandidate(candidateQueue.shift()).catch(() => {});
+              }
+            } catch (_) {}
+          }
+        });
+
+        viewerRef.child('adminCandidates').on('child_added', async (snap) => {
+          if (!peerConnection || currentViewerId !== viewerId || !snap.val()) return;
+          try {
+            const cand = new RTCIceCandidate(snap.val());
+            if (peerConnection.currentRemoteDescription) await peerConnection.addIceCandidate(cand);
+            else candidateQueue.push(cand);
+          } catch (_) {}
+        });
+      } catch (_) {
+        programarReconexion(2000);
+      }
     }
 
     const chatArea = document.getElementById('chatArea');
