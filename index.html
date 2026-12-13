@@ -132,6 +132,15 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
+
+    let serverOffset = 0;
+    db.ref('.info/serverTimeOffset').on('value', (snap) => {
+      serverOffset = snap.val() || 0;
+    });
+    function ahoraServidor() {
+      return Date.now() + serverOffset;
+    }
+
     const servers = {
       iceServers: [
         {
@@ -145,8 +154,14 @@
           ]
         }
       ],
-      iceCandidatePoolSize: 10
+      iceCandidatePoolSize: 6
     };
+
+    const MAX_RELAY_CHILDREN = 2; // Cada espectador comparte hasta con 2 hermanos sin sobrecargar su celular
+    const MAX_TREE_DEPTH = 3;     // Soporta hasta ~45 hermanos con baja latencia
+    const RELAY_BITRATE = 550000;
+
+    const myViewerNodeId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
 
     const nombreInput = document.getElementById('nombreInput');
     if (localStorage.getItem('ieb_nombre')) {
@@ -164,19 +179,29 @@
     const fsBtn = document.getElementById('fsBtn');
 
     let peerConnection = null;
-    let currentViewerId = null;
+    let currentParentId = null;
+    let currentParentDepth = 0;
+    let currentLinkId = null;
+    let incomingStream = null;
     let isCurrentlyLive = false;
     let isVideoPlaying = false;
     let isFullscreen = false;
     let controlsVisible = false;
     let hideControlsTimer = null;
     let reconnectTimer = null;
+    let connectTimeout = null;
     let watchdogTimer = null;
     let lastFrameCount = -1;
     let lastVideoTime = -1;
     let stalledTicks = 0;
     let connectingTicks = 0;
     let serverViewerCount = 0;
+    const failedParents = {};
+
+    // Estado del repetidor (relay) hacia otros hermanos
+    let relayActive = false;
+    let relayHeartbeatTimer = null;
+    const relayConnections = {};
 
     function actualizarConteoVisible() {
       const mostrado = isVideoPlaying ? Math.max(1, serverViewerCount) : serverViewerCount;
@@ -187,6 +212,16 @@
       serverViewerCount = Number(snap.val()) || 0;
       actualizarConteoVisible();
     });
+
+    function registrarPresenciaEspectador() {
+      const presRef = db.ref('stream/presence/' + myViewerNodeId);
+      presRef.onDisconnect().remove();
+      presRef.set({ ts: ahoraServidor() }).catch(() => {});
+    }
+
+    function quitarPresenciaEspectador() {
+      db.ref('stream/presence/' + myViewerNodeId).remove().catch(() => {});
+    }
 
     function ocultarControles() {
       if (hideControlsTimer) {
@@ -234,12 +269,20 @@
     }
 
     videoEl.onplaying = () => {
+      if (connectTimeout) {
+        clearTimeout(connectTimeout);
+        connectTimeout = null;
+      }
       loaderBox.style.display = 'none';
       videoEl.style.display = 'block';
       isVideoPlaying = true;
       stalledTicks = 0;
       connectingTicks = 0;
       actualizarConteoVisible();
+
+      if (currentParentDepth < MAX_TREE_DEPTH) {
+        iniciarRelay();
+      }
     };
 
     function actualizarBotonFS() {
@@ -292,6 +335,160 @@
     });
     document.addEventListener('webkitfullscreenchange', actualizarBotonFS);
 
+    // --- LÓGICA DE REPETIDOR (RELAY) PARA COMPARTIR SIN CARGAR AL ADMIN ---
+    async function optimizarCalidadRelay(pc) {
+      if (!pc) return;
+      for (const sender of pc.getSenders()) {
+        if (!sender.track) continue;
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+          if (sender.track.kind === 'video') {
+            params.encodings[0].maxBitrate = RELAY_BITRATE;
+            params.encodings[0].maxFramerate = 30;
+            params.degradationPreference = 'balanced';
+          } else if (sender.track.kind === 'audio') {
+            params.encodings[0].maxBitrate = 32000;
+          }
+          await sender.setParameters(params);
+        } catch (_) {}
+      }
+    }
+
+    function actualizarHijosRelay() {
+      if (!relayActive) return;
+      const count = Object.keys(relayConnections).length;
+      db.ref('stream/nodes/' + myViewerNodeId + '/activeChildren').set(count).catch(() => {});
+    }
+
+    function limpiarHijoRelay(childId) {
+      const entry = relayConnections[childId];
+      if (!entry) return;
+      if (entry.disconnectTimer) clearTimeout(entry.disconnectTimer);
+      if (entry.ref) {
+        entry.ref.child('offer').off();
+        entry.ref.child('childCandidates').off();
+      }
+      if (entry.pc) {
+        entry.pc.onicecandidate = null;
+        entry.pc.oniceconnectionstatechange = null;
+        entry.pc.close();
+      }
+      delete relayConnections[childId];
+      actualizarHijosRelay();
+    }
+
+    function detenerRelay() {
+      relayActive = false;
+      if (relayHeartbeatTimer) {
+        clearInterval(relayHeartbeatTimer);
+        relayHeartbeatTimer = null;
+      }
+      db.ref('stream/links/' + myViewerNodeId).off();
+      Object.keys(relayConnections).forEach(id => limpiarHijoRelay(id));
+      db.ref('stream/nodes/' + myViewerNodeId).remove().catch(() => {});
+      db.ref('stream/links/' + myViewerNodeId).remove().catch(() => {});
+    }
+
+    function iniciarRelay() {
+      if (relayActive || !isCurrentlyLive || !isVideoPlaying || !incomingStream) return;
+      relayActive = true;
+
+      const myNodeRef = db.ref('stream/nodes/' + myViewerNodeId);
+      const myLinksRef = db.ref('stream/links/' + myViewerNodeId);
+      myNodeRef.onDisconnect().remove();
+      myLinksRef.onDisconnect().remove();
+
+      myNodeRef.set({
+        role: 'viewer',
+        depth: currentParentDepth + 1,
+        maxSlots: MAX_RELAY_CHILDREN,
+        activeChildren: 0,
+        ready: !document.hidden,
+        lastSeen: ahoraServidor()
+      }).catch(() => {});
+
+      if (relayHeartbeatTimer) clearInterval(relayHeartbeatTimer);
+      relayHeartbeatTimer = setInterval(() => {
+        if (!relayActive || !isCurrentlyLive) return;
+        myNodeRef.child('lastSeen').set(ahoraServidor()).catch(() => {});
+      }, 10000);
+
+      myLinksRef.off();
+      myLinksRef.on('child_removed', (snap) => {
+        limpiarHijoRelay(snap.key);
+      });
+
+      myLinksRef.on('child_added', (snap) => {
+        if (!relayActive || !isCurrentlyLive || !incomingStream) return;
+        const childId = snap.key;
+        const childRef = myLinksRef.child(childId);
+
+        childRef.child('offer').on('value', async (offerSnap) => {
+          const offerData = offerSnap.val();
+          if (!offerData || relayConnections[childId] || !incomingStream) return;
+
+          const pc = new RTCPeerConnection(servers);
+          const iceQueue = [];
+          relayConnections[childId] = { pc: pc, ref: childRef, disconnectTimer: null };
+          actualizarHijosRelay();
+
+          incomingStream.getTracks().forEach(track => pc.addTrack(track, incomingStream));
+
+          pc.onicecandidate = (e) => {
+            if (e.candidate && relayConnections[childId]) {
+              childRef.child('parentCandidates').push(e.candidate.toJSON());
+            }
+          };
+
+          pc.oniceconnectionstatechange = () => {
+            const entry = relayConnections[childId];
+            if (!entry) return;
+            const st = pc.iceConnectionState;
+            if (st === 'connected' || st === 'completed') {
+              if (entry.disconnectTimer) {
+                clearTimeout(entry.disconnectTimer);
+                entry.disconnectTimer = null;
+              }
+              optimizarCalidadRelay(pc);
+            } else if (st === 'failed' || st === 'closed') {
+              limpiarHijoRelay(childId);
+            } else if (st === 'disconnected') {
+              if (!entry.disconnectTimer) {
+                entry.disconnectTimer = setTimeout(() => {
+                  if (relayConnections[childId] && pc.iceConnectionState === 'disconnected') {
+                    limpiarHijoRelay(childId);
+                  }
+                }, 5000);
+              }
+            }
+          };
+
+          childRef.child('childCandidates').on('child_added', async (candSnap) => {
+            if (!candSnap.val() || !relayConnections[childId]) return;
+            try {
+              const cand = new RTCIceCandidate(candSnap.val());
+              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await childRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
+            while (iceQueue.length > 0) {
+              await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+            }
+          } catch (_) {
+            limpiarHijoRelay(childId);
+          }
+        });
+      });
+    }
+
+    // --- DETECTOR ANTI-CONGELAMIENTO ---
     function obtenerFramesDecodificados() {
       if (typeof videoEl.getVideoPlaybackQuality === 'function') {
         return videoEl.getVideoPlaybackQuality().totalVideoFrames || 0;
@@ -319,6 +516,7 @@
           connectingTicks++;
           if (connectingTicks >= 5) {
             connectingTicks = 0;
+            if (currentParentId) failedParents[currentParentId] = Date.now();
             programarReconexion(200);
           }
           return;
@@ -338,6 +536,7 @@
           stalledTicks++;
           if (stalledTicks >= 3) {
             stalledTicks = 0;
+            if (currentParentId) failedParents[currentParentId] = Date.now();
             loaderBox.style.display = 'flex';
             programarReconexion(200);
           }
@@ -348,7 +547,7 @@
       }, 2000);
     }
 
-    function programarReconexion(delay = 1500) {
+    function programarReconexion(delay = 1200) {
       if (!isCurrentlyLive) return;
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(() => {
@@ -360,16 +559,25 @@
     function cerrarConexion() {
       isVideoPlaying = false;
       ocultarControles();
+      detenerRelay();
+
       if (reconnectTimer) {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
       }
-      if (currentViewerId) {
-        db.ref('stream/viewers/' + currentViewerId + '/answer').off();
-        db.ref('stream/viewers/' + currentViewerId + '/adminCandidates').off();
-        db.ref('stream/viewers/' + currentViewerId).remove().catch(() => {});
-        currentViewerId = null;
+      if (connectTimeout) {
+        clearTimeout(connectTimeout);
+        connectTimeout = null;
       }
+      if (currentParentId && currentLinkId) {
+        const linkPath = 'stream/links/' + currentParentId + '/' + currentLinkId;
+        db.ref(linkPath + '/answer').off();
+        db.ref(linkPath + '/parentCandidates').off();
+        db.ref(linkPath).remove().catch(() => {});
+      }
+      currentParentId = null;
+      currentLinkId = null;
+
       if (peerConnection) {
         peerConnection.onicecandidate = null;
         peerConnection.ontrack = null;
@@ -378,12 +586,19 @@
         peerConnection.close();
         peerConnection = null;
       }
+      incomingStream = null;
       videoEl.srcObject = null;
     }
 
-    window.addEventListener('pagehide', cerrarConexion);
+    window.addEventListener('pagehide', () => {
+      cerrarConexion();
+      quitarPresenciaEspectador();
+    });
 
     document.addEventListener('visibilitychange', () => {
+      if (relayActive) {
+        db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(!document.hidden).catch(() => {});
+      }
       if (!document.hidden && isCurrentlyLive) {
         if (videoEl.srcObject && videoEl.paused) {
           intentarReproducirConAudio();
@@ -412,6 +627,7 @@
         actualizarConteoVisible();
         offlineText.style.display = 'none';
         loaderBox.style.display = 'flex';
+        registrarPresenciaEspectador();
         conectarAlStream();
         iniciarWatchdog();
       } else {
@@ -424,64 +640,136 @@
         isVideoPlaying = false;
         ocultarControles();
         detenerWatchdog();
+        quitarPresenciaEspectador();
         if (isFullscreen) togglePantallaCompleta();
         cerrarConexion();
       }
     });
 
+    // Selecciona el mejor nodo disponible (Admin si tiene cupo, si no un hermano repetidor)
+    async function elegirMejorNodo() {
+      const snap = await db.ref('stream/nodes').once('value');
+      const nodes = snap.val() || {};
+      const ahora = ahoraServidor();
+      const nowLocal = Date.now();
+
+      const validos = [];
+      Object.entries(nodes).forEach(([id, info]) => {
+        if (!info || id === myViewerNodeId || info.ready !== true) return;
+        const inactivo = info.lastSeen ? (ahora - info.lastSeen) : 0;
+        if (inactivo > 30000) return;
+        validos.push({
+          id: id,
+          role: info.role || 'viewer',
+          depth: Number(info.depth) || 0,
+          maxSlots: Number(info.maxSlots) || MAX_RELAY_CHILDREN,
+          activeChildren: Number(info.activeChildren) || 0,
+          rand: Math.random()
+        });
+      });
+
+      if (validos.length === 0) return null;
+
+      let candidatos = validos.filter((n) => {
+        const falloHace = failedParents[n.id] ? (nowLocal - failedParents[n.id]) : 999999;
+        return falloHace > 20000;
+      });
+
+      if (candidatos.length === 0) {
+        Object.keys(failedParents).forEach(k => delete failedParents[k]);
+        candidatos = validos;
+      }
+
+      const conCupo = candidatos.filter(n => n.activeChildren < n.maxSlots);
+      const lista = conCupo.length > 0 ? conCupo : candidatos;
+
+      lista.sort((a, b) => {
+        if (a.depth !== b.depth) return a.depth - b.depth;
+        if (a.activeChildren !== b.activeChildren) return a.activeChildren - b.activeChildren;
+        return a.rand - b.rand;
+      });
+
+      return lista[0];
+    }
+
     async function conectarAlStream() {
       cerrarConexion();
       if (!isCurrentlyLive) return;
 
-      const viewerId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
-      currentViewerId = viewerId;
-      const viewerRef = db.ref('stream/viewers/' + viewerId);
-      viewerRef.onDisconnect().remove();
+      let nodoElegido = null;
+      try {
+        nodoElegido = await elegirMejorNodo();
+      } catch (_) {}
+
+      if (!nodoElegido) {
+        programarReconexion(1500);
+        return;
+      }
+
+      const parentId = nodoElegido.id;
+      const linkId = myViewerNodeId + '_' + Math.random().toString(36).substr(2, 4);
+      currentParentId = parentId;
+      currentParentDepth = nodoElegido.depth;
+      currentLinkId = linkId;
+
+      const linkRef = db.ref('stream/links/' + parentId + '/' + linkId);
+      linkRef.onDisconnect().remove();
 
       peerConnection = new RTCPeerConnection(servers);
       const candidateQueue = [];
       const fallbackStream = new MediaStream();
 
+      // Si el puente elegido no entrega video en 7s, cambia automáticamente a otro nodo
+      connectTimeout = setTimeout(() => {
+        if (isCurrentlyLive && currentLinkId === linkId && !isVideoPlaying) {
+          failedParents[parentId] = Date.now();
+          programarReconexion(250);
+        }
+      }, 7000);
+
       peerConnection.onicecandidate = (event) => {
-        if (event.candidate && currentViewerId === viewerId) {
-          viewerRef.child('viewerCandidates').push(event.candidate.toJSON());
+        if (event.candidate && currentLinkId === linkId) {
+          linkRef.child('childCandidates').push(event.candidate.toJSON());
         }
       };
 
       peerConnection.ontrack = (event) => {
         if (event.streams && event.streams[0]) {
-          videoEl.srcObject = event.streams[0];
+          incomingStream = event.streams[0];
         } else {
           fallbackStream.addTrack(event.track);
-          videoEl.srcObject = fallbackStream;
+          incomingStream = fallbackStream;
         }
+        videoEl.srcObject = incomingStream;
         intentarReproducirConAudio();
       };
 
       peerConnection.oniceconnectionstatechange = () => {
-        if (!peerConnection || currentViewerId !== viewerId) return;
+        if (!peerConnection || currentLinkId !== linkId) return;
         const st = peerConnection.iceConnectionState;
         if (st === 'failed') {
+          failedParents[parentId] = Date.now();
           loaderBox.style.display = 'flex';
-          programarReconexion(1200);
+          programarReconexion(500);
         } else if (st === 'disconnected') {
           setTimeout(() => {
-            if (isCurrentlyLive && currentViewerId === viewerId && peerConnection && peerConnection.iceConnectionState === 'disconnected') {
+            if (isCurrentlyLive && currentLinkId === linkId && peerConnection && peerConnection.iceConnectionState === 'disconnected') {
+              failedParents[parentId] = Date.now();
               loaderBox.style.display = 'flex';
-              programarReconexion(500);
+              programarReconexion(400);
             }
-          }, 3000);
+          }, 2500);
         }
       };
 
       try {
         const offer = await peerConnection.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
         await peerConnection.setLocalDescription(offer);
-        await viewerRef.child('offer').set({ type: offer.type, sdp: offer.sdp });
+        await linkRef.child('offer').set({ type: offer.type, sdp: offer.sdp });
 
-        viewerRef.child('answer').on('value', async (snap) => {
+        linkRef.child('answer').on('value', async (snap) => {
           const data = snap.val();
-          if (data && peerConnection && currentViewerId === viewerId && !peerConnection.currentRemoteDescription) {
+          if (data && peerConnection && currentLinkId === linkId && !peerConnection.currentRemoteDescription) {
             try {
               await peerConnection.setRemoteDescription(new RTCSessionDescription(data));
               while (candidateQueue.length > 0) {
@@ -491,8 +779,8 @@
           }
         });
 
-        viewerRef.child('adminCandidates').on('child_added', async (snap) => {
-          if (!peerConnection || currentViewerId !== viewerId || !snap.val()) return;
+        linkRef.child('parentCandidates').on('child_added', async (snap) => {
+          if (!peerConnection || currentLinkId !== linkId || !snap.val()) return;
           try {
             const cand = new RTCIceCandidate(snap.val());
             if (peerConnection.currentRemoteDescription) await peerConnection.addIceCandidate(cand);
@@ -500,7 +788,8 @@
           } catch (_) {}
         });
       } catch (_) {
-        programarReconexion(2000);
+        failedParents[parentId] = Date.now();
+        programarReconexion(1500);
       }
     }
 
