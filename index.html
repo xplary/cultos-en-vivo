@@ -5,32 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>I.E.B Cuerpo de Cristo</title>
   <style>
+    html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #f8fafc; color: #0f172a; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
-    header { background: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
-    h1 { font-size: 1.1rem; font-weight: 800; }
-    .badge { padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.5px; }
+
+    header { background: #ffffff; height: 54px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+    h1 { font-size: 17px !important; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68%; }
+    .badge { padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 12px !important; letter-spacing: 0.5px; flex-shrink: 0; }
     .badge.offline { background: #e2e8f0; color: #475569; }
     .badge.live { background: #dc2626; color: #ffffff; animation: pulse 1.5s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 
-    /* Contenedor rectangular fijo */
     .stage-wrapper { background: #0f172a; padding: 10px 14px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
     .video-box { width: 100%; max-width: 340px; height: 190px; background: #1e293b; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid #334155; }
-    video { width: 100%; height: 100%; object-fit: cover; display: none; }
-    .offline-msg { color: #94a3b8; font-size: 1.05rem; font-weight: 600; text-align: center; padding: 16px; }
-    .unmute-btn { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.85); color: #fff; border: 1.5px solid #fff; padding: 8px 14px; border-radius: 10px; font-size: 0.9rem; font-weight: 700; display: none; cursor: pointer; white-space: nowrap; }
+    video { width: 100%; height: 100%; object-fit: cover; display: none; transform: translateZ(0); }
+    .offline-msg { color: #94a3b8; font-size: 16px !important; font-weight: 600; text-align: center; padding: 14px; }
 
-    .chat-area { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { background: #ffffff; padding: 10px 14px; border-radius: 14px; border: 1px solid #e2e8f0; font-size: 1.1rem; line-height: 1.4; }
-    .msg strong { color: #1d4ed8; display: block; font-size: 0.9rem; margin-bottom: 2px; }
-    .chat-form { background: #ffffff; padding: 10px; border-top: 1px solid #e2e8f0; flex-shrink: 0; }
-    .inputs-row { display: flex; gap: 8px; }
-    input { padding: 13px; border: 2px solid #cbd5e1; border-radius: 12px; font-size: 1.05rem; outline: none; }
+    .loader-box { display: none; flex-direction: column; align-items: center; gap: 10px; color: #ffffff; font-size: 14px !important; font-weight: 600; }
+    .spinner { width: 38px; height: 38px; border: 4px solid rgba(255,255,255,0.2); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .unmute-btn { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.85); color: #fff; border: 1.5px solid #fff; padding: 7px 12px; border-radius: 10px; font-size: 14px !important; font-weight: 700; display: none; cursor: pointer; }
+
+    .chat-area { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { background: #ffffff; padding: 9px 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 16px !important; line-height: 1.35; word-break: break-word; }
+    .msg strong { color: #1d4ed8; display: block; font-size: 13px !important; margin-bottom: 2px; }
+
+    .chat-form { background: #ffffff; padding: 8px 10px; border-top: 1px solid #e2e8f0; flex-shrink: 0; }
+    .inputs-row { display: flex; gap: 6px; height: 46px; }
+    input { padding: 0 12px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 15px !important; outline: none; height: 100%; }
     input:focus { border-color: #2563eb; }
-    #nombreInput { width: 35%; }
-    #msgInput { flex: 1; }
-    button.send-btn { background: #2563eb; color: #fff; border: none; border-radius: 12px; padding: 0 18px; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+    #nombreInput { width: 34%; }
+    #msgInput { flex: 1; min-width: 0; }
+    button.send-btn { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 0 14px; font-size: 15px !important; font-weight: 700; cursor: pointer; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -42,6 +49,10 @@
   <div class="stage-wrapper">
     <div class="video-box">
       <div id="offlineText" class="offline-msg">Fuera de línea</div>
+      <div id="loaderBox" class="loader-box">
+        <div class="spinner"></div>
+        <span>Conectando culto...</span>
+      </div>
       <video id="remoteVideo" autoplay playsinline muted></video>
       <button id="unmuteBtn" class="unmute-btn" onclick="activarAudio()">🔊 Activar sonido</button>
     </div>
@@ -59,7 +70,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, push, onValue, set, onChildAdded } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getDatabase, ref, push, onValue, set, onChildAdded, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
@@ -83,9 +94,16 @@
     const badge = document.getElementById('statusBadge');
     const videoEl = document.getElementById('remoteVideo');
     const offlineText = document.getElementById('offlineText');
+    const loaderBox = document.getElementById('loaderBox');
     const unmuteBtn = document.getElementById('unmuteBtn');
     let peerConnection = null;
     const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+
+    videoEl.onplaying = () => {
+      loaderBox.style.display = 'none';
+      videoEl.style.display = 'block';
+      unmuteBtn.style.display = 'block';
+    };
 
     onValue(ref(db, 'stream/isLive'), async (snapshot) => {
       const isLive = snapshot.val();
@@ -93,13 +111,13 @@
         badge.textContent = 'EN VIVO';
         badge.className = 'badge live';
         offlineText.style.display = 'none';
-        videoEl.style.display = 'block';
-        unmuteBtn.style.display = 'block';
+        loaderBox.style.display = 'flex';
         conectarAlStream();
       } else {
         badge.textContent = 'OFFLINE';
         badge.className = 'badge offline';
         videoEl.style.display = 'none';
+        loaderBox.style.display = 'none';
         unmuteBtn.style.display = 'none';
         offlineText.style.display = 'block';
         if (peerConnection) { peerConnection.close(); peerConnection = null; }
@@ -109,10 +127,15 @@
     async function conectarAlStream() {
       if (peerConnection) return;
       const viewerId = 'viewer_' + Math.random().toString(36).substr(2, 9);
+      const viewerRef = ref(db, `stream/viewers/${viewerId}`);
+      onDisconnect(viewerRef).remove();
+
       peerConnection = new RTCPeerConnection(servers);
+      const candidateQueue = [];
 
       peerConnection.ontrack = (event) => {
         videoEl.srcObject = event.streams[0];
+        videoEl.play().catch(() => {});
       };
 
       const offer = await peerConnection.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
@@ -130,11 +153,19 @@
         const data = snap.val();
         if (data && !peerConnection.currentRemoteDescription) {
           await peerConnection.setRemoteDescription(new RTCSessionDescription(data));
+          while (candidateQueue.length > 0) {
+            await peerConnection.addIceCandidate(candidateQueue.shift());
+          }
         }
       });
 
-      onChildAdded(ref(db, `stream/viewers/${viewerId}/adminCandidates`), (snap) => {
-        peerConnection.addIceCandidate(new RTCIceCandidate(snap.val()));
+      onChildAdded(ref(db, `stream/viewers/${viewerId}/adminCandidates`), async (snap) => {
+        const cand = new RTCIceCandidate(snap.val());
+        if (peerConnection.currentRemoteDescription) {
+          await peerConnection.addIceCandidate(cand);
+        } else {
+          candidateQueue.push(cand);
+        }
       });
     }
 
