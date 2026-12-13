@@ -185,8 +185,9 @@
       iceCandidatePoolSize: 6
     };
 
-    const MAX_DIRECT_VIEWERS = 3; // El celular solo alimenta a 3 puentes directos; ellos repiten al resto
-    const ECO_VIDEO_BITRATE = 600000;
+    // En celular atiende hasta 5 hermanos directos; en laptop hasta 18 directos
+    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const MAX_DIRECT_VIEWERS = isMobileDevice ? 5 : 18;
     const ECO_MEET_BITRATE = 450000;
     const ECO_FPS = 30;
 
@@ -202,7 +203,7 @@
     let wakeLock = null;
     let heartbeatTimer = null;
     let nodeHeartbeatTimer = null;
-    let viewerCountTimer = null;
+    let presenceDebounceTimer = null;
     let lastPublishedViewerCount = -1;
     let lastUsersMap = {};
 
@@ -227,6 +228,23 @@
       }
     });
 
+    function obtenerBitrateOptimo() {
+      const count = Object.keys(viewerConnections).length;
+      if (isMobileDevice) return count <= 3 ? 550000 : 480000;
+      if (count <= 8) return 650000;
+      if (count <= 13) return 520000;
+      return 450000;
+    }
+
+    function reajustarBitrateViewers() {
+      const bitrate = obtenerBitrateOptimo();
+      Object.values(viewerConnections).forEach((entry) => {
+        if (entry && entry.pc && (entry.pc.iceConnectionState === 'connected' || entry.pc.iceConnectionState === 'completed')) {
+          optimizarCalidadVideo(entry.pc, bitrate);
+        }
+      });
+    }
+
     async function activarWakeLock() {
       try {
         if ('wakeLock' in navigator && !wakeLock) {
@@ -249,7 +267,7 @@
       }
     });
 
-    window.addEventListener('pagehide', () => {
+    function limpiarAlSalirAdmin() {
       liberarWakeLock();
       if (db) {
         db.ref('meet/users/' + myAdminId).remove().catch(() => {});
@@ -258,7 +276,10 @@
           db.ref('stream/links/' + myAdminId).remove().catch(() => {});
         }
       }
-    });
+    }
+
+    window.addEventListener('pagehide', limpiarAlSalirAdmin);
+    window.addEventListener('beforeunload', limpiarAlSalirAdmin);
 
     async function toggleOrientacion() {
       const btn = document.getElementById('rotateBtn');
@@ -341,7 +362,7 @@
       }
     }
 
-    async function optimizarCalidadVideo(pc, bitrate = ECO_VIDEO_BITRATE) {
+    async function optimizarCalidadVideo(pc, bitrate) {
       if (!pc) return;
       for (const sender of pc.getSenders()) {
         if (!sender.track) continue;
@@ -437,19 +458,7 @@
       if (!db || !isLive || !isBroadcaster) return;
       const directos = Object.keys(viewerConnections).length;
       db.ref('stream/nodes/' + myAdminId + '/activeChildren').set(directos).catch(() => {});
-    }
-
-    async function publicarConteoEspectadores() {
-      if (!db || !isLive || !isBroadcaster) return;
-      try {
-        const snap = await db.ref('stream/presence').once('value');
-        const data = snap.val() || {};
-        const total = Object.keys(data).length;
-        if (total !== lastPublishedViewerCount) {
-          lastPublishedViewerCount = total;
-          db.ref('stream/viewerCount').set(total).catch(() => {});
-        }
-      } catch (_) {}
+      reajustarBitrateViewers();
     }
 
     function iniciarPublicacionConteo() {
@@ -458,14 +467,27 @@
       const countRef = db.ref('stream/viewerCount');
       countRef.set(0).catch(() => {});
       countRef.onDisconnect().set(0);
-      setTimeout(publicarConteoEspectadores, 2500);
-      viewerCountTimer = setInterval(publicarConteoEspectadores, 6000);
+
+      db.ref('stream/presence').on('value', (snap) => {
+        if (!isLive || !isBroadcaster) return;
+        const data = snap.val() || {};
+        const total = Object.keys(data).length;
+        if (presenceDebounceTimer) clearTimeout(presenceDebounceTimer);
+        presenceDebounceTimer = setTimeout(() => {
+          if (!isLive || !isBroadcaster) return;
+          if (total !== lastPublishedViewerCount) {
+            lastPublishedViewerCount = total;
+            db.ref('stream/viewerCount').set(total).catch(() => {});
+          }
+        }, 1200);
+      });
     }
 
     function detenerPublicacionConteo(resetear = true) {
-      if (viewerCountTimer) {
-        clearInterval(viewerCountTimer);
-        viewerCountTimer = null;
+      if (db) db.ref('stream/presence').off();
+      if (presenceDebounceTimer) {
+        clearTimeout(presenceDebounceTimer);
+        presenceDebounceTimer = null;
       }
       if (nodeHeartbeatTimer) {
         clearInterval(nodeHeartbeatTimer);
@@ -919,6 +941,7 @@
 
       await nodeRef.set({
         role: 'admin',
+        isDesktop: !isMobileDevice,
         depth: 0,
         maxSlots: MAX_DIRECT_VIEWERS,
         activeChildren: 0,
@@ -1003,28 +1026,32 @@
             }
           };
 
-          pc.oniceconnectionstatechange = () => {
+          const evaluarEstadoViewer = () => {
             const entry = viewerConnections[viewerId];
             if (!entry) return;
             const st = pc.iceConnectionState;
+            const cst = pc.connectionState || '';
             if (st === 'connected' || st === 'completed') {
               if (entry.disconnectTimer) {
                 clearTimeout(entry.disconnectTimer);
                 entry.disconnectTimer = null;
               }
-              optimizarCalidadVideo(pc, ECO_VIDEO_BITRATE);
-            } else if (st === 'failed' || st === 'closed') {
+              optimizarCalidadVideo(pc, obtenerBitrateOptimo());
+            } else if (st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed') {
               limpiarViewer(viewerId);
-            } else if (st === 'disconnected') {
+            } else if (st === 'disconnected' || cst === 'disconnected') {
               if (!entry.disconnectTimer) {
                 entry.disconnectTimer = setTimeout(() => {
-                  if (viewerConnections[viewerId] && pc.iceConnectionState === 'disconnected') {
+                  if (viewerConnections[viewerId] && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected')) {
                     limpiarViewer(viewerId);
                   }
-                }, 6000);
+                }, 4000);
               }
             }
           };
+
+          pc.oniceconnectionstatechange = evaluarEstadoViewer;
+          pc.onconnectionstatechange = evaluarEstadoViewer;
 
           viewerRef.child('childCandidates').on('child_added', async (candSnap) => {
             if (!candSnap.val() || !viewerConnections[viewerId]) return;
