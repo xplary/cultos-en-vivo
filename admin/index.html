@@ -13,7 +13,8 @@
     .badge.offline { background: #e2e8f0; color: #475569; }
     .badge.live { background: #dc2626; color: #ffffff; }
     .meet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; background: #0f172a; flex-shrink: 0; }
-    .cam-card { position: relative; aspect-ratio: 4 / 3; background: #1e293b; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 0.9rem; text-align: center; padding: 8px; }
+    .cam-card { position: relative; aspect-ratio: 4 / 3; background: #1e293b; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 0.9rem; text-align: center; padding: 8px; border: 2px solid transparent; }
+    .cam-card.active-source { border-color: #22c55e; }
     .cam-card video { width: 100%; height: 100%; object-fit: cover; }
     .cam-label { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.65); color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; }
     .controls { display: flex; gap: 8px; padding: 10px; background: #ffffff; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
@@ -37,11 +38,11 @@
   </header>
 
   <div class="meet-grid">
-    <div class="cam-card">
+    <div id="cardLocal" class="cam-card active-source" onclick="seleccionarFuente('local')">
       <video id="localVideo" autoplay playsinline muted></video>
-      <span class="cam-label">Tú (Cámara)</span>
+      <span class="cam-label">Tú (Al aire)</span>
     </div>
-    <div class="cam-card">
+    <div id="cardDirigente" class="cam-card" onclick="seleccionarFuente('remote')">
       <span id="dirigenteWait">Esperando dirigente...</span>
       <video id="dirigenteVideo" autoplay playsinline style="display:none;"></video>
       <span class="cam-label">Dirigente</span>
@@ -63,7 +64,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, set, push, onChildAdded, onValue, remove, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getDatabase, ref, set, push, onChildAdded, onValue, remove, get, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
     const PIN_ADMIN = "1234";
     if (sessionStorage.getItem('ieb_auth') !== 'ok') {
@@ -91,12 +92,15 @@
     const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
 
     let localStream = null;
+    let remoteStream = null;
+    let activeStream = null;
     let isLive = false;
     const peerConnections = {};
 
     async function iniciarCamara() {
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+        activeStream = localStream;
         document.getElementById('localVideo').srcObject = localStream;
         conectarSalaMeet();
       } catch (err) {
@@ -104,6 +108,22 @@
       }
     }
     iniciarCamara();
+
+    // Permite tocar el recuadro de "Tú" o "Dirigente" para elegir qué cámara sale en vivo
+    window.seleccionarFuente = (fuente) => {
+      if (fuente === 'remote' && !remoteStream) return;
+      activeStream = (fuente === 'remote') ? remoteStream : localStream;
+
+      document.getElementById('cardLocal').classList.toggle('active-source', fuente === 'local');
+      document.getElementById('cardDirigente').classList.toggle('active-source', fuente === 'remote');
+
+      // Cambiar la pista de video en vivo a todos los hermanos conectados sin cortar la llamada
+      const newVideoTrack = activeStream.getVideoTracks()[0];
+      Object.values(peerConnections).forEach(pc => {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (sender && newVideoTrack) sender.replaceTrack(newVideoTrack);
+      });
+    };
 
     window.toggleMic = () => {
       if (!localStream) return;
@@ -123,21 +143,21 @@
       btn.textContent = track.enabled ? '📷 Cámara' : '🚫 Sin cámara';
     };
 
-    // Conexión tipo Meet entre Pastor y Dirigente
     async function conectarSalaMeet() {
       const pcMeet = new RTCPeerConnection(servers);
       localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
 
       pcMeet.ontrack = (event) => {
+        remoteStream = event.streams[0];
         const dirVid = document.getElementById('dirigenteVideo');
-        dirVid.srcObject = event.streams[0];
+        dirVid.srcObject = remoteStream;
         dirVid.style.display = 'block';
         document.getElementById('dirigenteWait').style.display = 'none';
       };
 
       const meetSnap = await get(ref(db, 'meet/offer'));
       if (!meetSnap.exists()) {
-        // Primer administrador en entrar crea la sala
+        onDisconnect(ref(db, 'meet')).remove();
         pcMeet.onicecandidate = (e) => {
           if (e.candidate) push(ref(db, 'meet/callerCandidates'), e.candidate.toJSON());
         };
@@ -155,7 +175,6 @@
           pcMeet.addIceCandidate(new RTCIceCandidate(snap.val()));
         });
       } else {
-        // Segundo administrador (Dirigente) se une a la sala existente
         pcMeet.onicecandidate = (e) => {
           if (e.candidate) push(ref(db, 'meet/calleeCandidates'), e.candidate.toJSON());
         };
@@ -170,11 +189,11 @@
       }
     }
 
-    // Botón TRANSMITIR hacia index.html
     window.toggleTransmision = async () => {
       isLive = !isLive;
       const btn = document.getElementById('liveBtn');
       const badge = document.getElementById('statusBadge');
+      const liveRef = ref(db, 'stream/isLive');
 
       if (isLive) {
         btn.textContent = 'DETENER';
@@ -182,14 +201,15 @@
         badge.textContent = 'EN VIVO';
         badge.className = 'badge live';
         await remove(ref(db, 'stream/viewers'));
-        await set(ref(db, 'stream/isLive'), true);
+        await set(liveRef, true);
+        onDisconnect(liveRef).set(false);
         escucharEspectadores();
       } else {
         btn.textContent = 'TRANSMITIR';
         btn.classList.remove('active');
         badge.textContent = 'OFFLINE';
         badge.className = 'badge offline';
-        await set(ref(db, 'stream/isLive'), false);
+        await set(liveRef, false);
         await remove(ref(db, 'meet'));
         Object.values(peerConnections).forEach(pc => pc.close());
       }
@@ -202,7 +222,7 @@
         const pc = new RTCPeerConnection(servers);
         peerConnections[viewerId] = pc;
 
-        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+        (activeStream || localStream).getTracks().forEach(track => pc.addTrack(track, activeStream || localStream));
 
         pc.onicecandidate = (event) => {
           if (event.candidate) {
