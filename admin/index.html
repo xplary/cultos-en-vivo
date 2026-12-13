@@ -182,8 +182,13 @@
           ]
         }
       ],
-      iceCandidatePoolSize: 10
+      iceCandidatePoolSize: 6
     };
+
+    const MAX_DIRECT_VIEWERS = 3; // El celular solo alimenta a 3 puentes directos; ellos repiten al resto
+    const ECO_VIDEO_BITRATE = 600000;
+    const ECO_MEET_BITRATE = 450000;
+    const ECO_FPS = 30;
 
     const myAdminId = 'adm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
     let myDisplayName = "Admin";
@@ -194,7 +199,9 @@
     let isLive = false;
     let isBroadcaster = false;
     let isHorizontal = false;
+    let wakeLock = null;
     let heartbeatTimer = null;
+    let nodeHeartbeatTimer = null;
     let viewerCountTimer = null;
     let lastPublishedViewerCount = -1;
     let lastUsersMap = {};
@@ -220,9 +227,36 @@
       }
     });
 
+    async function activarWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+
+    function liberarWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isBroadcaster) {
+        activarWakeLock();
+      }
+    });
+
     window.addEventListener('pagehide', () => {
+      liberarWakeLock();
       if (db) {
         db.ref('meet/users/' + myAdminId).remove().catch(() => {});
+        if (isBroadcaster) {
+          db.ref('stream/nodes/' + myAdminId).remove().catch(() => {});
+          db.ref('stream/links/' + myAdminId).remove().catch(() => {});
+        }
       }
     });
 
@@ -283,6 +317,7 @@
       }
     }
 
+    // Captura en 480p a 30 fps
     async function obtenerStreamCamara() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("Tu navegador bloquea la cámara. Abre este enlace en Chrome o Safari.");
@@ -291,30 +326,37 @@
         return await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: facingMode,
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            frameRate: { ideal: 30, max: 30 }
+            width: { ideal: 854 },
+            height: { ideal: 480 },
+            frameRate: { ideal: ECO_FPS, max: 30 }
           },
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
         });
       } catch (e) {
         return await navigator.mediaDevices.getUserMedia({ video: { facingMode: facingMode }, audio: true });
       }
     }
 
-    async function optimizarCalidadVideo(pc, bitrate = 1800000) {
+    async function optimizarCalidadVideo(pc, bitrate = ECO_VIDEO_BITRATE) {
       if (!pc) return;
       for (const sender of pc.getSenders()) {
-        if (sender.track && sender.track.kind === 'video') {
-          try {
-            const params = sender.getParameters();
-            if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+        if (!sender.track) continue;
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+          if (sender.track.kind === 'video') {
             params.encodings[0].maxBitrate = bitrate;
-            params.encodings[0].maxFramerate = 30;
+            params.encodings[0].maxFramerate = ECO_FPS;
             params.degradationPreference = 'balanced';
-            await sender.setParameters(params);
-          } catch (_) {}
-        }
+          } else if (sender.track.kind === 'audio') {
+            params.encodings[0].maxBitrate = 32000;
+          }
+          await sender.setParameters(params);
+        } catch (_) {}
       }
     }
 
@@ -346,7 +388,7 @@
       document.getElementById('loginOverlay').style.display = 'none';
 
       const localOverlay = document.getElementById('localOffOverlay');
-      localOverlay.textContent = 'Activando cámara HD...';
+      localOverlay.textContent = 'Activando cámara...';
       localOverlay.style.display = 'flex';
 
       iniciarChat();
@@ -388,21 +430,26 @@
       heartbeatTimer = setInterval(() => {
         if (!db || !localStream) return;
         db.ref('meet/users/' + myAdminId + '/lastSeen').set(ahoraServidor()).catch(() => {});
-      }, 5000);
+      }, 6000);
     }
 
-    function publicarConteoEspectadores() {
+    function actualizarHijosDirectosAdmin() {
       if (!db || !isLive || !isBroadcaster) return;
-      const activos = Object.values(viewerConnections).filter((entry) => {
-        if (!entry || !entry.pc) return false;
-        const st = entry.pc.iceConnectionState;
-        return st !== 'failed' && st !== 'closed';
-      }).length;
+      const directos = Object.keys(viewerConnections).length;
+      db.ref('stream/nodes/' + myAdminId + '/activeChildren').set(directos).catch(() => {});
+    }
 
-      if (activos !== lastPublishedViewerCount) {
-        lastPublishedViewerCount = activos;
-        db.ref('stream/viewerCount').set(activos).catch(() => {});
-      }
+    async function publicarConteoEspectadores() {
+      if (!db || !isLive || !isBroadcaster) return;
+      try {
+        const snap = await db.ref('stream/presence').once('value');
+        const data = snap.val() || {};
+        const total = Object.keys(data).length;
+        if (total !== lastPublishedViewerCount) {
+          lastPublishedViewerCount = total;
+          db.ref('stream/viewerCount').set(total).catch(() => {});
+        }
+      } catch (_) {}
     }
 
     function iniciarPublicacionConteo() {
@@ -419,6 +466,10 @@
       if (viewerCountTimer) {
         clearInterval(viewerCountTimer);
         viewerCountTimer = null;
+      }
+      if (nodeHeartbeatTimer) {
+        clearInterval(nodeHeartbeatTimer);
+        nodeHeartbeatTimer = null;
       }
       lastPublishedViewerCount = -1;
       if (resetear && db) {
@@ -453,6 +504,7 @@
           viewerBadge.style.display = 'none';
           viewerCountEl.textContent = '0';
           isBroadcaster = false;
+          liberarWakeLock();
           detenerPublicacionConteo(false);
           cerrarTodosLosViewers();
         }
@@ -663,7 +715,7 @@
         const st = pcMeet.iceConnectionState;
         if (st === 'connected' || st === 'completed') {
           if (meetRetryTimer) { clearTimeout(meetRetryTimer); meetRetryTimer = null; }
-          optimizarCalidadVideo(pcMeet, 1000000);
+          optimizarCalidadVideo(pcMeet, ECO_MEET_BITRATE);
         } else if (st === 'failed') {
           programarReintento(1500);
         } else if (st === 'disconnected') {
@@ -751,7 +803,7 @@
           if (!pcMeet) return;
           const st = pcMeet.iceConnectionState;
           if (st === 'connected' || st === 'completed') {
-            optimizarCalidadVideo(pcMeet, 1000000);
+            optimizarCalidadVideo(pcMeet, ECO_MEET_BITRATE);
           }
         };
 
@@ -842,7 +894,7 @@
       if (entry.disconnectTimer) clearTimeout(entry.disconnectTimer);
       if (entry.ref) {
         entry.ref.child('offer').off();
-        entry.ref.child('viewerCandidates').off();
+        entry.ref.child('childCandidates').off();
       }
       if (entry.pc) {
         entry.pc.onicecandidate = null;
@@ -851,11 +903,34 @@
         entry.pc.close();
       }
       delete viewerConnections[viewerId];
+      actualizarHijosDirectosAdmin();
     }
 
     function cerrarTodosLosViewers() {
-      if (db) db.ref('stream/viewers').off();
+      if (db) db.ref('stream/links/' + myAdminId).off();
       Object.keys(viewerConnections).forEach(id => limpiarViewer(id));
+    }
+
+    async function registrarNodoRaizAdmin() {
+      const nodeRef = db.ref('stream/nodes/' + myAdminId);
+      const linksRef = db.ref('stream/links/' + myAdminId);
+      nodeRef.onDisconnect().remove();
+      linksRef.onDisconnect().remove();
+
+      await nodeRef.set({
+        role: 'admin',
+        depth: 0,
+        maxSlots: MAX_DIRECT_VIEWERS,
+        activeChildren: 0,
+        ready: true,
+        lastSeen: ahoraServidor()
+      });
+
+      if (nodeHeartbeatTimer) clearInterval(nodeHeartbeatTimer);
+      nodeHeartbeatTimer = setInterval(() => {
+        if (!db || !isLive || !isBroadcaster) return;
+        nodeRef.child('lastSeen').set(ahoraServidor()).catch(() => {});
+      }, 10000);
     }
 
     async function toggleTransmision() {
@@ -870,32 +945,45 @@
         loader.style.display = 'flex';
         isBroadcaster = true;
         cerrarTodosLosViewers();
-        await db.ref('stream/viewers').remove();
+        await Promise.all([
+          db.ref('stream/nodes').remove(),
+          db.ref('stream/links').remove(),
+          db.ref('stream/presence').remove(),
+          db.ref('stream/viewers').remove()
+        ]);
+        await registrarNodoRaizAdmin();
         await liveRef.set(true);
         liveRef.onDisconnect().set(false);
+        activarWakeLock();
         iniciarPublicacionConteo();
         escucharEspectadores();
         setTimeout(() => { loader.style.display = 'none'; }, 1000);
       } else {
         isBroadcaster = false;
+        liberarWakeLock();
         detenerPublicacionConteo(true);
         await liveRef.set(false);
         cerrarTodosLosViewers();
+        await Promise.all([
+          db.ref('stream/nodes').remove(),
+          db.ref('stream/links').remove(),
+          db.ref('stream/presence').remove()
+        ]).catch(() => {});
       }
     }
 
     function escucharEspectadores() {
-      const viewersRoot = db.ref('stream/viewers');
-      viewersRoot.off();
+      const linksRoot = db.ref('stream/links/' + myAdminId);
+      linksRoot.off();
 
-      viewersRoot.on('child_removed', (snapshot) => {
+      linksRoot.on('child_removed', (snapshot) => {
         limpiarViewer(snapshot.key);
       });
 
-      viewersRoot.on('child_added', (snapshot) => {
+      linksRoot.on('child_added', (snapshot) => {
         if (!isLive || !isBroadcaster) return;
         const viewerId = snapshot.key;
-        const viewerRef = db.ref('stream/viewers/' + viewerId);
+        const viewerRef = linksRoot.child(viewerId);
 
         viewerRef.child('offer').on('value', async (offerSnap) => {
           const offerData = offerSnap.val();
@@ -904,13 +992,14 @@
           const pc = new RTCPeerConnection(servers);
           const iceQueue = [];
           viewerConnections[viewerId] = { pc: pc, ref: viewerRef, disconnectTimer: null };
+          actualizarHijosDirectosAdmin();
 
           const streamAEnviar = activeStream || localStream;
           streamAEnviar.getTracks().forEach(track => pc.addTrack(track, streamAEnviar));
 
           pc.onicecandidate = (event) => {
             if (event.candidate && viewerConnections[viewerId]) {
-              viewerRef.child('adminCandidates').push(event.candidate.toJSON());
+              viewerRef.child('parentCandidates').push(event.candidate.toJSON());
             }
           };
 
@@ -923,9 +1012,7 @@
                 clearTimeout(entry.disconnectTimer);
                 entry.disconnectTimer = null;
               }
-              const totalViewers = Object.keys(viewerConnections).length;
-              const targetBitrate = totalViewers > 3 ? 1000000 : 1800000;
-              optimizarCalidadVideo(pc, targetBitrate);
+              optimizarCalidadVideo(pc, ECO_VIDEO_BITRATE);
             } else if (st === 'failed' || st === 'closed') {
               limpiarViewer(viewerId);
             } else if (st === 'disconnected') {
@@ -939,7 +1026,7 @@
             }
           };
 
-          viewerRef.child('viewerCandidates').on('child_added', async (candSnap) => {
+          viewerRef.child('childCandidates').on('child_added', async (candSnap) => {
             if (!candSnap.val() || !viewerConnections[viewerId]) return;
             try {
               const cand = new RTCIceCandidate(candSnap.val());
