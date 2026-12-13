@@ -56,7 +56,7 @@
       <input type="text" id="adminNameInput" placeholder="Tu nombre (ej. Juan Pérez)" autocomplete="name">
       <input type="password" id="adminPinInput" inputmode="numeric" placeholder="Contraseña / PIN">
       <div id="loginError" class="error-msg"></div>
-      <button type="button" id="btnEntrar">Entrar a la Sala</button>
+      <button type="button" id="btnEntrar" onclick="validarYEntrar()">Entrar a la Sala</button>
     </div>
   </div>
 
@@ -98,40 +98,9 @@
     <button type="submit" class="send-btn">Enviar</button>
   </form>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, set, push, onChildAdded, onValue, remove, onDisconnect, off } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-
+  <!-- Script inmediato sin dependencias para validar el login al instante -->
+  <script>
     const PIN_ADMIN = "1234";
-    const firebaseConfig = {
-      apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
-      authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
-      databaseURL: "https://ieb-cuerpo-de-cristo-default-rtdb.firebaseio.com",
-      projectId: "ieb-cuerpo-de-cristo",
-      storageBucket: "ieb-cuerpo-de-cristo.firebasestorage.app",
-      messagingSenderId: "646069016767",
-      appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
-      measurementId: "G-PC8VKZ9DKG"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
-
-    const myAdminId = 'adm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
-    let myDisplayName = "";
-    let facingMode = "user";
-    let localStream = null;
-    let remoteStream = null;
-    let activeStream = null;
-    let isLive = false;
-    let isBroadcaster = false;
-
-    let pcMeet = null;
-    let activePeerId = null;
-    let activeRoomPath = null;
-    const viewerConnections = {};
-
     const nameInput = document.getElementById('adminNameInput');
     const pinInput = document.getElementById('adminPinInput');
     const loginError = document.getElementById('loginError');
@@ -157,14 +126,59 @@
       }
 
       localStorage.setItem('ieb_admin_name', rawName);
-      myDisplayName = rawName.toLowerCase().startsWith('hno') ? rawName : `Hno. ${rawName}`;
-      document.getElementById('labelLocal').textContent = myDisplayName;
+      const displayName = rawName.toLowerCase().startsWith('hno') ? rawName : `Hno. ${rawName}`;
+      window.__iebDisplayName = displayName;
+      document.getElementById('labelLocal').textContent = displayName;
       document.getElementById('loginOverlay').style.display = 'none';
-      iniciarSala();
+
+      if (typeof window.__iniciarSalaFirebase === 'function') {
+        window.__iniciarSalaFirebase(displayName);
+      } else {
+        window.__pendienteIniciar = true;
+      }
     }
 
-    document.getElementById('btnEntrar').addEventListener('click', validarYEntrar);
-    pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') validarYEntrar(); });
+    pinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        validarYEntrar();
+      }
+    });
+  </script>
+
+  <!-- Módulo Firebase y WebRTC separado -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set, push, onChildAdded, onValue, remove, onDisconnect, off } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
+      authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
+      databaseURL: "https://ieb-cuerpo-de-cristo-default-rtdb.firebaseio.com",
+      projectId: "ieb-cuerpo-de-cristo",
+      storageBucket: "ieb-cuerpo-de-cristo.firebasestorage.app",
+      messagingSenderId: "646069016767",
+      appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
+      measurementId: "G-PC8VKZ9DKG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+
+    const myAdminId = 'adm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+    let myDisplayName = window.__iebDisplayName || "Admin";
+    let facingMode = "user";
+    let localStream = null;
+    let remoteStream = null;
+    let activeStream = null;
+    let isLive = false;
+    let isBroadcaster = false;
+
+    let pcMeet = null;
+    let activePeerId = null;
+    let activeRoomPath = null;
+    const viewerConnections = {};
 
     async function obtenerStreamCamara() {
       try {
@@ -193,7 +207,8 @@
       }
     }
 
-    async function iniciarSala() {
+    window.__iniciarSalaFirebase = async (nombre) => {
+      myDisplayName = nombre || window.__iebDisplayName || "Admin";
       try {
         localStream = await obtenerStreamCamara();
         activeStream = localStream;
@@ -205,6 +220,10 @@
       } catch (err) {
         alert("Permite el acceso a cámara y micrófono en tu navegador.");
       }
+    };
+
+    if (window.__pendienteIniciar) {
+      window.__iniciarSalaFirebase(window.__iebDisplayName);
     }
 
     async function registrarPresenciaYCamara(encendida) {
@@ -432,19 +451,4 @@
       btn.classList.toggle('off', !track.enabled);
       btn.textContent = track.enabled ? '📷 Cámara' : '🚫 Apagada';
       document.getElementById('localOffOverlay').style.display = track.enabled ? 'none' : 'flex';
-      await registrarPresenciaYCamara(track.enabled);
-    });
-
-    document.getElementById('flipBtn').addEventListener('click', async () => {
-      if (!localStream) return;
-      facingMode = (facingMode === "user") ? "environment" : "user";
-      const oldVideoTrack = localStream.getVideoTracks()[0];
-      const wasEnabled = oldVideoTrack ? oldVideoTrack.enabled : true;
-      if (oldVideoTrack) oldVideoTrack.stop();
-
-      try {
-        const nuevoStream = await obtenerStreamCamara();
-        const newVideoTrack = nuevoStream.getVideoTracks()[0];
-        newVideoTrack.enabled = wasEnabled;
-
-      
+      await registrarPresen
