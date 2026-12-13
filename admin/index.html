@@ -165,13 +165,19 @@
       }
     }
 
+    // Captura en HD 720p a 30 FPS con respaldo automático
     async function obtenerStreamCamara() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("Tu navegador bloquea la cámara. Abre este enlace en Chrome o Safari.");
       }
       try {
         return await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facingMode, width: { ideal: 854 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+          video: {
+            facingMode: facingMode,
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            frameRate: { ideal: 30, max: 30 }
+          },
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
       } catch (e) {
@@ -179,6 +185,7 @@
       }
     }
 
+    // Bitrate HD (2.5 Mbps) manteniendo nitidez y 30 FPS
     async function optimizarCalidadVideo(pc) {
       if (!pc) return;
       for (const sender of pc.getSenders()) {
@@ -186,9 +193,9 @@
           try {
             const params = sender.getParameters();
             if (!params.encodings) params.encodings = [{}];
-            params.encodings[0].maxBitrate = 1200000;
+            params.encodings[0].maxBitrate = 2500000;
             params.encodings[0].maxFramerate = 30;
-            params.degradationPreference = 'maintain-framerate';
+            params.degradationPreference = 'maintain-resolution';
             await sender.setParameters(params);
           } catch (_) {}
         }
@@ -218,7 +225,7 @@
 
       document.getElementById('loginOverlay').style.display = 'none';
       const localOverlay = document.getElementById('localOffOverlay');
-      localOverlay.textContent = 'Activando cámara...';
+      localOverlay.textContent = 'Activando cámara HD...';
       localOverlay.style.display = 'flex';
 
       iniciarChat();
@@ -593,5 +600,4 @@
     }
   </script>
 </body>
-  
 </html>
