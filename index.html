@@ -547,10 +547,6 @@
     const nombreInput = document.getElementById('nombreInput');
     const msgInput = document.getElementById('msgInput');
     const chatArea = document.getElementById('chatArea');
-    if (localStorage.getItem('ieb_nombre')) {
-      nombreInput.value = localStorage.getItem('ieb_nombre');
-    }
-
     const viewerCountEl = document.getElementById('viewerCount');
     const videoBox = document.getElementById('videoBox');
     const videoEl = document.getElementById('remoteVideo');
@@ -561,6 +557,43 @@
     const fsBtn = document.getElementById('fsBtn');
     const iconFsEnter = document.getElementById('iconFsEnter');
     const iconFsExit = document.getElementById('iconFsExit');
+
+    if (localStorage.getItem('ieb_nombre')) {
+      nombreInput.value = localStorage.getItem('ieb_nombre');
+    }
+
+    // --- VARIABLES DE ESTADO (DECLARADAS ANTES DE CUALQUIER FUNCIÓN) ---
+    let cachedNodes = {};
+    let nodesListenerActive = false;
+
+    let peerConnection = null;
+    let currentParentId = null;
+    let currentParentRole = 'admin';
+    let currentParentDepth = 0;
+    let currentLinkId = null;
+    let incomingStream = null;
+
+    let pendingConn = null;
+    let connectAttemptId = 0;
+
+    let isCurrentlyLive = false;
+    let isVideoPlaying = false;
+    let isFullscreen = false;
+    let controlsVisible = false;
+    let hideControlsTimer = null;
+    let reconnectTimer = null;
+    let watchdogTimer = null;
+    let lastFrameCount = -1;
+    let lastVideoTime = -1;
+    let stalledTicks = 0;
+    let connectingTicks = 0;
+    let serverViewerCount = 0;
+    let exitCleaned = false;
+    const failedParents = {};
+
+    let relayActive = false;
+    let relayHeartbeatTimer = null;
+    const relayConnections = {};
 
     // --- ADAPTACIÓN AL TECLADO MÓVIL (MANTIENE SIEMPRE VISIBLE LA TRANSMISIÓN) ---
     let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -614,42 +647,6 @@
       });
     });
     ajustarLayoutConTeclado();
-
-    // Caché en tiempo real de puentes disponibles para reconectar rápido
-    let cachedNodes = {};
-    let nodesListenerActive = false;
-
-    // Conexión activa actual
-    let peerConnection = null;
-    let currentParentId = null;
-    let currentParentRole = 'admin';
-    let currentParentDepth = 0;
-    let currentLinkId = null;
-    let incomingStream = null;
-
-    // Conexión paralela para cambio suave sin pantalla negra
-    let pendingConn = null;
-    let connectAttemptId = 0;
-
-    let isCurrentlyLive = false;
-    let isVideoPlaying = false;
-    let isFullscreen = false;
-    let controlsVisible = false;
-    let hideControlsTimer = null;
-    let reconnectTimer = null;
-    let watchdogTimer = null;
-    let lastFrameCount = -1;
-    let lastVideoTime = -1;
-    let stalledTicks = 0;
-    let connectingTicks = 0;
-    let serverViewerCount = 0;
-    let exitCleaned = false;
-    const failedParents = {};
-
-    // Estado del repetidor
-    let relayActive = false;
-    let relayHeartbeatTimer = null;
-    const relayConnections = {};
 
     function ocultarIndicadoresCarga() {
       loaderBox.style.display = 'none';
