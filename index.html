@@ -2,22 +2,116 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
   <title>I.E.B Cuerpo de Cristo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
-    html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #f8fafc; color: #0f172a; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; height: 100%; overflow: hidden; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { background: #f8fafc; color: #0f172a; height: 100%; overflow: hidden; }
 
-    header { background: #ffffff; height: 50px; padding: 0 14px; display: flex; justify-content: center; align-items: center; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
-    h1 { font-size: 17px !important; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Contenedor fijo sincronizado con visualViewport para que el teclado nunca tape el video */
+    .app-shell {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+    }
 
-    .stage-wrapper { background: #000000; padding: 0; width: 100%; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
-    .video-box { width: 100%; max-width: none; aspect-ratio: 16 / 9; max-height: 45dvh; background: #000000; border-radius: 0; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    video { width: 100%; height: 100%; object-fit: contain; background: #000000; display: none; transform: translateZ(0); transition: opacity 0.2s ease; }
-    .offline-msg { color: #94a3b8; font-size: 16px !important; font-weight: 600; text-align: center; padding: 14px; }
+    header {
+      background: #ffffff;
+      height: 46px;
+      padding: 0 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-bottom: 1px solid #eef2f6;
+      flex-shrink: 0;
+      transition: height 0.2s ease, opacity 0.18s ease, border-color 0.2s ease;
+      overflow: hidden;
+    }
+    h1 {
+      font-size: 15px !important;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Al abrir el teclado se oculta el título y se mantiene visible la transmisión arriba */
+    body.keyboard-open header {
+      height: 0;
+      opacity: 0;
+      border-bottom-color: transparent;
+    }
+
+    .stage-wrapper {
+      background: #000000;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .video-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 44dvh;
+      background: #000000;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: max-height 0.2s ease;
+    }
+
+    body.keyboard-open .video-box {
+      max-height: min(36vh, 195px);
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000000;
+      display: none;
+      transform: translateZ(0);
+    }
+
+    .offline-msg {
+      color: #94a3b8;
+      font-size: 14px !important;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      text-align: center;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .offline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
+    }
 
     .video-box:fullscreen, .video-box:-webkit-full-screen {
       width: 100vw !important;
@@ -25,8 +119,6 @@
       max-width: none !important;
       max-height: none !important;
       aspect-ratio: auto !important;
-      border-radius: 0 !important;
-      border: none !important;
       background: #000000 !important;
     }
     .video-box:fullscreen video, .video-box:-webkit-full-screen video {
@@ -41,91 +133,369 @@
       max-width: none !important;
       max-height: none !important;
       aspect-ratio: auto !important;
-      border-radius: 0 !important;
-      border: none !important;
       background: #000000 !important;
     }
     .video-box.fs-fallback video {
       object-fit: contain;
     }
 
-    .status-pill { position: absolute; top: 8px; right: 8px; z-index: 14; background: rgba(15, 23, 42, 0.78); color: #ffffff; padding: 4px 9px; border-radius: 7px; font-size: 11px !important; font-weight: 700; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,0.15); pointer-events: none; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .status-pill.offline .status-dot { background: #94a3b8; }
-    .status-pill.live .status-dot { background: #ef4444; box-shadow: 0 0 6px #ef4444; animation: pulse 1.4s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    /* Overlay minimalista estilo reproductor al tocar la transmisión */
+    .player-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.12) 0%,
+        rgba(0, 0, 0, 0.05) 55%,
+        rgba(0, 0, 0, 0.58) 100%
+      );
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .player-overlay.visible {
+      opacity: 1;
+    }
 
-    .viewer-sep { opacity: 0.45; }
-    .viewer-wrap { display: none; align-items: center; gap: 4px; color: #e2e8f0; font-weight: 600; }
-    .viewer-wrap svg { width: 12px; height: 12px; opacity: 0.9; flex-shrink: 0; }
+    .overlay-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
 
-    /* Indicador sutil de reconexión: nunca oscurece ni borra el video */
-    .soft-reconnect { position: absolute; bottom: 10px; left: 10px; z-index: 14; background: rgba(15, 23, 42, 0.74); color: #e2e8f0; padding: 4px 10px; border-radius: 999px; font-size: 11px !important; font-weight: 600; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,0.14); pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+    .overlay-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 9px 12px;
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffffff;
+      font-size: 12px !important;
+      font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.9);
+      flex-shrink: 0;
+    }
+    .live-sep {
+      opacity: 0.55;
+      font-weight: 400;
+    }
+    .live-viewers {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: rgba(255, 255, 255, 0.88);
+      font-weight: 500;
+      font-size: 11.5px !important;
+    }
+    .live-viewers svg {
+      width: 13px;
+      height: 13px;
+      opacity: 0.9;
+    }
+
+    .fs-icon-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: none;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .player-overlay.visible .fs-icon-btn {
+      pointer-events: auto;
+    }
+    .fs-icon-btn:active {
+      background: rgba(255, 255, 255, 0.15);
+      transform: scale(0.92);
+    }
+    .fs-icon-btn svg {
+      width: 19px;
+      height: 19px;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+    }
+
+    .live-progress-bar {
+      width: 100%;
+      height: 3px;
+      background: #ef4444;
+      position: relative;
+    }
+    .live-progress-bar::after {
+      content: "";
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Indicador sutil de reconexión */
+    .soft-reconnect {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 16;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      color: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px !important;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
     .soft-reconnect.visible { opacity: 1; }
-    .soft-spin { width: 11px; height: 11px; border: 2px solid rgba(255,255,255,0.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.75s linear infinite; flex-shrink: 0; }
+    .soft-spin {
+      width: 11px;
+      height: 11px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
 
-    .fs-btn { position: absolute; bottom: 10px; right: 10px; z-index: 15; background: rgba(15, 23, 42, 0.85); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 10px; border-radius: 8px; font-size: 12px !important; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
-    .fs-btn.visible { opacity: 1; pointer-events: auto; }
-
-    .loader-box { position: absolute; inset: 0; z-index: 12; background: rgba(0, 0, 0, 0.55); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #ffffff; font-size: 14px !important; font-weight: 600; pointer-events: none; }
-    .spinner { width: 36px; height: 36px; border: 4px solid rgba(255,255,255,0.2); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    .loader-box {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      background: rgba(0, 0, 0, 0.58);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #ffffff;
+      font-size: 13.5px !important;
+      font-weight: 500;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .chat-area { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { background: #ffffff; padding: 9px 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 16px !important; line-height: 1.35; word-break: break-word; }
-    .msg strong { color: #1d4ed8; display: block; font-size: 13px !important; margin-bottom: 2px; }
+    /* Chat minimalista */
+    .chat-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f8fafc;
+    }
+    .msg {
+      background: #ffffff;
+      padding: 9px 13px;
+      border-radius: 14px;
+      border: 1px solid #eef2f6;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      font-size: 14.5px !important;
+      font-weight: 400;
+      color: #1e293b;
+      line-height: 1.45;
+      letter-spacing: -0.005em;
+      word-break: break-word;
+      animation: msgIn 0.16s ease-out;
+    }
+    .msg strong {
+      color: #2563eb;
+      display: block;
+      font-size: 12px !important;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 2px;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-    .chat-form { background: #ffffff; padding: 8px 10px; border-top: 1px solid #e2e8f0; flex-shrink: 0; }
-    .inputs-row { display: flex; gap: 6px; height: 46px; }
-    input { padding: 0 12px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 15px !important; outline: none; height: 100%; }
-    input:focus { border-color: #2563eb; }
-    #nombreInput { width: 34%; }
-    #msgInput { flex: 1; min-width: 0; }
-    button.send-btn { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 0 14px; font-size: 15px !important; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    /* Barra de escritura minimalista */
+    .chat-form {
+      background: #ffffff;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
+      border-top: 1px solid #eef2f6;
+      flex-shrink: 0;
+    }
+    body.keyboard-open .chat-form {
+      padding-bottom: 8px;
+    }
+
+    .inputs-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 42px;
+    }
+    input {
+      height: 100%;
+      padding: 0 13px;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1.5px solid transparent;
+      border-radius: 21px;
+      font-size: 14.5px !important;
+      font-weight: 400;
+      outline: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    input::placeholder {
+      color: #94a3b8;
+    }
+    input:focus {
+      background: #ffffff;
+      border-color: #2563eb;
+    }
+    #nombreInput {
+      width: 30%;
+      min-width: 92px;
+      max-width: 135px;
+    }
+    #msgInput {
+      flex: 1;
+      min-width: 0;
+    }
+
+    button.send-btn {
+      width: 42px;
+      height: 42px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    button.send-btn:active {
+      background: #1d4ed8;
+      transform: scale(0.93);
+    }
+    button.send-btn svg {
+      width: 18px;
+      height: 18px;
+      transform: translateX(-1px);
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>I.E.B Cuerpo de Cristo</h1>
-  </header>
+  <div id="appShell" class="app-shell">
+    <header>
+      <h1>I.E.B Cuerpo de Cristo</h1>
+    </header>
 
-  <div class="stage-wrapper">
-    <div id="videoBox" class="video-box">
-      <div id="statusBadge" class="status-pill offline">
-        <span class="status-dot"></span>
-        <span id="statusText">Desconectado</span>
-        <span id="viewerWrap" class="viewer-wrap">
-          <span class="viewer-sep">|</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
+    <div class="stage-wrapper">
+      <div id="videoBox" class="video-box">
+        <div id="offlineText" class="offline-msg">
+          <span class="offline-dot"></span>
+          <span>Desconectado</span>
+        </div>
+
+        <div id="loaderBox" class="loader-box">
+          <div class="spinner"></div>
+          <span>Conectando culto...</span>
+        </div>
+
+        <div id="softReconnect" class="soft-reconnect">
+          <span class="soft-spin"></span>
+          <span>Reconectando...</span>
+        </div>
+
+        <video id="remoteVideo" autoplay playsinline></video>
+
+        <!-- Controles minimalistas al tocar/clicar -->
+        <div id="playerOverlay" class="player-overlay">
+          <div class="overlay-bottom">
+            <div class="overlay-controls-row">
+              <div class="live-indicator">
+                <span class="live-dot"></span>
+                <span>En vivo</span>
+                <span class="live-sep">·</span>
+                <span class="live-viewers">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <span id="viewerCount">0</span>
+                </span>
+              </div>
+
+              <button type="button" id="fsBtn" class="fs-icon-btn" onclick="togglePantallaCompleta(event)" aria-label="Pantalla completa">
+                <svg id="iconFsEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                </svg>
+                <svg id="iconFsExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                  <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="live-progress-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="chatArea" class="chat-area"></div>
+
+    <form class="chat-form" onsubmit="enviarMensaje(event)">
+      <div class="inputs-row">
+        <input type="text" id="nombreInput" placeholder="Tu nombre" autocomplete="name" required>
+        <input type="text" id="msgInput" placeholder="Escribe un mensaje..." autocomplete="off" required>
+        <button type="submit" class="send-btn" aria-label="Enviar mensaje">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
           </svg>
-          <span id="viewerCount">0</span>
-        </span>
+        </button>
       </div>
-      <div id="offlineText" class="offline-msg">Desconectado</div>
-      <div id="loaderBox" class="loader-box">
-        <div class="spinner"></div>
-        <span>Conectando culto...</span>
-      </div>
-      <div id="softReconnect" class="soft-reconnect">
-        <span class="soft-spin"></span>
-        <span>Reconectando...</span>
-      </div>
-      <video id="remoteVideo" autoplay playsinline></video>
-      <button type="button" id="fsBtn" class="fs-btn" onclick="togglePantallaCompleta(event)">⛶ Pantalla completa</button>
-    </div>
+    </form>
   </div>
-
-  <div id="chatArea" class="chat-area"></div>
-
-  <form class="chat-form" onsubmit="enviarMensaje(event)">
-    <div class="inputs-row">
-      <input type="text" id="nombreInput" placeholder="Tu nombre" required>
-      <input type="text" id="msgInput" placeholder="Escribe aquí..." required>
-      <button type="submit" class="send-btn">Enviar</button>
-    </div>
-  </form>
 
   <script>
     const firebaseConfig = {
@@ -173,21 +543,77 @@
 
     const myViewerNodeId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
 
+    const appShell = document.getElementById('appShell');
     const nombreInput = document.getElementById('nombreInput');
+    const msgInput = document.getElementById('msgInput');
+    const chatArea = document.getElementById('chatArea');
     if (localStorage.getItem('ieb_nombre')) {
       nombreInput.value = localStorage.getItem('ieb_nombre');
     }
 
-    const badge = document.getElementById('statusBadge');
-    const statusText = document.getElementById('statusText');
-    const viewerWrap = document.getElementById('viewerWrap');
     const viewerCountEl = document.getElementById('viewerCount');
     const videoBox = document.getElementById('videoBox');
     const videoEl = document.getElementById('remoteVideo');
     const offlineText = document.getElementById('offlineText');
     const loaderBox = document.getElementById('loaderBox');
     const softReconnect = document.getElementById('softReconnect');
+    const playerOverlay = document.getElementById('playerOverlay');
     const fsBtn = document.getElementById('fsBtn');
+    const iconFsEnter = document.getElementById('iconFsEnter');
+    const iconFsExit = document.getElementById('iconFsExit');
+
+    // --- ADAPTACIÓN AL TECLADO MÓVIL (MANTIENE SIEMPRE VISIBLE LA TRANSMISIÓN) ---
+    let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+    function ajustarLayoutConTeclado() {
+      if (isFullscreen) return;
+      const vv = window.visualViewport;
+      const currentH = vv ? vv.height : window.innerHeight;
+      const offsetTop = vv ? vv.offsetTop : 0;
+
+      if (currentH > maxViewportHeight) {
+        maxViewportHeight = currentH;
+      }
+
+      appShell.style.height = currentH + 'px';
+      appShell.style.top = offsetTop + 'px';
+
+      const inputEnfocado = (document.activeElement === msgInput || document.activeElement === nombreInput);
+      const alturaReducida = (maxViewportHeight - currentH) > 100;
+      const tecladoAbierto = inputEnfocado && (alturaReducida || isMobileDevice);
+
+      document.body.classList.toggle('keyboard-open', tecladoAbierto);
+
+      if (tecladoAbierto) {
+        if (window.scrollY !== 0) window.scrollTo(0, 0);
+        requestAnimationFrame(() => {
+          chatArea.scrollTop = chatArea.scrollHeight;
+        });
+      }
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', ajustarLayoutConTeclado);
+      window.visualViewport.addEventListener('scroll', ajustarLayoutConTeclado);
+    }
+    window.addEventListener('resize', ajustarLayoutConTeclado);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        ajustarLayoutConTeclado();
+      }, 250);
+    });
+
+    [nombreInput, msgInput].forEach((el) => {
+      el.addEventListener('focus', () => {
+        setTimeout(ajustarLayoutConTeclado, 80);
+        setTimeout(ajustarLayoutConTeclado, 300);
+      });
+      el.addEventListener('blur', () => {
+        setTimeout(ajustarLayoutConTeclado, 120);
+      });
+    });
+    ajustarLayoutConTeclado();
 
     // Caché en tiempo real de puentes disponibles para reconectar rápido
     let cachedNodes = {};
@@ -247,7 +673,6 @@
         cachedNodes = snap.val() || {};
         if (!isCurrentlyLive || document.hidden) return;
 
-        // Si un hermano repetidor se sale o minimiza, cambia de puente de inmediato
         if (currentParentId && currentParentRole !== 'admin') {
           const parentInfo = cachedNodes[currentParentId];
           if (!parentInfo || parentInfo.ready === false) {
@@ -255,7 +680,6 @@
             iniciarCambioRapido(currentParentId, false);
           }
         } else if (!peerConnection && !pendingConn && Object.keys(cachedNodes).length > 0) {
-          // Si estábamos esperando que aparezca un nodo disponible, conecta de inmediato
           programarReconexion(150, isVideoPlaying);
         }
       });
@@ -279,28 +703,34 @@
       db.ref('stream/presence/' + myViewerNodeId).remove().catch(() => {});
     }
 
+    // --- CONTROLES DEL REPRODUCTOR (MOSTRAR / OCULTAR AL TOCAR) ---
     function ocultarControles() {
       if (hideControlsTimer) {
         clearTimeout(hideControlsTimer);
         hideControlsTimer = null;
       }
       controlsVisible = false;
-      fsBtn.classList.remove('visible');
+      playerOverlay.classList.remove('visible');
     }
 
-    function mostrarControles() {
-      if (!isVideoPlaying) return;
-      controlsVisible = true;
-      fsBtn.classList.add('visible');
+    function programarOcultarControles() {
       if (hideControlsTimer) clearTimeout(hideControlsTimer);
       hideControlsTimer = setTimeout(() => {
         ocultarControles();
-      }, 3000);
+      }, 3800);
+    }
+
+    function mostrarControles() {
+      if (!isCurrentlyLive || !isVideoPlaying) return;
+      controlsVisible = true;
+      playerOverlay.classList.add('visible');
+      programarOcultarControles();
     }
 
     videoBox.addEventListener('click', (e) => {
-      if (e.target === fsBtn || fsBtn.contains(e.target)) return;
-      if (!isVideoPlaying) return;
+      if (fsBtn.contains(e.target)) return;
+      if (!isCurrentlyLive || !isVideoPlaying) return;
+
       if (controlsVisible) {
         ocultarControles();
       } else {
@@ -340,7 +770,11 @@
     function actualizarBotonFS() {
       const activo = !!(document.fullscreenElement || document.webkitFullscreenElement || videoBox.classList.contains('fs-fallback'));
       isFullscreen = activo;
-      fsBtn.textContent = activo ? '✕ Pantalla chica' : '⛶ Pantalla completa';
+      iconFsEnter.style.display = activo ? 'none' : 'block';
+      iconFsExit.style.display = activo ? 'block' : 'none';
+      if (!activo) {
+        setTimeout(ajustarLayoutConTeclado, 100);
+      }
     }
 
     async function togglePantallaCompleta(e) {
@@ -568,7 +1002,7 @@
       conectarAlStream(true, forzar);
     }
 
-    // --- WATCHDOG (RESPETA SEGUNDO PLANO Y EVITA BLOQUEOS ETERNOS) ---
+    // --- WATCHDOG (RESPETA SEGUNDO PLANO) ---
     function obtenerFramesDecodificados() {
       if (typeof videoEl.getVideoPlaybackQuality === 'function') {
         return videoEl.getVideoPlaybackQuality().totalVideoFrames || 0;
@@ -621,7 +1055,6 @@
             if (currentParentId) failedParents[currentParentId] = Date.now();
             iniciarCambioRapido(currentParentId, false);
           } else if (stalledTicks >= limiteTicks + 6) {
-            // Si lleva varios segundos congelado, fuerza un reintento fresco consultando Firebase
             stalledTicks = 0;
             if (currentParentId) failedParents[currentParentId] = Date.now();
             iniciarCambioRapido(currentParentId, true);
@@ -711,7 +1144,6 @@
     window.addEventListener('pagehide', limpiarAlSalirPagina);
     window.addEventListener('beforeunload', limpiarAlSalirPagina);
 
-    // Compatible con minimizar y segundo plano
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (relayActive) {
@@ -752,9 +1184,6 @@
     db.ref('stream/isLive').on('value', (snapshot) => {
       isCurrentlyLive = !!snapshot.val();
       if (isCurrentlyLive) {
-        statusText.textContent = 'En vivo';
-        badge.className = 'status-pill live';
-        viewerWrap.style.display = 'flex';
         actualizarConteoVisible();
         offlineText.style.display = 'none';
         loaderBox.style.display = 'flex';
@@ -763,12 +1192,9 @@
         conectarAlStream(false, true);
         iniciarWatchdog();
       } else {
-        statusText.textContent = 'Desconectado';
-        badge.className = 'status-pill offline';
-        viewerWrap.style.display = 'none';
         videoEl.style.display = 'none';
         ocultarIndicadoresCarga();
-        offlineText.style.display = 'block';
+        offlineText.style.display = 'flex';
         isVideoPlaying = false;
         ocultarControles();
         detenerWatchdog();
@@ -785,7 +1211,6 @@
       Object.entries(nodes || {}).forEach(([id, info]) => {
         if (!info || id === myViewerNodeId) return;
         const esAdmin = (info.role === 'admin');
-        // El nodo del admin NUNCA se descarta por lastSeen mientras isLive siga en true
         if (!esAdmin) {
           if (info.ready !== true) return;
           const inactivo = info.lastSeen ? (ahora - info.lastSeen) : 0;
@@ -891,7 +1316,6 @@
       };
       pendingConn = connObj;
 
-      // En cambio suave, solo muestra la píldora discreta si tarda más de 1.2s
       if (usarCambioSuave) {
         connObj.softHintTimer = setTimeout(() => {
           if (pendingConn === connObj && !connObj.promoted && isCurrentlyLive) {
@@ -900,7 +1324,6 @@
         }, 1200);
       }
 
-      // Tiempo límite de conexión: solo se cancela cuando ICE realmente conectó
       connObj.timeout = setTimeout(() => {
         if (myAttempt === connectAttemptId && !connObj.iceConnected && isCurrentlyLive) {
           failedParents[parentId] = Date.now();
@@ -918,7 +1341,6 @@
       const intentarPromover = () => {
         if (myAttempt !== connectAttemptId || !isCurrentlyLive || !connObj.stream) return;
 
-        // En cambio suave espera a que ICE conecte (o haya video activo) para no cortar la imagen actual antes de tiempo
         if (usarCambioSuave && !connObj.iceConnected) {
           const vTrack = connObj.stream.getVideoTracks()[0];
           if (!vTrack || vTrack.muted) return;
@@ -1037,7 +1459,6 @@
       }
     }
 
-    const chatArea = document.getElementById('chatArea');
     db.ref('chat').limitToLast(50).on('child_added', (snapshot) => {
       const data = snapshot.val();
       if (!data) return;
@@ -1056,11 +1477,12 @@
     function enviarMensaje(e) {
       e.preventDefault();
       const nombre = nombreInput.value.trim();
-      const texto = document.getElementById('msgInput').value.trim();
+      const texto = msgInput.value.trim();
       if (!nombre || !texto) return;
       localStorage.setItem('ieb_nombre', nombre);
       db.ref('chat').push({ nombre: nombre, texto: texto, timestamp: Date.now() });
-      document.getElementById('msgInput').value = '';
+      msgInput.value = '';
+      chatArea.scrollTop = chatArea.scrollHeight;
     }
   </script>
 </body>
