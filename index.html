@@ -171,7 +171,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px 9px 12px;
+      padding: 0 10px 9px 12px;
     }
 
     .live-indicator {
@@ -210,7 +210,13 @@
       opacity: 0.9;
     }
 
-    .fs-icon-btn {
+    .overlay-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .overlay-icon-btn {
       width: 34px;
       height: 34px;
       border: none;
@@ -224,14 +230,14 @@
       pointer-events: none;
       transition: background 0.15s ease, transform 0.15s ease;
     }
-    .player-overlay.visible .fs-icon-btn {
+    .player-overlay.visible .overlay-icon-btn {
       pointer-events: auto;
     }
-    .fs-icon-btn:active {
+    .overlay-icon-btn:active {
       background: rgba(255, 255, 255, 0.15);
       transform: scale(0.92);
     }
-    .fs-icon-btn svg {
+    .overlay-icon-btn svg {
       width: 19px;
       height: 19px;
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
@@ -466,14 +472,29 @@
                 </span>
               </div>
 
-              <button type="button" id="fsBtn" class="fs-icon-btn" onclick="togglePantallaCompleta(event)" aria-label="Pantalla completa">
-                <svg id="iconFsEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
-                </svg>
-                <svg id="iconFsExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-                  <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
-                </svg>
-              </button>
+              <div class="overlay-right-controls">
+                <button type="button" id="muteBtn" class="overlay-icon-btn" onclick="toggleMute(event)" aria-label="Silenciar o activar sonido">
+                  <svg id="iconVolOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                  </svg>
+                  <svg id="iconVolOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                  </svg>
+                </button>
+
+                <button type="button" id="fsBtn" class="overlay-icon-btn" onclick="togglePantallaCompleta(event)" aria-label="Pantalla completa">
+                  <svg id="iconFsEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                  </svg>
+                  <svg id="iconFsExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                    <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+                  </svg>
+                </button>
+              </div>
             </div>
             <div class="live-progress-bar"></div>
           </div>
@@ -547,6 +568,10 @@
     const nombreInput = document.getElementById('nombreInput');
     const msgInput = document.getElementById('msgInput');
     const chatArea = document.getElementById('chatArea');
+    if (localStorage.getItem('ieb_nombre')) {
+      nombreInput.value = localStorage.getItem('ieb_nombre');
+    }
+
     const viewerCountEl = document.getElementById('viewerCount');
     const videoBox = document.getElementById('videoBox');
     const videoEl = document.getElementById('remoteVideo');
@@ -554,46 +579,12 @@
     const loaderBox = document.getElementById('loaderBox');
     const softReconnect = document.getElementById('softReconnect');
     const playerOverlay = document.getElementById('playerOverlay');
+    const muteBtn = document.getElementById('muteBtn');
+    const iconVolOn = document.getElementById('iconVolOn');
+    const iconVolOff = document.getElementById('iconVolOff');
     const fsBtn = document.getElementById('fsBtn');
     const iconFsEnter = document.getElementById('iconFsEnter');
     const iconFsExit = document.getElementById('iconFsExit');
-
-    if (localStorage.getItem('ieb_nombre')) {
-      nombreInput.value = localStorage.getItem('ieb_nombre');
-    }
-
-    // --- VARIABLES DE ESTADO (DECLARADAS ANTES DE CUALQUIER FUNCIÓN) ---
-    let cachedNodes = {};
-    let nodesListenerActive = false;
-
-    let peerConnection = null;
-    let currentParentId = null;
-    let currentParentRole = 'admin';
-    let currentParentDepth = 0;
-    let currentLinkId = null;
-    let incomingStream = null;
-
-    let pendingConn = null;
-    let connectAttemptId = 0;
-
-    let isCurrentlyLive = false;
-    let isVideoPlaying = false;
-    let isFullscreen = false;
-    let controlsVisible = false;
-    let hideControlsTimer = null;
-    let reconnectTimer = null;
-    let watchdogTimer = null;
-    let lastFrameCount = -1;
-    let lastVideoTime = -1;
-    let stalledTicks = 0;
-    let connectingTicks = 0;
-    let serverViewerCount = 0;
-    let exitCleaned = false;
-    const failedParents = {};
-
-    let relayActive = false;
-    let relayHeartbeatTimer = null;
-    const relayConnections = {};
 
     // --- ADAPTACIÓN AL TECLADO MÓVIL (MANTIENE SIEMPRE VISIBLE LA TRANSMISIÓN) ---
     let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -648,6 +639,43 @@
     });
     ajustarLayoutConTeclado();
 
+    // Caché en tiempo real de puentes disponibles para reconectar rápido
+    let cachedNodes = {};
+    let nodesListenerActive = false;
+
+    // Conexión activa actual
+    let peerConnection = null;
+    let currentParentId = null;
+    let currentParentRole = 'admin';
+    let currentParentDepth = 0;
+    let currentLinkId = null;
+    let incomingStream = null;
+
+    // Conexión paralela para cambio suave sin pantalla negra
+    let pendingConn = null;
+    let connectAttemptId = 0;
+
+    let isCurrentlyLive = false;
+    let isVideoPlaying = false;
+    let isUserMuted = false;
+    let isFullscreen = false;
+    let controlsVisible = false;
+    let hideControlsTimer = null;
+    let reconnectTimer = null;
+    let watchdogTimer = null;
+    let lastFrameCount = -1;
+    let lastVideoTime = -1;
+    let stalledTicks = 0;
+    let connectingTicks = 0;
+    let serverViewerCount = 0;
+    let exitCleaned = false;
+    const failedParents = {};
+
+    // Estado del repetidor
+    let relayActive = false;
+    let relayHeartbeatTimer = null;
+    const relayConnections = {};
+
     function ocultarIndicadoresCarga() {
       loaderBox.style.display = 'none';
       softReconnect.classList.remove('visible');
@@ -700,7 +728,25 @@
       db.ref('stream/presence/' + myViewerNodeId).remove().catch(() => {});
     }
 
-    // --- CONTROLES DEL REPRODUCTOR (MOSTRAR / OCULTAR AL TOCAR) ---
+    // --- CONTROLES DEL REPRODUCTOR (MOSTRAR / OCULTAR AL TOCAR + MUTE) ---
+    function actualizarIconoMute() {
+      const silenciado = videoEl.muted;
+      iconVolOn.style.display = silenciado ? 'none' : 'block';
+      iconVolOff.style.display = silenciado ? 'block' : 'none';
+    }
+
+    function toggleMute(e) {
+      if (e) e.stopPropagation();
+      if (!isCurrentlyLive) return;
+      isUserMuted = !videoEl.muted;
+      videoEl.muted = isUserMuted;
+      if (!isUserMuted) {
+        videoEl.play().catch(() => {});
+      }
+      actualizarIconoMute();
+      programarOcultarControles();
+    }
+
     function ocultarControles() {
       if (hideControlsTimer) {
         clearTimeout(hideControlsTimer);
@@ -719,13 +765,14 @@
 
     function mostrarControles() {
       if (!isCurrentlyLive || !isVideoPlaying) return;
+      actualizarIconoMute();
       controlsVisible = true;
       playerOverlay.classList.add('visible');
       programarOcultarControles();
     }
 
     videoBox.addEventListener('click', (e) => {
-      if (fsBtn.contains(e.target)) return;
+      if (fsBtn.contains(e.target) || muteBtn.contains(e.target)) return;
       if (!isCurrentlyLive || !isVideoPlaying) return;
 
       if (controlsVisible) {
@@ -736,12 +783,24 @@
     });
 
     function intentarReproducirConAudio() {
+      if (isUserMuted) {
+        videoEl.muted = true;
+        actualizarIconoMute();
+        videoEl.play().catch(() => {});
+        return;
+      }
+
       videoEl.muted = false;
+      actualizarIconoMute();
       videoEl.play().catch(() => {
         videoEl.muted = true;
+        actualizarIconoMute();
         videoEl.play().catch(() => {});
         const desbloquear = () => {
-          videoEl.muted = false;
+          if (!isUserMuted) {
+            videoEl.muted = false;
+            actualizarIconoMute();
+          }
           videoEl.play().catch(() => {});
           document.removeEventListener('touchstart', desbloquear);
           document.removeEventListener('click', desbloquear);
@@ -751,12 +810,15 @@
       });
     }
 
+    videoEl.onvolumechange = actualizarIconoMute;
+
     videoEl.onplaying = () => {
       ocultarIndicadoresCarga();
       videoEl.style.display = 'block';
       isVideoPlaying = true;
       stalledTicks = 0;
       connectingTicks = 0;
+      actualizarIconoMute();
       actualizarConteoVisible();
 
       if (currentParentDepth < MAX_TREE_DEPTH && !document.hidden) {
