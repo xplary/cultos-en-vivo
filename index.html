@@ -586,6 +586,40 @@
     const iconFsEnter = document.getElementById('iconFsEnter');
     const iconFsExit = document.getElementById('iconFsExit');
 
+    // Estado global declarado antes de cualquier función de inicialización
+    let cachedNodes = {};
+    let nodesListenerActive = false;
+
+    let peerConnection = null;
+    let currentParentId = null;
+    let currentParentRole = 'admin';
+    let currentParentDepth = 0;
+    let currentLinkId = null;
+    let incomingStream = null;
+
+    let pendingConn = null;
+    let connectAttemptId = 0;
+
+    let isCurrentlyLive = false;
+    let isVideoPlaying = false;
+    let isUserMuted = false;
+    let isFullscreen = false;
+    let controlsVisible = false;
+    let hideControlsTimer = null;
+    let reconnectTimer = null;
+    let watchdogTimer = null;
+    let lastFrameCount = -1;
+    let lastVideoTime = -1;
+    let stalledTicks = 0;
+    let connectingTicks = 0;
+    let serverViewerCount = 0;
+    let exitCleaned = false;
+    const failedParents = {};
+
+    let relayActive = false;
+    let relayHeartbeatTimer = null;
+    const relayConnections = {};
+
     // --- ADAPTACIÓN AL TECLADO MÓVIL (MANTIENE SIEMPRE VISIBLE LA TRANSMISIÓN) ---
     let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
@@ -638,43 +672,6 @@
       });
     });
     ajustarLayoutConTeclado();
-
-    // Caché en tiempo real de puentes disponibles para reconectar rápido
-    let cachedNodes = {};
-    let nodesListenerActive = false;
-
-    // Conexión activa actual
-    let peerConnection = null;
-    let currentParentId = null;
-    let currentParentRole = 'admin';
-    let currentParentDepth = 0;
-    let currentLinkId = null;
-    let incomingStream = null;
-
-    // Conexión paralela para cambio suave sin pantalla negra
-    let pendingConn = null;
-    let connectAttemptId = 0;
-
-    let isCurrentlyLive = false;
-    let isVideoPlaying = false;
-    let isUserMuted = false;
-    let isFullscreen = false;
-    let controlsVisible = false;
-    let hideControlsTimer = null;
-    let reconnectTimer = null;
-    let watchdogTimer = null;
-    let lastFrameCount = -1;
-    let lastVideoTime = -1;
-    let stalledTicks = 0;
-    let connectingTicks = 0;
-    let serverViewerCount = 0;
-    let exitCleaned = false;
-    const failedParents = {};
-
-    // Estado del repetidor
-    let relayActive = false;
-    let relayHeartbeatTimer = null;
-    const relayConnections = {};
 
     function ocultarIndicadoresCarga() {
       loaderBox.style.display = 'none';
@@ -1531,6 +1528,8 @@
       div.appendChild(span);
       chatArea.appendChild(div);
       chatArea.scrollTop = chatArea.scrollHeight;
+    }, (error) => {
+      console.error('Error leyendo chat de Firebase:', error);
     });
 
     function enviarMensaje(e) {
@@ -1539,7 +1538,9 @@
       const texto = msgInput.value.trim();
       if (!nombre || !texto) return;
       localStorage.setItem('ieb_nombre', nombre);
-      db.ref('chat').push({ nombre: nombre, texto: texto, timestamp: Date.now() });
+      db.ref('chat').push({ nombre: nombre, texto: texto, timestamp: Date.now() }).catch((err) => {
+        console.error('Error enviando mensaje:', err);
+      });
       msgInput.value = '';
       chatArea.scrollTop = chatArea.scrollHeight;
     }
