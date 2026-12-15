@@ -4,6 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
   <title>I.E.B Cuerpo de Cristo</title>
+  <script>
+    (function () {
+      const ua = navigator.userAgent || '';
+      const esMovil = /Android|iPhone|iPad|iPod|Mobile|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+        || (window.innerWidth <= 820 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      if (!esMovil) {
+        window.location.replace('pc.html' + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
