@@ -212,12 +212,16 @@
       iceCandidatePoolSize: 6
     };
 
-    // En celular atiende hasta 4 hermanos directos (evita recalentamiento y pérdida de nitidez); en PC hasta 16
+    // Cámara: hasta 4 directos en celular / 16 en PC. Pantalla compartida: hasta 2 en celular / 6 en PC para cuidar CPU y dar alta nitidez
     const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const MAX_DIRECT_VIEWERS = isMobileDevice ? 4 : 16;
+    const MAX_DIRECT_VIEWERS_SCREEN = isMobileDevice ? 2 : 6;
     const ECO_MEET_BITRATE = 520000;
+    const SCREEN_MEET_BITRATE = 2000000;
     const ECO_FPS = 25;
+    const SCREEN_FPS = isMobileDevice ? 20 : 30;
     const AUDIO_BITRATE = 44000;
+    const SCREEN_AUDIO_BITRATE = 96000;
 
     const myAdminId = 'adm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
 
@@ -323,8 +327,27 @@
       }
     });
 
+    function obtenerFpsOptimo() {
+      return isSharingScreen ? SCREEN_FPS : ECO_FPS;
+    }
+
+    function obtenerBitrateAudioOptimo() {
+      if (isSharingScreen && screenStream && screenStream.getAudioTracks().length > 0) {
+        return SCREEN_AUDIO_BITRATE;
+      }
+      return AUDIO_BITRATE;
+    }
+
     function obtenerBitrateOptimo() {
       const count = Object.keys(viewerConnections).length;
+      if (isSharingScreen) {
+        if (isMobileDevice) {
+          return count <= 2 ? 1500000 : 1100000;
+        }
+        if (count <= 3) return 2600000;
+        if (count <= 6) return 2100000;
+        return 1600000;
+      }
       if (isMobileDevice) {
         if (count <= 2) return 700000;
         if (count === 3) return 580000;
@@ -333,6 +356,10 @@
       if (count <= 6) return 850000;
       if (count <= 11) return 620000;
       return 480000;
+    }
+
+    function obtenerMaxSlotsActual() {
+      return isSharingScreen ? MAX_DIRECT_VIEWERS_SCREEN : MAX_DIRECT_VIEWERS;
     }
 
     function aplicarHintNitidez(stream) {
@@ -354,19 +381,28 @@
       });
     }
 
-    function reemplazarPistaEnConexiones(kind, newTrack) {
+    function reajustarBitrateTodasLasConexiones() {
+      reajustarBitrateViewers();
+      if (pcMeet && (pcMeet.iceConnectionState === 'connected' || pcMeet.iceConnectionState === 'completed')) {
+        optimizarCalidadVideo(pcMeet, isSharingScreen ? SCREEN_MEET_BITRATE : ECO_MEET_BITRATE);
+      }
+    }
+
+    async function reemplazarPistaEnConexiones(kind, newTrack) {
       if (!newTrack) return;
+      const tareas = [];
       if (pcMeet) {
         const meetSender = pcMeet.getSenders().find(s => s.track && s.track.kind === kind);
-        if (meetSender) meetSender.replaceTrack(newTrack).catch(() => {});
+        if (meetSender) tareas.push(meetSender.replaceTrack(newTrack).catch(() => {}));
       }
       if (activeStream === localStream) {
         Object.values(viewerConnections).forEach((entry) => {
           if (!entry || !entry.pc) return;
           const sender = entry.pc.getSenders().find(s => s.track && s.track.kind === kind);
-          if (sender) sender.replaceTrack(newTrack).catch(() => {});
+          if (sender) tareas.push(sender.replaceTrack(newTrack).catch(() => {}));
         });
       }
+      await Promise.all(tareas);
     }
 
     // --- GENERADOR DE VIDEO "NO CAM" Y AUDIO DE RESPALDO ---
@@ -772,6 +808,8 @@
 
     async function optimizarCalidadVideo(pc, bitrate) {
       if (!pc) return;
+      const targetFps = obtenerFpsOptimo();
+      const targetAudioBitrate = obtenerBitrateAudioOptimo();
       for (const sender of pc.getSenders()) {
         if (!sender.track) continue;
         try {
@@ -779,11 +817,12 @@
           if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
           if (sender.track.kind === 'video') {
             params.encodings[0].maxBitrate = bitrate;
-            params.encodings[0].maxFramerate = ECO_FPS;
-            // Prioriza mantener la imagen nítida antes que volverla borrosa en microcaídas
-            params.degradationPreference = 'maintain-resolution';
+            params.encodings[0].maxFramerate = targetFps;
+            params.encodings[0].scaleResolutionDownBy = 1;
+            // En pantalla compartida usa 'balanced' para mantener 30fps fluidos y buena nitidez; en cámara prioriza resolución
+            params.degradationPreference = isSharingScreen ? 'balanced' : 'maintain-resolution';
           } else if (sender.track.kind === 'audio') {
-            params.encodings[0].maxBitrate = AUDIO_BITRATE;
+            params.encodings[0].maxBitrate = targetAudioBitrate;
           }
           await sender.setParameters(params);
 
@@ -1125,7 +1164,7 @@
 
       pcMeet = new RTCPeerConnection(servers);
       localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
-      optimizarCalidadVideo(pcMeet, ECO_MEET_BITRATE);
+      optimizarCalidadVideo(pcMeet, isSharingScreen ? SCREEN_MEET_BITRATE : ECO_MEET_BITRATE);
 
       pcMeet.onicecandidate = (e) => {
         if (e.candidate && activeRoomPath === roomPath && currentCallerOfferId === offerId) {
@@ -1162,7 +1201,7 @@
         const st = pcMeet.iceConnectionState;
         if (st === 'connected' || st === 'completed') {
           if (meetRetryTimer) { clearTimeout(meetRetryTimer); meetRetryTimer = null; }
-          optimizarCalidadVideo(pcMeet, ECO_MEET_BITRATE);
+          optimizarCalidadVideo(pcMeet, isSharingScreen ? SCREEN_MEET_BITRATE : ECO_MEET_BITRATE);
         } else if (st === 'failed') {
           programarReintento(1500);
         } else if (st === 'disconnected') {
@@ -1227,7 +1266,7 @@
 
         pcMeet = new RTCPeerConnection(servers);
         localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
-        optimizarCalidadVideo(pcMeet, ECO_MEET_BITRATE);
+        optimizarCalidadVideo(pcMeet, isSharingScreen ? SCREEN_MEET_BITRATE : ECO_MEET_BITRATE);
 
         pcMeet.onicecandidate = (e) => {
           if (e.candidate && activeRoomPath === roomPath && lastAnsweredOfferId === offerId) {
@@ -1251,7 +1290,7 @@
           if (!pcMeet) return;
           const st = pcMeet.iceConnectionState;
           if (st === 'connected' || st === 'completed') {
-            optimizarCalidadVideo(pcMeet, ECO_MEET_BITRATE);
+            optimizarCalidadVideo(pcMeet, isSharingScreen ? SCREEN_MEET_BITRATE : ECO_MEET_BITRATE);
           }
         };
 
@@ -1302,7 +1341,7 @@
               try { oldAudio.stop(); } catch (_) {}
             }
             localStream.addTrack(newMic);
-            reemplazarPistaEnConexiones('audio', newMic);
+            await reemplazarPistaEnConexiones('audio', newMic);
           }
           if (silentAudioCtx) {
             silentAudioCtx.close().catch(() => {});
@@ -1346,7 +1385,7 @@
           const localVid = document.getElementById('localVideo');
           localVid.srcObject = localStream;
           localVid.play().catch(() => {});
-          reemplazarPistaEnConexiones('video', newCam);
+          await reemplazarPistaEnConexiones('video', newCam);
           actualizarUISegunDispositivos();
           await registrarPresenciaYCamara(true);
         } catch (_) {
@@ -1392,14 +1431,14 @@
         localVid.srcObject = localStream;
         localVid.play().catch(() => {});
 
-        reemplazarPistaEnConexiones('video', newVideoTrack);
+        await reemplazarPistaEnConexiones('video', newVideoTrack);
       } catch (_) {
         facingMode = modoAnterior;
         alert("No se pudo cambiar de cámara en este dispositivo.");
       }
     }
 
-    // --- COMPARTIR PANTALLA (COMPATIBLE CON PC Y CELULAR SI EL NAVEGADOR LO PERMITE) ---
+    // --- COMPARTIR PANTALLA (OPTIMIZADO EN PC A 720p/30fps FLUIDO Y NÍTIDO) ---
     async function solicitarCapturaPantalla() {
       const intentos = isMobileDevice
         ? [
@@ -1411,9 +1450,21 @@
         : [
             {
               video: {
+                width: { ideal: 1280, max: 1920 },
+                height: { ideal: 720, max: 1080 },
+                frameRate: { ideal: 30, max: 30 }
+              },
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+              }
+            },
+            {
+              video: {
                 width: { ideal: 1280 },
                 height: { ideal: 720 },
-                frameRate: { ideal: 20, max: ECO_FPS }
+                frameRate: { ideal: 30 }
               },
               audio: true
             },
@@ -1461,9 +1512,6 @@
           captura.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
           return;
         }
-        if ('contentHint' in screenVideoTrack) {
-          try { screenVideoTrack.contentHint = 'detail'; } catch (_) {}
-        }
 
         screenStream = captura;
         isSharingScreen = true;
@@ -1478,7 +1526,7 @@
         if (!hasRealCamera) detenerLoopNoCam();
 
         localStream.addTrack(screenVideoTrack);
-        reemplazarPistaEnConexiones('video', screenVideoTrack);
+        await reemplazarPistaEnConexiones('video', screenVideoTrack);
 
         // Si se compartió audio de pestaña/pantalla, lo mezcla con el micro (o lo envía directo si no hay micro)
         const screenAudioTrack = captura.getAudioTracks()[0];
@@ -1488,7 +1536,7 @@
             savedMicTrack = currentAudioTrack || null;
             if (currentAudioTrack) localStream.removeTrack(currentAudioTrack);
             localStream.addTrack(screenAudioTrack);
-            reemplazarPistaEnConexiones('audio', screenAudioTrack);
+            await reemplazarPistaEnConexiones('audio', screenAudioTrack);
           } else {
             try {
               const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1505,7 +1553,7 @@
                   savedMicTrack = currentAudioTrack;
                   localStream.removeTrack(currentAudioTrack);
                   localStream.addTrack(mixedAudioTrack);
-                  reemplazarPistaEnConexiones('audio', mixedAudioTrack);
+                  await reemplazarPistaEnConexiones('audio', mixedAudioTrack);
                 }
               }
             } catch (_) {
@@ -1516,6 +1564,13 @@
               savedMicTrack = null;
             }
           }
+        }
+
+        // Aplica inmediatamente el mayor bitrate/FPS y ajusta cupos directos para evitar lentitud en PC
+        reajustarBitrateTodasLasConexiones();
+        setTimeout(reajustarBitrateTodasLasConexiones, 350);
+        if (db && isLive && isBroadcaster) {
+          db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
         }
 
         const localVid = document.getElementById('localVideo');
@@ -1564,7 +1619,7 @@
         if (!localStream.getAudioTracks().includes(savedMicTrack)) {
           localStream.addTrack(savedMicTrack);
         }
-        reemplazarPistaEnConexiones('audio', savedMicTrack);
+        await reemplazarPistaEnConexiones('audio', savedMicTrack);
         savedMicTrack = null;
       }
       if (screenMixCtx) {
@@ -1603,7 +1658,13 @@
 
       if (videoTrackRestaurado && localStream) {
         localStream.addTrack(videoTrackRestaurado);
-        reemplazarPistaEnConexiones('video', videoTrackRestaurado);
+        await reemplazarPistaEnConexiones('video', videoTrackRestaurado);
+      }
+
+      // Vuelve al perfil eficiente de cámara y restaura cupos normales
+      reajustarBitrateTodasLasConexiones();
+      if (db && isLive && isBroadcaster) {
+        db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
       }
 
       const localVid = document.getElementById('localVideo');
@@ -1650,7 +1711,7 @@
         role: 'admin',
         isDesktop: !isMobileDevice,
         depth: 0,
-        maxSlots: MAX_DIRECT_VIEWERS,
+        maxSlots: obtenerMaxSlotsActual(),
         activeChildren: Object.keys(viewerConnections).length,
         ready: true,
         lastSeen: ahoraServidor()
