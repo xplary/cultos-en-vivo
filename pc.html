@@ -619,7 +619,15 @@
     const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const MAX_RELAY_CHILDREN = isMobileDevice ? 2 : 4;
     const MAX_TREE_DEPTH = 3;
-    const RELAY_BITRATE = 520000;
+    const RELAY_BITRATE = 2200000;
+
+    // Perfiles de calidad adaptativa (3 = máxima nitidez, 0 = rescate fluido anti-cortes)
+    const QUALITY_PROFILES = {
+      3: { scale: 1,    maxBitrate: 2200000, maxFps: 30, audioBitrate: 64000, pref: 'balanced',           bufferSec: 0.10 },
+      2: { scale: 1.25, maxBitrate: 1100000, maxFps: 25, audioBitrate: 48000, pref: 'maintain-framerate', bufferSec: 0.20 },
+      1: { scale: 1.65, maxBitrate: 460000,  maxFps: 20, audioBitrate: 32000, pref: 'maintain-framerate', bufferSec: 0.32 },
+      0: { scale: 2.2,  maxBitrate: 160000,  maxFps: 15, audioBitrate: 24000, pref: 'maintain-framerate', bufferSec: 0.45 }
+    };
 
     const myViewerNodeId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
 
@@ -672,6 +680,17 @@
     let serverViewerCount = 0;
     let exitCleaned = false;
     const failedParents = {};
+
+    // Estado de calidad adaptativa automática
+    let adaptiveQualityLevel = 3;
+    let lastSentQualityLevel = null;
+    let qualityMonitorTimer = null;
+    let qualityMonitorBusy = false;
+    let prevQualitySample = null;
+    let qualityBadStreak = 0;
+    let qualityGoodStreak = 0;
+    let lastDowngradeAt = 0;
+    let currentBufferSec = 0.10;
 
     let relayActive = false;
     let relayHeartbeatTimer = null;
@@ -727,6 +746,167 @@
 
     function quitarPresenciaEspectador() {
       db.ref('stream/presence/' + myViewerNodeId).remove().catch(() => {});
+    }
+
+    // --- MOTOR DE CALIDAD ADAPTATIVA SUAVE (PRIORIZA SIEMPRE BUENA CALIDAD SIN PARALIZARSE) ---
+    function aplicarBufferSuave(pc, targetSec) {
+      if (!pc || typeof pc.getReceivers !== 'function') return;
+      const delta = targetSec - currentBufferSec;
+      currentBufferSec += Math.max(-0.05, Math.min(0.10, delta));
+      const valorSec = Math.max(0.08, Math.min(0.50, currentBufferSec));
+
+      pc.getReceivers().forEach((receiver) => {
+        try {
+          if ('jitterBufferTarget' in receiver) {
+            receiver.jitterBufferTarget = Math.round(valorSec * 1000);
+          } else if ('playoutDelayHint' in receiver) {
+            receiver.playoutDelayHint = Number(valorSec.toFixed(2));
+          }
+        } catch (_) {}
+      });
+    }
+
+    function publicarCalidadDeseada(forzar = false) {
+      if (!currentParentId || !currentLinkId || !isCurrentlyLive) return;
+      if (!forzar && lastSentQualityLevel === adaptiveQualityLevel) return;
+      lastSentQualityLevel = adaptiveQualityLevel;
+      db.ref('stream/links/' + currentParentId + '/' + currentLinkId + '/q').set(adaptiveQualityLevel).catch(() => {});
+
+      if (relayActive) {
+        const nodoSaludable = !document.hidden && adaptiveQualityLevel >= 2;
+        db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(nodoSaludable).catch(() => {});
+      }
+    }
+
+    function detenerMonitorCalidad() {
+      if (qualityMonitorTimer) {
+        clearInterval(qualityMonitorTimer);
+        qualityMonitorTimer = null;
+      }
+      qualityMonitorBusy = false;
+      prevQualitySample = null;
+      qualityBadStreak = 0;
+      qualityGoodStreak = 0;
+    }
+
+    function iniciarMonitorCalidad(nivelInicial = 3) {
+      detenerMonitorCalidad();
+      adaptiveQualityLevel = Math.max(0, Math.min(3, nivelInicial));
+      lastSentQualityLevel = null;
+      const perfil = QUALITY_PROFILES[adaptiveQualityLevel] || QUALITY_PROFILES[3];
+      currentBufferSec = perfil.bufferSec;
+
+      if (peerConnection) {
+        aplicarBufferSuave(peerConnection, perfil.bufferSec);
+      }
+      publicarCalidadDeseada(true);
+
+      qualityMonitorTimer = setInterval(evaluarCalidadRed, 2000);
+    }
+
+    async function evaluarCalidadRed() {
+      if (qualityMonitorBusy || !isCurrentlyLive || document.hidden || !peerConnection) return;
+      const pc = peerConnection;
+      const st = pc.iceConnectionState;
+      if (st !== 'connected' && st !== 'completed') return;
+
+      qualityMonitorBusy = true;
+      try {
+        const stats = await pc.getStats();
+        if (!peerConnection || peerConnection !== pc || !isCurrentlyLive || document.hidden) return;
+
+        let packetsRecv = 0, packetsLost = 0, freezeCount = 0, freezeDur = 0;
+        let framesDecoded = 0, framesDropped = 0, jbDelay = 0, jbEmitted = 0;
+        let jitterMs = 0, rttMs = 0;
+
+        stats.forEach((r) => {
+          const kind = r.kind || r.mediaType;
+          if (r.type === 'inbound-rtp' && kind === 'video') {
+            if (typeof r.packetsReceived === 'number') packetsRecv = r.packetsReceived;
+            if (typeof r.packetsLost === 'number') packetsLost = r.packetsLost;
+            if (typeof r.freezeCount === 'number') freezeCount = r.freezeCount;
+            if (typeof r.totalFreezesDuration === 'number') freezeDur = r.totalFreezesDuration;
+            if (typeof r.framesDecoded === 'number') framesDecoded = r.framesDecoded;
+            if (typeof r.framesDropped === 'number') framesDropped = r.framesDropped;
+            if (typeof r.jitterBufferDelay === 'number') jbDelay = r.jitterBufferDelay;
+            if (typeof r.jitterBufferEmittedCount === 'number') jbEmitted = r.jitterBufferEmittedCount;
+            if (typeof r.jitter === 'number') jitterMs = r.jitter * 1000;
+          } else if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) {
+            if (typeof r.currentRoundTripTime === 'number') rttMs = r.currentRoundTripTime * 1000;
+          }
+        });
+
+        const now = performance.now();
+        const curr = { now, packetsRecv, packetsLost, freezeCount, freezeDur, framesDecoded, framesDropped, jbDelay, jbEmitted };
+
+        if (!prevQualitySample) {
+          prevQualitySample = curr;
+          return;
+        }
+
+        const dtSec = (now - prevQualitySample.now) / 1000;
+        if (dtSec < 0.8) return;
+
+        const dRecv = Math.max(0, curr.packetsRecv - prevQualitySample.packetsRecv);
+        const dLost = Math.max(0, curr.packetsLost - prevQualitySample.packetsLost);
+        const dTotalPkts = dRecv + dLost;
+        const lossPct = dTotalPkts >= 12 ? (dLost / dTotalPkts) * 100 : 0;
+
+        const dFreeze = Math.max(0, curr.freezeCount - prevQualitySample.freezeCount);
+        const dFreezeDur = Math.max(0, curr.freezeDur - prevQualitySample.freezeDur);
+        const dDecoded = Math.max(0, curr.framesDecoded - prevQualitySample.framesDecoded);
+        const dDropped = Math.max(0, curr.framesDropped - prevQualitySample.framesDropped);
+        const dropPct = (dDecoded + dDropped) >= 12 ? (dDropped / (dDecoded + dDropped)) * 100 : 0;
+
+        const dJbEmitted = Math.max(0, curr.jbEmitted - prevQualitySample.jbEmitted);
+        const dJbDelay = Math.max(0, curr.jbDelay - prevQualitySample.jbDelay);
+        const jbDelayMs = dJbEmitted > 0 ? (dJbDelay / dJbEmitted) * 1000 : 0;
+
+        prevQualitySample = curr;
+
+        const problemaSevero = (dFreezeDur >= 0.45) || (dFreeze >= 2) || (lossPct >= 9.5) || (rttMs >= 750) || (jbDelayMs >= 520);
+        const problemaModerado = (lossPct >= 3.2) || (dFreeze >= 1) || (dropPct >= 14) || (rttMs >= 430) || (jbDelayMs >= 300) || (jitterMs >= 65);
+        const redLimpia = (lossPct < 1.2) && (dFreeze === 0) && (dropPct < 5) && (rttMs < 320) && (jbDelayMs < 230) && (jitterMs < 40);
+
+        if (problemaSevero) {
+          qualityGoodStreak = 0;
+          qualityBadStreak += 2;
+        } else if (problemaModerado) {
+          qualityGoodStreak = 0;
+          qualityBadStreak += 1;
+        } else if (redLimpia) {
+          qualityBadStreak = 0;
+          qualityGoodStreak += 1;
+        } else {
+          qualityBadStreak = Math.max(0, qualityBadStreak - 1);
+          qualityGoodStreak = 0;
+        }
+
+        let nuevoNivel = adaptiveQualityLevel;
+        const ahoraMs = Date.now();
+
+        if (qualityBadStreak >= 2 && adaptiveQualityLevel > 0) {
+          nuevoNivel = adaptiveQualityLevel - 1;
+          qualityBadStreak = 0;
+          qualityGoodStreak = 0;
+          lastDowngradeAt = ahoraMs;
+        } else if (qualityGoodStreak >= 3 && adaptiveQualityLevel < 3 && (ahoraMs - lastDowngradeAt) >= 8000) {
+          nuevoNivel = adaptiveQualityLevel + 1;
+          qualityGoodStreak = 0;
+        }
+
+        if (nuevoNivel !== adaptiveQualityLevel) {
+          adaptiveQualityLevel = nuevoNivel;
+          publicarCalidadDeseada(false);
+        }
+
+        const baseBuf = (QUALITY_PROFILES[adaptiveQualityLevel] || QUALITY_PROFILES[3]).bufferSec;
+        const extraBuf = problemaModerado ? 0.08 : 0;
+        aplicarBufferSuave(pc, baseBuf + extraBuf);
+      } catch (_) {
+      } finally {
+        qualityMonitorBusy = false;
+      }
     }
 
     // --- CONTROLES DEL REPRODUCTOR ---
@@ -831,7 +1011,11 @@
       actualizarIconoMute();
       actualizarConteoVisible();
 
-      if (currentParentDepth < MAX_TREE_DEPTH && !document.hidden) {
+      if (!qualityMonitorTimer && peerConnection) {
+        iniciarMonitorCalidad(adaptiveQualityLevel);
+      }
+
+      if (currentParentDepth < MAX_TREE_DEPTH && !document.hidden && adaptiveQualityLevel >= 2) {
         iniciarRelay();
       }
     };
@@ -876,23 +1060,51 @@
     document.addEventListener('fullscreenchange', actualizarBotonFS);
     document.addEventListener('webkitfullscreenchange', actualizarBotonFS);
 
-    // --- REPETIDOR ---
-    async function optimizarCalidadRelay(pc) {
+    // --- REPETIDOR CON ADAPTACIÓN INDIVIDUAL POR HIJO ---
+    async function optimizarCalidadRelay(pc, qualityLevel = 3) {
       if (!pc) return;
+      const lvl = Math.max(0, Math.min(3, Number(qualityLevel)));
+      const profile = QUALITY_PROFILES[lvl] || QUALITY_PROFILES[3];
+      const videoBitrate = Math.min(RELAY_BITRATE, profile.maxBitrate);
+
       for (const sender of pc.getSenders()) {
         if (!sender.track) continue;
         try {
           const params = sender.getParameters();
           if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
           if (sender.track.kind === 'video') {
-            params.encodings[0].maxBitrate = RELAY_BITRATE;
-            params.encodings[0].maxFramerate = 30;
-            params.degradationPreference = 'balanced';
+            params.encodings[0].maxBitrate = videoBitrate;
+            params.encodings[0].maxFramerate = profile.maxFps;
+            params.encodings[0].scaleResolutionDownBy = profile.scale;
+            params.degradationPreference = profile.pref;
           } else if (sender.track.kind === 'audio') {
-            params.encodings[0].maxBitrate = 32000;
+            params.encodings[0].maxBitrate = profile.audioBitrate;
           }
           await sender.setParameters(params);
-        } catch (_) {}
+
+          if (sender.track.kind === 'audio') {
+            try {
+              const p2 = sender.getParameters();
+              if (p2.encodings && p2.encodings[0]) {
+                p2.encodings[0].priority = 'high';
+                p2.encodings[0].networkPriority = 'high';
+                await sender.setParameters(p2);
+              }
+            } catch (_) {}
+          }
+        } catch (_) {
+          try {
+            const pFallback = sender.getParameters();
+            if (!pFallback.encodings || pFallback.encodings.length === 0) pFallback.encodings = [{}];
+            if (sender.track.kind === 'video') {
+              pFallback.encodings[0].maxBitrate = videoBitrate;
+              pFallback.encodings[0].maxFramerate = profile.maxFps;
+            } else if (sender.track.kind === 'audio') {
+              pFallback.encodings[0].maxBitrate = profile.audioBitrate;
+            }
+            await sender.setParameters(pFallback);
+          } catch (_) {}
+        }
       }
     }
 
@@ -926,6 +1138,7 @@
       if (entry.ref) {
         entry.ref.child('offer').off();
         entry.ref.child('childCandidates').off();
+        entry.ref.child('q').off();
       }
       if (entry.pc) {
         entry.pc.onicecandidate = null;
@@ -963,7 +1176,7 @@
         depth: currentParentDepth + 1,
         maxSlots: MAX_RELAY_CHILDREN,
         activeChildren: 0,
-        ready: !document.hidden,
+        ready: !document.hidden && adaptiveQualityLevel >= 2,
         lastSeen: ahoraServidor()
       }).catch(() => {});
 
@@ -989,33 +1202,45 @@
 
           const pc = new RTCPeerConnection(servers);
           const iceQueue = [];
-          relayConnections[childId] = { pc: pc, ref: childRef, disconnectTimer: null };
+          const entry = { pc: pc, ref: childRef, disconnectTimer: null, qualityLevel: 3 };
+          relayConnections[childId] = entry;
           actualizarHijosRelay();
 
           incomingStream.getTracks().forEach(track => pc.addTrack(track, incomingStream));
 
+          childRef.child('q').on('value', (qSnap) => {
+            const qVal = qSnap.val();
+            if (qVal === null || qVal === undefined || relayConnections[childId] !== entry) return;
+            const nivel = Math.max(0, Math.min(3, Number(qVal)));
+            if (!isNaN(nivel) && nivel !== entry.qualityLevel) {
+              entry.qualityLevel = nivel;
+              if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+                optimizarCalidadRelay(pc, entry.qualityLevel);
+              }
+            }
+          });
+
           pc.onicecandidate = (e) => {
-            if (e.candidate && relayConnections[childId]) {
+            if (e.candidate && relayConnections[childId] === entry) {
               childRef.child('parentCandidates').push(e.candidate.toJSON());
             }
           };
 
           pc.oniceconnectionstatechange = () => {
-            const entry = relayConnections[childId];
-            if (!entry) return;
+            if (relayConnections[childId] !== entry) return;
             const st = pc.iceConnectionState;
             if (st === 'connected' || st === 'completed') {
               if (entry.disconnectTimer) {
                 clearTimeout(entry.disconnectTimer);
                 entry.disconnectTimer = null;
               }
-              optimizarCalidadRelay(pc);
+              optimizarCalidadRelay(pc, entry.qualityLevel);
             } else if (st === 'failed' || st === 'closed') {
               limpiarHijoRelay(childId);
             } else if (st === 'disconnected') {
               if (!entry.disconnectTimer) {
                 entry.disconnectTimer = setTimeout(() => {
-                  if (relayConnections[childId] && pc.iceConnectionState === 'disconnected') {
+                  if (relayConnections[childId] === entry && pc.iceConnectionState === 'disconnected') {
                     limpiarHijoRelay(childId);
                   }
                 }, 4000);
@@ -1024,7 +1249,7 @@
           };
 
           childRef.child('childCandidates').on('child_added', async (candSnap) => {
-            if (!candSnap.val() || !relayConnections[childId]) return;
+            if (!candSnap.val() || relayConnections[childId] !== entry) return;
             try {
               const cand = new RTCIceCandidate(candSnap.val());
               if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
@@ -1152,6 +1377,7 @@
     }
 
     function cerrarConexionActivaSoloStream() {
+      detenerMonitorCalidad();
       if (currentParentId && currentLinkId) {
         const linkPath = 'stream/links/' + currentParentId + '/' + currentLinkId;
         db.ref(linkPath + '/answer').off();
@@ -1174,6 +1400,8 @@
     function cerrarConexionTotal() {
       connectAttemptId++;
       isVideoPlaying = false;
+      adaptiveQualityLevel = 3;
+      lastSentQualityLevel = null;
       ocultarControles();
       ocultarIndicadoresCarga();
       detenerRelay();
@@ -1208,6 +1436,9 @@
       }
 
       stalledTicks = 0;
+      prevQualitySample = null;
+      qualityBadStreak = 0;
+      qualityGoodStreak = 0;
       lastFrameCount = obtenerFramesDecodificados();
       lastVideoTime = videoEl.currentTime;
 
@@ -1222,8 +1453,8 @@
           if (!peerConnection || st === 'failed' || st === 'disconnected' || st === 'closed' || cst === 'failed' || cst === 'closed') {
             programarReconexion(150, isVideoPlaying, true);
           } else if (relayActive) {
-            db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(true).catch(() => {});
-          } else if (isVideoPlaying && currentParentDepth < MAX_TREE_DEPTH) {
+            db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(adaptiveQualityLevel >= 2).catch(() => {});
+          } else if (isVideoPlaying && currentParentDepth < MAX_TREE_DEPTH && adaptiveQualityLevel >= 2) {
             iniciarRelay();
           }
         }, 350);
@@ -1407,6 +1638,7 @@
           if (connObj.iceConnected && connObj.timeout) { clearTimeout(connObj.timeout); connObj.timeout = null; }
           if (pendingConn === connObj) pendingConn = null;
 
+          const nivelArranque = usarCambioSuave ? Math.max(2, adaptiveQualityLevel) : 3;
           cerrarConexionActivaSoloStream();
 
           peerConnection = pc;
@@ -1414,6 +1646,7 @@
           currentParentRole = nodoElegido.role;
           currentParentDepth = nodoElegido.depth;
           currentLinkId = linkId;
+          iniciarMonitorCalidad(nivelArranque);
         }
 
         incomingStream = connObj.stream;
@@ -1455,7 +1688,11 @@
           if (connObj.timeout) { clearTimeout(connObj.timeout); connObj.timeout = null; }
           if (connObj.softHintTimer) { clearTimeout(connObj.softHintTimer); connObj.softHintTimer = null; }
           intentarPromover();
-          if (esActiva) ocultarIndicadoresCarga();
+          if (esActiva) {
+            ocultarIndicadoresCarga();
+            const perfil = QUALITY_PROFILES[adaptiveQualityLevel] || QUALITY_PROFILES[3];
+            aplicarBufferSuave(pc, perfil.bufferSec);
+          }
         } else if (st === 'failed' || cst === 'failed') {
           failedParents[parentId] = Date.now();
           if (esPendiente) limpiarConexionPendiente();
