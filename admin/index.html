@@ -86,7 +86,7 @@
     .mini-spin { width: 14px; height: 14px; border: 2px solid rgba(56,189,248,0.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .controls { display: flex; gap: 5px; padding: 6px 8px; background: #ffffff; border-top: 1px solid #e2e8f0; flex-shrink: 0; height: 48px; }
+    .controls { display: flex; gap: 4px; padding: 6px 8px; background: #ffffff; border-top: 1px solid #e2e8f0; flex-shrink: 0; height: 48px; }
     .btn { flex: 1; height: 100%; border: none; border-radius: 8px; font-size: 11px !important; font-weight: 800; cursor: pointer; padding: 0 3px; white-space: nowrap; }
     .btn-sec { background: #e2e8f0; color: #0f172a; }
     .btn-sec.off { background: #fee2e2; color: #b91c1c; }
@@ -169,6 +169,7 @@
         <button type="button" id="micBtn" class="btn btn-sec" onclick="toggleMic()">🎤 Micro</button>
         <button type="button" id="camBtn" class="btn btn-sec" onclick="toggleCam()">📷 Cám</button>
         <button type="button" class="btn btn-icon" onclick="cambiarCamara()" title="Voltear cámara">🔄</button>
+        <button type="button" id="screenBtn" class="btn btn-icon" onclick="togglePantalla()" title="Compartir pantalla">🖥️</button>
         <button type="button" id="rotateBtn" class="btn btn-icon" onclick="toggleOrientacion()" title="Girar a horizontal">📱</button>
         <button type="button" id="liveBtn" class="btn btn-live" onclick="toggleTransmision()">TRANSMITIR</button>
       </div>
@@ -247,6 +248,14 @@
     let lastUsersMap = {};
     let recuperandoCamara = false;
     let chatIniciado = false;
+
+    // Estado de compartir pantalla
+    let screenStream = null;
+    let isSharingScreen = false;
+    let savedCamTrack = null;
+    let savedCamWasEnabled = true;
+    let savedMicTrack = null;
+    let screenMixCtx = null;
 
     let pcMeet = null;
     let activePeerId = null;
@@ -337,6 +346,21 @@
       });
     }
 
+    function reemplazarPistaEnConexiones(kind, newTrack) {
+      if (!newTrack) return;
+      if (pcMeet) {
+        const meetSender = pcMeet.getSenders().find(s => s.track && s.track.kind === kind);
+        if (meetSender) meetSender.replaceTrack(newTrack).catch(() => {});
+      }
+      if (activeStream === localStream) {
+        Object.values(viewerConnections).forEach((entry) => {
+          if (!entry || !entry.pc) return;
+          const sender = entry.pc.getSenders().find(s => s.track && s.track.kind === kind);
+          if (sender) sender.replaceTrack(newTrack).catch(() => {});
+        });
+      }
+    }
+
     async function activarWakeLock() {
       try {
         if ('wakeLock' in navigator && !wakeLock) {
@@ -355,7 +379,7 @@
 
     // Si el celular pausó o cerró la cámara al pasar a segundo plano, la reactiva sin detener la transmisión
     async function asegurarCamaraViva() {
-      if (!localStream || recuperandoCamara) return;
+      if (!localStream || recuperandoCamara || isSharingScreen) return;
       const localVid = document.getElementById('localVideo');
       if (localVid && localVid.paused) {
         localVid.play().catch(() => {});
@@ -417,6 +441,9 @@
 
     function limpiarAlSalirAdmin() {
       liberarWakeLock();
+      if (screenStream) {
+        screenStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      }
       if (db) {
         db.ref('meet/users/' + myAdminId).remove().catch(() => {});
         if (isBroadcaster) {
@@ -1029,7 +1056,7 @@
 
     function toggleMic() {
       if (!localStream) return;
-      const track = localStream.getAudioTracks()[0];
+      const track = savedMicTrack || localStream.getAudioTracks()[0];
       if (!track) return;
       track.enabled = !track.enabled;
       const btn = document.getElementById('micBtn');
@@ -1039,6 +1066,10 @@
 
     async function toggleCam() {
       if (!localStream) return;
+      if (isSharingScreen) {
+        await detenerPantalla(true);
+        return;
+      }
       const track = localStream.getVideoTracks()[0];
       if (!track) return;
       track.enabled = !track.enabled;
@@ -1054,6 +1085,10 @@
     // Cambia solo la pista de video sin tocar ni cortar el micrófono activo
     async function cambiarCamara() {
       if (!localStream) return;
+      if (isSharingScreen) {
+        alert("Detén primero la pantalla compartida para voltear la cámara.");
+        return;
+      }
       const modoAnterior = facingMode;
       facingMode = (facingMode === "user") ? "environment" : "user";
       const oldVideoTrack = localStream.getVideoTracks()[0];
@@ -1073,21 +1108,177 @@
         localVid.srcObject = localStream;
         localVid.play().catch(() => {});
 
-        if (pcMeet) {
-          const meetSender = pcMeet.getSenders().find(s => s.track && s.track.kind === 'video');
-          if (meetSender) await meetSender.replaceTrack(newVideoTrack);
-        }
-        if (activeStream === localStream) {
-          Object.values(viewerConnections).forEach((entry) => {
-            if (!entry || !entry.pc) return;
-            const sender = entry.pc.getSenders().find(s => s.track && s.track.kind === 'video');
-            if (sender) sender.replaceTrack(newVideoTrack).catch(() => {});
-          });
-        }
+        reemplazarPistaEnConexiones('video', newVideoTrack);
       } catch (_) {
         facingMode = modoAnterior;
         alert("No se pudo cambiar de cámara en este dispositivo.");
       }
+    }
+
+    // --- COMPARTIR PANTALLA (SIN CORTAR TRANSMISIÓN NI MICRÓFONO) ---
+    async function togglePantalla() {
+      if (!localStream) {
+        alert("Primero entra a la sala para compartir pantalla.");
+        return;
+      }
+      if (isSharingScreen) {
+        await detenerPantalla(false);
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        alert("Tu navegador no permite compartir pantalla.");
+        return;
+      }
+
+      try {
+        const captura = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            width: { ideal: 1280, max: 1280 },
+            height: { ideal: 720, max: 720 },
+            frameRate: { ideal: 20, max: ECO_FPS }
+          },
+          audio: true
+        });
+
+        const screenVideoTrack = captura.getVideoTracks()[0];
+        if (!screenVideoTrack) {
+          captura.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+          return;
+        }
+        if ('contentHint' in screenVideoTrack) {
+          try { screenVideoTrack.contentHint = 'detail'; } catch (_) {}
+        }
+
+        screenStream = captura;
+        isSharingScreen = true;
+
+        // Guarda la pista actual de cámara sin detenerla para volver al instante
+        const currentCamTrack = localStream.getVideoTracks()[0];
+        if (currentCamTrack) {
+          savedCamTrack = currentCamTrack;
+          savedCamWasEnabled = currentCamTrack.enabled;
+          localStream.removeTrack(currentCamTrack);
+        }
+        localStream.addTrack(screenVideoTrack);
+        reemplazarPistaEnConexiones('video', screenVideoTrack);
+
+        // Si el usuario marcó "Compartir audio", lo mezcla con el micrófono sin perder la voz
+        const screenAudioTrack = captura.getAudioTracks()[0];
+        if (screenAudioTrack) {
+          try {
+            const currentMicTrack = localStream.getAudioTracks()[0];
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx && currentMicTrack) {
+              screenMixCtx = new AudioCtx();
+              if (screenMixCtx.state === 'suspended') {
+                await screenMixCtx.resume().catch(() => {});
+              }
+              const dest = screenMixCtx.createMediaStreamDestination();
+              screenMixCtx.createMediaStreamSource(new MediaStream([currentMicTrack])).connect(dest);
+              screenMixCtx.createMediaStreamSource(new MediaStream([screenAudioTrack])).connect(dest);
+              const mixedAudioTrack = dest.stream.getAudioTracks()[0];
+              if (mixedAudioTrack) {
+                savedMicTrack = currentMicTrack;
+                localStream.removeTrack(currentMicTrack);
+                localStream.addTrack(mixedAudioTrack);
+                reemplazarPistaEnConexiones('audio', mixedAudioTrack);
+              }
+            }
+          } catch (_) {
+            if (screenMixCtx) {
+              screenMixCtx.close().catch(() => {});
+              screenMixCtx = null;
+            }
+            savedMicTrack = null;
+          }
+        }
+
+        const localVid = document.getElementById('localVideo');
+        localVid.srcObject = localStream;
+        localVid.play().catch(() => {});
+        document.getElementById('localOffOverlay').style.display = 'none';
+        document.getElementById('screenBtn').classList.add('active');
+
+        screenVideoTrack.onended = () => {
+          if (isSharingScreen) detenerPantalla(false);
+        };
+
+        await registrarPresenciaYCamara(true);
+      } catch (err) {
+        if (err && err.name !== 'NotAllowedError' && err.name !== 'AbortError') {
+          alert("No se pudo compartir la pantalla.");
+        }
+      }
+    }
+
+    async function detenerPantalla(forzarCamEncendida = false) {
+      if (!isSharingScreen) return;
+      isSharingScreen = false;
+      document.getElementById('screenBtn').classList.remove('active');
+
+      const screenVideoTrack = localStream ? localStream.getVideoTracks()[0] : null;
+      if (screenVideoTrack) {
+        screenVideoTrack.onended = null;
+        localStream.removeTrack(screenVideoTrack);
+      }
+
+      if (screenStream) {
+        screenStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+        screenStream = null;
+      }
+
+      // Restaura micrófono original si se había mezclado audio de pantalla
+      if (savedMicTrack && localStream) {
+        const mixedTrack = localStream.getAudioTracks()[0];
+        if (mixedTrack && mixedTrack !== savedMicTrack) {
+          localStream.removeTrack(mixedTrack);
+          try { mixedTrack.stop(); } catch (_) {}
+        }
+        if (!localStream.getAudioTracks().includes(savedMicTrack)) {
+          localStream.addTrack(savedMicTrack);
+        }
+        reemplazarPistaEnConexiones('audio', savedMicTrack);
+        savedMicTrack = null;
+      }
+      if (screenMixCtx) {
+        screenMixCtx.close().catch(() => {});
+        screenMixCtx = null;
+      }
+
+      // Restaura pista de cámara (o la vuelve a pedir si el sistema la cerró)
+      let camTrack = savedCamTrack;
+      savedCamTrack = null;
+      const habilitarCam = forzarCamEncendida ? true : savedCamWasEnabled;
+
+      if (!camTrack || camTrack.readyState === 'ended') {
+        try {
+          const nuevaCam = await obtenerStreamCamara(false);
+          aplicarHintNitidez(nuevaCam);
+          camTrack = nuevaCam.getVideoTracks()[0] || null;
+        } catch (_) {
+          camTrack = null;
+        }
+      }
+
+      if (camTrack && localStream) {
+        camTrack.enabled = habilitarCam;
+        localStream.addTrack(camTrack);
+        reemplazarPistaEnConexiones('video', camTrack);
+      }
+
+      const localVid = document.getElementById('localVideo');
+      localVid.srcObject = localStream;
+      localVid.play().catch(() => {});
+
+      const camBtn = document.getElementById('camBtn');
+      camBtn.classList.toggle('off', !habilitarCam);
+      camBtn.textContent = habilitarCam ? '📷 Cám' : '🚫 Off';
+
+      const localOverlay = document.getElementById('localOffOverlay');
+      localOverlay.textContent = 'Cámara apagada';
+      localOverlay.style.display = habilitarCam ? 'none' : 'flex';
+
+      await registrarPresenciaYCamara(habilitarCam);
     }
 
     function limpiarViewer(viewerId, borrarEnlace = false) {
