@@ -236,6 +236,8 @@
     let localStream = null;
     let remoteStream = null;
     let activeStream = null;
+    let hasRealCamera = false;
+    let hasRealMic = false;
     let isLive = false;
     let isBroadcaster = false;
     let togglingLive = false;
@@ -248,6 +250,12 @@
     let lastUsersMap = {};
     let recuperandoCamara = false;
     let chatIniciado = false;
+
+    // Estado de video NO CAM y audio de respaldo
+    let noCamCanvas = null;
+    let noCamInterval = null;
+    let noCamTick = 0;
+    let silentAudioCtx = null;
 
     // Estado de compartir pantalla
     let screenStream = null;
@@ -361,6 +369,104 @@
       }
     }
 
+    // --- GENERADOR DE VIDEO "NO CAM" Y AUDIO DE RESPALDO ---
+    function dibujarCuadroNoCam() {
+      if (!noCamCanvas) return;
+      const ctx = noCamCanvas.getContext('2d');
+      if (!ctx) return;
+      const w = noCamCanvas.width;
+      const h = noCamCanvas.height;
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 76px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('NO CAM', w / 2, h / 2);
+
+      // Mantiene activo el flujo de fotogramas para que los espectadores no detecten congelamiento
+      noCamTick = (noCamTick + 1) % 2;
+      ctx.fillStyle = noCamTick ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.04)';
+      ctx.fillRect(0, 0, 2, 2);
+    }
+
+    function detenerLoopNoCam() {
+      if (noCamInterval) {
+        clearInterval(noCamInterval);
+        noCamInterval = null;
+      }
+    }
+
+    function crearPistaNoCam() {
+      if (!noCamCanvas) {
+        noCamCanvas = document.createElement('canvas');
+        noCamCanvas.width = 854;
+        noCamCanvas.height = 480;
+      }
+      dibujarCuadroNoCam();
+      detenerLoopNoCam();
+      noCamInterval = setInterval(dibujarCuadroNoCam, 400);
+
+      const stream = noCamCanvas.captureStream ? noCamCanvas.captureStream(5) : null;
+      const track = stream ? stream.getVideoTracks()[0] : null;
+      if (track && 'contentHint' in track) {
+        try { track.contentHint = 'detail'; } catch (_) {}
+      }
+      return track;
+    }
+
+    function crearPistaAudioSilenciosa() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (silentAudioCtx) {
+          silentAudioCtx.close().catch(() => {});
+        }
+        silentAudioCtx = new AudioCtx();
+        const osc = silentAudioCtx.createOscillator();
+        const gain = silentAudioCtx.createGain();
+        gain.gain.value = 0;
+        const dest = silentAudioCtx.createMediaStreamDestination();
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start();
+        return dest.stream.getAudioTracks()[0] || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function actualizarUISegunDispositivos() {
+      const camBtn = document.getElementById('camBtn');
+      const micBtn = document.getElementById('micBtn');
+      const localOverlay = document.getElementById('localOffOverlay');
+
+      if (!hasRealCamera) {
+        camBtn.classList.add('off');
+        camBtn.textContent = '🚫 NO CAM';
+        localOverlay.style.display = 'none';
+      } else {
+        const vTrack = localStream ? localStream.getVideoTracks()[0] : null;
+        const camActiva = vTrack ? vTrack.enabled : true;
+        camBtn.classList.toggle('off', !camActiva);
+        camBtn.textContent = camActiva ? '📷 Cám' : '🚫 Off';
+        localOverlay.textContent = 'Cámara apagada';
+        localOverlay.style.display = (isSharingScreen || camActiva) ? 'none' : 'flex';
+      }
+
+      if (!hasRealMic) {
+        micBtn.classList.add('off');
+        micBtn.textContent = '🔇 Sin Mic';
+      } else {
+        const aTrack = savedMicTrack || (localStream ? localStream.getAudioTracks()[0] : null);
+        const micActivo = aTrack ? aTrack.enabled : true;
+        micBtn.classList.toggle('off', !micActivo);
+        micBtn.textContent = micActivo ? '🎤 Micro' : '🔇 Mudo';
+      }
+    }
+
     async function activarWakeLock() {
       try {
         if ('wakeLock' in navigator && !wakeLock) {
@@ -377,17 +483,51 @@
       }
     }
 
-    // Si el celular pausó o cerró la cámara al pasar a segundo plano, la reactiva sin detener la transmisión
+    // Si el celular pausó o cerró la cámara/mic al pasar a segundo plano, los reactiva sin detener la transmisión
     async function asegurarCamaraViva() {
-      if (!localStream || recuperandoCamara || isSharingScreen) return;
+      if (!localStream || recuperandoCamara) return;
       const localVid = document.getElementById('localVideo');
       if (localVid && localVid.paused) {
         localVid.play().catch(() => {});
       }
 
+      // Si está compartiendo pantalla o en modo NO CAM, no fuerza la cámara física
+      if (isSharingScreen) return;
+
+      if (!hasRealCamera) {
+        const vTrack = localStream.getVideoTracks()[0];
+        if (!vTrack || vTrack.readyState === 'ended') {
+          const nuevaNoCam = crearPistaNoCam();
+          if (nuevaNoCam) {
+            if (vTrack) localStream.removeTrack(vTrack);
+            localStream.addTrack(nuevaNoCam);
+            if (localVid) {
+              localVid.srcObject = localStream;
+              localVid.play().catch(() => {});
+            }
+            reemplazarPistaEnConexiones('video', nuevaNoCam);
+          }
+        }
+        if (hasRealMic) {
+          const aTrack = localStream.getAudioTracks()[0];
+          if (!aTrack || aTrack.readyState === 'ended') {
+            try {
+              const micStream = await obtenerSoloMicrofono();
+              const newA = micStream.getAudioTracks()[0];
+              if (newA) {
+                if (aTrack) localStream.removeTrack(aTrack);
+                localStream.addTrack(newA);
+                reemplazarPistaEnConexiones('audio', newA);
+              }
+            } catch (_) {}
+          }
+        }
+        return;
+      }
+
       const vTrack = localStream.getVideoTracks()[0];
       const aTrack = localStream.getAudioTracks()[0];
-      const pistaMuerta = !vTrack || vTrack.readyState === 'ended' || (aTrack && aTrack.readyState === 'ended');
+      const pistaMuerta = !vTrack || vTrack.readyState === 'ended' || (hasRealMic && aTrack && aTrack.readyState === 'ended');
       if (!pistaMuerta) return;
 
       recuperandoCamara = true;
@@ -395,12 +535,20 @@
       const wasMicEnabled = aTrack ? aTrack.enabled : true;
 
       try {
-        const nuevoStream = await obtenerStreamCamara(true);
+        const nuevoStream = await obtenerStreamCamara(hasRealMic);
         aplicarHintNitidez(nuevoStream);
         const newV = nuevoStream.getVideoTracks()[0];
-        const newA = nuevoStream.getAudioTracks()[0];
+        let newA = nuevoStream.getAudioTracks()[0];
         if (newV) newV.enabled = wasCamEnabled;
-        if (newA) newA.enabled = wasMicEnabled;
+        if (newA) {
+          newA.enabled = wasMicEnabled;
+        } else if (!hasRealMic) {
+          const silentTrack = crearPistaAudioSilenciosa();
+          if (silentTrack) {
+            nuevoStream.addTrack(silentTrack);
+            newA = silentTrack;
+          }
+        }
 
         localStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
         localStream = nuevoStream;
@@ -420,6 +568,15 @@
           actualizarFuenteEnVivo(localStream);
         }
       } catch (_) {
+        // Si la cámara dejó de responder en plena transmisión, pasa a NO CAM sin cortar
+        const fallbackNoCam = crearPistaNoCam();
+        if (fallbackNoCam) {
+          hasRealCamera = false;
+          if (vTrack) localStream.removeTrack(vTrack);
+          localStream.addTrack(fallbackNoCam);
+          reemplazarPistaEnConexiones('video', fallbackNoCam);
+          actualizarUISegunDispositivos();
+        }
       } finally {
         recuperandoCamara = false;
       }
@@ -441,6 +598,15 @@
 
     function limpiarAlSalirAdmin() {
       liberarWakeLock();
+      detenerLoopNoCam();
+      if (silentAudioCtx) {
+        silentAudioCtx.close().catch(() => {});
+        silentAudioCtx = null;
+      }
+      if (screenMixCtx) {
+        screenMixCtx.close().catch(() => {});
+        screenMixCtx = null;
+      }
       if (screenStream) {
         screenStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
       }
@@ -516,7 +682,7 @@
     // Captura optimizada en 480p a 25 fps (más nitidez por fotograma y menos consumo de subida)
     async function obtenerStreamCamara(incluirAudio = true) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error("Tu navegador bloquea la cámara. Abre este enlace en Chrome o Safari.");
+        throw new Error("Tu navegador bloquea los dispositivos. Abre este enlace en Chrome o Safari.");
       }
       const audioConfig = incluirAudio ? {
         echoCancellation: true,
@@ -540,6 +706,68 @@
           audio: incluirAudio
         });
       }
+    }
+
+    async function obtenerSoloMicrofono() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Sin acceso al micrófono.");
+      }
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: false,
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+      } catch (_) {
+        return await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+      }
+    }
+
+    // Intenta cámara + micro; si falta cámara usa NO CAM + micro; si falta micro permite entrar igual
+    async function obtenerStreamInicialFlexible() {
+      try {
+        const s = await obtenerStreamCamara(true);
+        aplicarHintNitidez(s);
+        hasRealCamera = true;
+        hasRealMic = s.getAudioTracks().length > 0;
+        return s;
+      } catch (_) {}
+
+      // Sin cámara (o bloqueada): intenta solo micrófono + video NO CAM
+      try {
+        const audioOnly = await obtenerSoloMicrofono();
+        const combined = new MediaStream();
+        const noCamTrack = crearPistaNoCam();
+        if (noCamTrack) combined.addTrack(noCamTrack);
+        audioOnly.getAudioTracks().forEach(t => combined.addTrack(t));
+        hasRealCamera = false;
+        hasRealMic = combined.getAudioTracks().length > 0;
+        return combined;
+      } catch (_) {}
+
+      // Sin micrófono pero con cámara
+      try {
+        const videoOnly = await obtenerStreamCamara(false);
+        aplicarHintNitidez(videoOnly);
+        const silentTrack = crearPistaAudioSilenciosa();
+        if (silentTrack) videoOnly.addTrack(silentTrack);
+        hasRealCamera = true;
+        hasRealMic = false;
+        return videoOnly;
+      } catch (_) {}
+
+      // Ni cámara ni micrófono: modo NO CAM + silencio (listo para transmitir o compartir pantalla)
+      const fallback = new MediaStream();
+      const noCamTrack = crearPistaNoCam();
+      if (noCamTrack) fallback.addTrack(noCamTrack);
+      const silentTrack = crearPistaAudioSilenciosa();
+      if (silentTrack) fallback.addTrack(silentTrack);
+      hasRealCamera = false;
+      hasRealMic = false;
+      return fallback;
     }
 
     async function optimizarCalidadVideo(pc, bitrate) {
@@ -602,7 +830,7 @@
       document.getElementById('loginOverlay').style.display = 'none';
 
       const localOverlay = document.getElementById('localOffOverlay');
-      localOverlay.textContent = 'Activando cámara...';
+      localOverlay.textContent = 'Preparando dispositivos...';
       localOverlay.style.display = 'flex';
 
       iniciarChat();
@@ -610,22 +838,22 @@
       iniciarMedidorRed();
 
       try {
-        localStream = await obtenerStreamCamara(true);
-        aplicarHintNitidez(localStream);
+        localStream = await obtenerStreamInicialFlexible();
         activeStream = localStream;
         const localVid = document.getElementById('localVideo');
         localVid.srcObject = localStream;
         localVid.play().catch(() => {});
         localOverlay.style.display = 'none';
 
+        actualizarUISegunDispositivos();
         actualizarBordeTransmision();
-        await registrarPresenciaYCamara(true);
+        await registrarPresenciaYCamara(hasRealCamera);
         iniciarLatidoPresencia();
         vigilarParticipantesYReconectar();
       } catch (err) {
-        localOverlay.textContent = 'Permite cámara/micro en Chrome';
+        localOverlay.textContent = 'Error iniciando sala';
         localOverlay.style.display = 'flex';
-        alert("No se pudo activar la cámara: " + (err.message || "Permiso denegado."));
+        alert("No se pudo iniciar la sala: " + (err.message || "Error inesperado."));
       }
     }
 
@@ -1054,14 +1282,43 @@
       });
     }
 
-    function toggleMic() {
+    async function toggleMic() {
       if (!localStream) return;
+      if (!hasRealMic) {
+        try {
+          const micStream = await obtenerSoloMicrofono();
+          const newMic = micStream.getAudioTracks()[0];
+          if (!newMic) throw new Error('Sin micro');
+
+          const oldAudio = savedMicTrack || localStream.getAudioTracks()[0];
+          hasRealMic = true;
+
+          if (isSharingScreen && savedMicTrack) {
+            if (oldAudio) { try { oldAudio.stop(); } catch (_) {} }
+            savedMicTrack = newMic;
+          } else {
+            if (oldAudio) {
+              localStream.removeTrack(oldAudio);
+              try { oldAudio.stop(); } catch (_) {}
+            }
+            localStream.addTrack(newMic);
+            reemplazarPistaEnConexiones('audio', newMic);
+          }
+          if (silentAudioCtx) {
+            silentAudioCtx.close().catch(() => {});
+            silentAudioCtx = null;
+          }
+          actualizarUISegunDispositivos();
+        } catch (_) {
+          alert("No se detectó micrófono disponible.");
+        }
+        return;
+      }
+
       const track = savedMicTrack || localStream.getAudioTracks()[0];
       if (!track) return;
       track.enabled = !track.enabled;
-      const btn = document.getElementById('micBtn');
-      btn.classList.toggle('off', !track.enabled);
-      btn.textContent = track.enabled ? '🎤 Micro' : '🔇 Mudo';
+      actualizarUISegunDispositivos();
     }
 
     async function toggleCam() {
@@ -1070,15 +1327,38 @@
         await detenerPantalla(true);
         return;
       }
+
+      if (!hasRealCamera) {
+        try {
+          const camStream = await obtenerStreamCamara(false);
+          aplicarHintNitidez(camStream);
+          const newCam = camStream.getVideoTracks()[0];
+          if (!newCam) throw new Error('Sin cámara');
+
+          const oldNoCam = localStream.getVideoTracks()[0];
+          detenerLoopNoCam();
+          if (oldNoCam) {
+            localStream.removeTrack(oldNoCam);
+            try { oldNoCam.stop(); } catch (_) {}
+          }
+          localStream.addTrack(newCam);
+          hasRealCamera = true;
+          const localVid = document.getElementById('localVideo');
+          localVid.srcObject = localStream;
+          localVid.play().catch(() => {});
+          reemplazarPistaEnConexiones('video', newCam);
+          actualizarUISegunDispositivos();
+          await registrarPresenciaYCamara(true);
+        } catch (_) {
+          alert("No se detectó cámara. Sigues transmitiendo en modo NO CAM.");
+        }
+        return;
+      }
+
       const track = localStream.getVideoTracks()[0];
       if (!track) return;
       track.enabled = !track.enabled;
-      const btn = document.getElementById('camBtn');
-      btn.classList.toggle('off', !track.enabled);
-      btn.textContent = track.enabled ? '📷 Cám' : '🚫 Off';
-      const localOverlay = document.getElementById('localOffOverlay');
-      localOverlay.textContent = 'Cámara apagada';
-      localOverlay.style.display = track.enabled ? 'none' : 'flex';
+      actualizarUISegunDispositivos();
       await registrarPresenciaYCamara(track.enabled);
     }
 
@@ -1087,6 +1367,10 @@
       if (!localStream) return;
       if (isSharingScreen) {
         alert("Detén primero la pantalla compartida para voltear la cámara.");
+        return;
+      }
+      if (!hasRealCamera) {
+        alert("No hay cámara disponible para voltear.");
         return;
       }
       const modoAnterior = facingMode;
@@ -1115,7 +1399,42 @@
       }
     }
 
-    // --- COMPARTIR PANTALLA (SIN CORTAR TRANSMISIÓN NI MICRÓFONO) ---
+    // --- COMPARTIR PANTALLA (COMPATIBLE CON PC Y CELULAR SI EL NAVEGADOR LO PERMITE) ---
+    async function solicitarCapturaPantalla() {
+      const intentos = isMobileDevice
+        ? [
+            { video: { frameRate: { ideal: 20 } }, audio: true },
+            { video: true, audio: true },
+            { video: true, audio: false },
+            { video: true }
+          ]
+        : [
+            {
+              video: {
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                frameRate: { ideal: 20, max: ECO_FPS }
+              },
+              audio: true
+            },
+            { video: true, audio: true },
+            { video: true, audio: false }
+          ];
+
+      let ultimoError = null;
+      for (const opciones of intentos) {
+        try {
+          return await navigator.mediaDevices.getDisplayMedia(opciones);
+        } catch (err) {
+          ultimoError = err;
+          if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError' || err.name === 'PermissionDeniedError')) {
+            throw err;
+          }
+        }
+      }
+      throw ultimoError || new Error("No soportado");
+    }
+
     async function togglePantalla() {
       if (!localStream) {
         alert("Primero entra a la sala para compartir pantalla.");
@@ -1125,20 +1444,17 @@
         await detenerPantalla(false);
         return;
       }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-        alert("Tu navegador no permite compartir pantalla.");
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+        if (isMobileDevice) {
+          alert("Este navegador móvil no permite compartir pantalla. En Android prueba con Chrome actualizado (en iPhone/iPad Safari no lo permite).");
+        } else {
+          alert("Tu navegador no permite compartir pantalla.");
+        }
         return;
       }
 
       try {
-        const captura = await navigator.mediaDevices.getDisplayMedia({
-          video: {
-            width: { ideal: 1280, max: 1280 },
-            height: { ideal: 720, max: 720 },
-            frameRate: { ideal: 20, max: ECO_FPS }
-          },
-          audio: true
-        });
+        const captura = await solicitarCapturaPantalla();
 
         const screenVideoTrack = captura.getVideoTracks()[0];
         if (!screenVideoTrack) {
@@ -1152,44 +1468,53 @@
         screenStream = captura;
         isSharingScreen = true;
 
-        // Guarda la pista actual de cámara sin detenerla para volver al instante
-        const currentCamTrack = localStream.getVideoTracks()[0];
-        if (currentCamTrack) {
-          savedCamTrack = currentCamTrack;
-          savedCamWasEnabled = currentCamTrack.enabled;
-          localStream.removeTrack(currentCamTrack);
+        // Guarda la pista actual de video (cámara real o NO CAM) para volver al instante
+        const currentVideoTrack = localStream.getVideoTracks()[0];
+        if (currentVideoTrack) {
+          savedCamTrack = currentVideoTrack;
+          savedCamWasEnabled = currentVideoTrack.enabled;
+          localStream.removeTrack(currentVideoTrack);
         }
+        if (!hasRealCamera) detenerLoopNoCam();
+
         localStream.addTrack(screenVideoTrack);
         reemplazarPistaEnConexiones('video', screenVideoTrack);
 
-        // Si el usuario marcó "Compartir audio", lo mezcla con el micrófono sin perder la voz
+        // Si se compartió audio de pestaña/pantalla, lo mezcla con el micro (o lo envía directo si no hay micro)
         const screenAudioTrack = captura.getAudioTracks()[0];
         if (screenAudioTrack) {
-          try {
-            const currentMicTrack = localStream.getAudioTracks()[0];
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx && currentMicTrack) {
-              screenMixCtx = new AudioCtx();
-              if (screenMixCtx.state === 'suspended') {
-                await screenMixCtx.resume().catch(() => {});
+          const currentAudioTrack = localStream.getAudioTracks()[0];
+          if (!hasRealMic) {
+            savedMicTrack = currentAudioTrack || null;
+            if (currentAudioTrack) localStream.removeTrack(currentAudioTrack);
+            localStream.addTrack(screenAudioTrack);
+            reemplazarPistaEnConexiones('audio', screenAudioTrack);
+          } else {
+            try {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx && currentAudioTrack) {
+                screenMixCtx = new AudioCtx();
+                if (screenMixCtx.state === 'suspended') {
+                  await screenMixCtx.resume().catch(() => {});
+                }
+                const dest = screenMixCtx.createMediaStreamDestination();
+                screenMixCtx.createMediaStreamSource(new MediaStream([currentAudioTrack])).connect(dest);
+                screenMixCtx.createMediaStreamSource(new MediaStream([screenAudioTrack])).connect(dest);
+                const mixedAudioTrack = dest.stream.getAudioTracks()[0];
+                if (mixedAudioTrack) {
+                  savedMicTrack = currentAudioTrack;
+                  localStream.removeTrack(currentAudioTrack);
+                  localStream.addTrack(mixedAudioTrack);
+                  reemplazarPistaEnConexiones('audio', mixedAudioTrack);
+                }
               }
-              const dest = screenMixCtx.createMediaStreamDestination();
-              screenMixCtx.createMediaStreamSource(new MediaStream([currentMicTrack])).connect(dest);
-              screenMixCtx.createMediaStreamSource(new MediaStream([screenAudioTrack])).connect(dest);
-              const mixedAudioTrack = dest.stream.getAudioTracks()[0];
-              if (mixedAudioTrack) {
-                savedMicTrack = currentMicTrack;
-                localStream.removeTrack(currentMicTrack);
-                localStream.addTrack(mixedAudioTrack);
-                reemplazarPistaEnConexiones('audio', mixedAudioTrack);
+            } catch (_) {
+              if (screenMixCtx) {
+                screenMixCtx.close().catch(() => {});
+                screenMixCtx = null;
               }
+              savedMicTrack = null;
             }
-          } catch (_) {
-            if (screenMixCtx) {
-              screenMixCtx.close().catch(() => {});
-              screenMixCtx = null;
-            }
-            savedMicTrack = null;
           }
         }
 
@@ -1205,8 +1530,10 @@
 
         await registrarPresenciaYCamara(true);
       } catch (err) {
-        if (err && err.name !== 'NotAllowedError' && err.name !== 'AbortError') {
-          alert("No se pudo compartir la pantalla.");
+        if (err && err.name !== 'NotAllowedError' && err.name !== 'AbortError' && err.name !== 'PermissionDeniedError') {
+          alert(isMobileDevice
+            ? "Tu celular o navegador no permitió compartir pantalla."
+            : "No se pudo compartir la pantalla.");
         }
       }
     }
@@ -1227,12 +1554,12 @@
         screenStream = null;
       }
 
-      // Restaura micrófono original si se había mezclado audio de pantalla
+      // Restaura micrófono original (o silencio) si se había mezclado/reemplazado con audio de pantalla
       if (savedMicTrack && localStream) {
-        const mixedTrack = localStream.getAudioTracks()[0];
-        if (mixedTrack && mixedTrack !== savedMicTrack) {
-          localStream.removeTrack(mixedTrack);
-          try { mixedTrack.stop(); } catch (_) {}
+        const currentAudio = localStream.getAudioTracks()[0];
+        if (currentAudio && currentAudio !== savedMicTrack) {
+          localStream.removeTrack(currentAudio);
+          try { currentAudio.stop(); } catch (_) {}
         }
         if (!localStream.getAudioTracks().includes(savedMicTrack)) {
           localStream.addTrack(savedMicTrack);
@@ -1245,40 +1572,46 @@
         screenMixCtx = null;
       }
 
-      // Restaura pista de cámara (o la vuelve a pedir si el sistema la cerró)
-      let camTrack = savedCamTrack;
+      // Restaura cámara real o vuelve a NO CAM
+      let videoTrackRestaurado = savedCamTrack;
       savedCamTrack = null;
-      const habilitarCam = forzarCamEncendida ? true : savedCamWasEnabled;
+      let camActivaParaPresencia = false;
 
-      if (!camTrack || camTrack.readyState === 'ended') {
-        try {
-          const nuevaCam = await obtenerStreamCamara(false);
-          aplicarHintNitidez(nuevaCam);
-          camTrack = nuevaCam.getVideoTracks()[0] || null;
-        } catch (_) {
-          camTrack = null;
+      if (!hasRealCamera) {
+        if (videoTrackRestaurado) {
+          try { videoTrackRestaurado.stop(); } catch (_) {}
+        }
+        videoTrackRestaurado = crearPistaNoCam();
+        camActivaParaPresencia = false;
+      } else {
+        const habilitarCam = forzarCamEncendida ? true : savedCamWasEnabled;
+        if (!videoTrackRestaurado || videoTrackRestaurado.readyState === 'ended') {
+          try {
+            const nuevaCam = await obtenerStreamCamara(false);
+            aplicarHintNitidez(nuevaCam);
+            videoTrackRestaurado = nuevaCam.getVideoTracks()[0] || null;
+          } catch (_) {
+            hasRealCamera = false;
+            videoTrackRestaurado = crearPistaNoCam();
+          }
+        }
+        if (hasRealCamera && videoTrackRestaurado) {
+          videoTrackRestaurado.enabled = habilitarCam;
+          camActivaParaPresencia = habilitarCam;
         }
       }
 
-      if (camTrack && localStream) {
-        camTrack.enabled = habilitarCam;
-        localStream.addTrack(camTrack);
-        reemplazarPistaEnConexiones('video', camTrack);
+      if (videoTrackRestaurado && localStream) {
+        localStream.addTrack(videoTrackRestaurado);
+        reemplazarPistaEnConexiones('video', videoTrackRestaurado);
       }
 
       const localVid = document.getElementById('localVideo');
       localVid.srcObject = localStream;
       localVid.play().catch(() => {});
 
-      const camBtn = document.getElementById('camBtn');
-      camBtn.classList.toggle('off', !habilitarCam);
-      camBtn.textContent = habilitarCam ? '📷 Cám' : '🚫 Off';
-
-      const localOverlay = document.getElementById('localOffOverlay');
-      localOverlay.textContent = 'Cámara apagada';
-      localOverlay.style.display = habilitarCam ? 'none' : 'flex';
-
-      await registrarPresenciaYCamara(habilitarCam);
+      actualizarUISegunDispositivos();
+      await registrarPresenciaYCamara(camActivaParaPresencia);
     }
 
     function limpiarViewer(viewerId, borrarEnlace = false) {
@@ -1333,7 +1666,7 @@
     async function toggleTransmision() {
       if (togglingLive) return;
       if (!db || !localStream) {
-        alert("Primero activa tu cámara para poder transmitir.");
+        alert("Primero entra a la sala para poder transmitir.");
         return;
       }
 
