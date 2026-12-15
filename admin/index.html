@@ -195,8 +195,80 @@
       measurementId: "G-PC8VKZ9DKG"
     };
 
+    const servers = {
+      iceServers: [
+        {
+          urls: [
+            'stun:stun.l.google.com:19302',
+            'stun:stun1.l.google.com:19302',
+            'stun:stun2.l.google.com:19302',
+            'stun:stun3.l.google.com:19302',
+            'stun:stun4.l.google.com:19302',
+            'stun:stun.cloudflare.com:3478'
+          ]
+        }
+      ],
+      iceCandidatePoolSize: 6
+    };
+
+    // En celular atiende hasta 4 hermanos directos (evita recalentamiento y pérdida de nitidez); en PC hasta 16
+    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const MAX_DIRECT_VIEWERS = isMobileDevice ? 4 : 16;
+    const ECO_MEET_BITRATE = 520000;
+    const ECO_FPS = 25;
+    const AUDIO_BITRATE = 44000;
+
+    const myAdminId = 'adm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+
+    // Referencias DOM
+    const nameInput = document.getElementById('adminNameInput');
+    const loginError = document.getElementById('loginError');
+    const netMeterEl = document.getElementById('netMeter');
+    const netMainTextEl = document.getElementById('netMainText');
+    const netDetailTextEl = document.getElementById('netDetailText');
+
+    // Estado global declarado antes de inicializar Firebase o eventos
     let db = null;
     let serverOffset = 0;
+    let myDisplayName = "Admin";
+    let facingMode = "user";
+    let localStream = null;
+    let remoteStream = null;
+    let activeStream = null;
+    let isLive = false;
+    let isBroadcaster = false;
+    let togglingLive = false;
+    let isHorizontal = false;
+    let wakeLock = null;
+    let heartbeatTimer = null;
+    let nodeHeartbeatTimer = null;
+    let presenceDebounceTimer = null;
+    let lastPublishedViewerCount = -1;
+    let lastUsersMap = {};
+    let recuperandoCamara = false;
+    let chatIniciado = false;
+
+    let pcMeet = null;
+    let activePeerId = null;
+    let activeRoomPath = null;
+    let meetRetryTimer = null;
+    let lastAnsweredOfferId = null;
+    let currentCallerOfferId = null;
+    const viewerConnections = {};
+
+    // Estado del medidor de red
+    let netMeterTimer = null;
+    let netMeterRunning = false;
+    let netMeterBusy = false;
+    let prevNetTime = 0;
+    let prevNetSamples = {};
+    let idleRttHistory = [];
+    let primeraMedicionBase = true;
+
+    function ahoraServidor() {
+      return Date.now() + serverOffset;
+    }
+
     function inicializarFirebase() {
       if (db) return true;
       try {
@@ -223,59 +295,6 @@
     }
     inicializarFirebase();
 
-    function ahoraServidor() {
-      return Date.now() + serverOffset;
-    }
-
-    const servers = {
-      iceServers: [
-        {
-          urls: [
-            'stun:stun.l.google.com:19302',
-            'stun:stun1.l.google.com:19302',
-            'stun:stun2.l.google.com:19302',
-            'stun:stun3.l.google.com:19302',
-            'stun:stun4.l.google.com:19302',
-            'stun:stun.cloudflare.com:3478'
-          ]
-        }
-      ],
-      iceCandidatePoolSize: 6
-    };
-
-    // En celular atiende hasta 5 hermanos directos; en laptop hasta 18 directos
-    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const MAX_DIRECT_VIEWERS = isMobileDevice ? 5 : 18;
-    const ECO_MEET_BITRATE = 450000;
-    const ECO_FPS = 30;
-
-    const myAdminId = 'adm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
-    let myDisplayName = "Admin";
-    let facingMode = "user";
-    let localStream = null;
-    let remoteStream = null;
-    let activeStream = null;
-    let isLive = false;
-    let isBroadcaster = false;
-    let isHorizontal = false;
-    let wakeLock = null;
-    let heartbeatTimer = null;
-    let nodeHeartbeatTimer = null;
-    let presenceDebounceTimer = null;
-    let lastPublishedViewerCount = -1;
-    let lastUsersMap = {};
-    let recuperandoCamara = false;
-
-    let pcMeet = null;
-    let activePeerId = null;
-    let activeRoomPath = null;
-    let meetRetryTimer = null;
-    let lastAnsweredOfferId = null;
-    let currentCallerOfferId = null;
-    const viewerConnections = {};
-
-    const nameInput = document.getElementById('adminNameInput');
-    const loginError = document.getElementById('loginError');
     if (localStorage.getItem('ieb_admin_name')) {
       nameInput.value = localStorage.getItem('ieb_admin_name');
     }
@@ -289,10 +308,24 @@
 
     function obtenerBitrateOptimo() {
       const count = Object.keys(viewerConnections).length;
-      if (isMobileDevice) return count <= 3 ? 550000 : 480000;
-      if (count <= 8) return 650000;
-      if (count <= 13) return 520000;
-      return 450000;
+      if (isMobileDevice) {
+        if (count <= 2) return 700000;
+        if (count === 3) return 580000;
+        return 480000;
+      }
+      if (count <= 6) return 850000;
+      if (count <= 11) return 620000;
+      return 480000;
+    }
+
+    function aplicarHintNitidez(stream) {
+      if (!stream) return;
+      try {
+        const vTrack = stream.getVideoTracks()[0];
+        if (vTrack && 'contentHint' in vTrack) {
+          vTrack.contentHint = 'detail';
+        }
+      } catch (_) {}
     }
 
     function reajustarBitrateViewers() {
@@ -338,7 +371,8 @@
       const wasMicEnabled = aTrack ? aTrack.enabled : true;
 
       try {
-        const nuevoStream = await obtenerStreamCamara();
+        const nuevoStream = await obtenerStreamCamara(true);
+        aplicarHintNitidez(nuevoStream);
         const newV = nuevoStream.getVideoTracks()[0];
         const newA = nuevoStream.getAudioTracks()[0];
         if (newV) newV.enabled = wasCamEnabled;
@@ -377,6 +411,7 @@
             db.ref('stream/nodes/' + myAdminId + '/ready').set(true).catch(() => {});
           }
         }
+        if (netMeterRunning) ejecutarCicloMedidor();
       }
     });
 
@@ -418,7 +453,7 @@
           }
           if (document.exitFullscreen && document.fullscreenElement) {
             await document.exitFullscreen();
-          } else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+          } else if (document.webkitExitFullscreen && document.webkitExitFullscreen) {
             await document.webkitExitFullscreen();
           }
         } catch (_) {}
@@ -451,27 +486,32 @@
       }
     }
 
-    // Captura en 480p a 30 fps
-    async function obtenerStreamCamara() {
+    // Captura optimizada en 480p a 25 fps (más nitidez por fotograma y menos consumo de subida)
+    async function obtenerStreamCamara(incluirAudio = true) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("Tu navegador bloquea la cámara. Abre este enlace en Chrome o Safari.");
       }
+      const audioConfig = incluirAudio ? {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      } : false;
+
       try {
         return await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: facingMode,
+            facingMode: { ideal: facingMode },
             width: { ideal: 854 },
             height: { ideal: 480 },
-            frameRate: { ideal: ECO_FPS, max: 30 }
+            frameRate: { ideal: ECO_FPS, max: ECO_FPS }
           },
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          }
+          audio: audioConfig
         });
       } catch (e) {
-        return await navigator.mediaDevices.getUserMedia({ video: { facingMode: facingMode }, audio: true });
+        return await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode },
+          audio: incluirAudio
+        });
       }
     }
 
@@ -485,11 +525,24 @@
           if (sender.track.kind === 'video') {
             params.encodings[0].maxBitrate = bitrate;
             params.encodings[0].maxFramerate = ECO_FPS;
-            params.degradationPreference = 'balanced';
+            // Prioriza mantener la imagen nítida antes que volverla borrosa en microcaídas
+            params.degradationPreference = 'maintain-resolution';
           } else if (sender.track.kind === 'audio') {
-            params.encodings[0].maxBitrate = 32000;
+            params.encodings[0].maxBitrate = AUDIO_BITRATE;
           }
           await sender.setParameters(params);
+
+          // Prioridad de red para audio (separado para compatibilidad con Safari)
+          if (sender.track.kind === 'audio') {
+            try {
+              const p2 = sender.getParameters();
+              if (p2.encodings && p2.encodings[0]) {
+                p2.encodings[0].priority = 'high';
+                p2.encodings[0].networkPriority = 'high';
+                await sender.setParameters(p2);
+              }
+            } catch (_) {}
+          }
         } catch (_) {}
       }
     }
@@ -530,7 +583,8 @@
       iniciarMedidorRed();
 
       try {
-        localStream = await obtenerStreamCamara();
+        localStream = await obtenerStreamCamara(true);
+        aplicarHintNitidez(localStream);
         activeStream = localStream;
         const localVid = document.getElementById('localVideo');
         localVid.srcObject = localStream;
@@ -661,6 +715,7 @@
         pcMeet.close();
         pcMeet = null;
       }
+      delete prevNetSamples['meet'];
       remoteStream = null;
       const dirVid = document.getElementById('dirigenteVideo');
       dirVid.srcObject = null;
@@ -815,6 +870,7 @@
 
       pcMeet = new RTCPeerConnection(servers);
       localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
+      optimizarCalidadVideo(pcMeet, ECO_MEET_BITRATE);
 
       pcMeet.onicecandidate = (e) => {
         if (e.candidate && activeRoomPath === roomPath && currentCallerOfferId === offerId) {
@@ -916,6 +972,7 @@
 
         pcMeet = new RTCPeerConnection(servers);
         localStream.getTracks().forEach(track => pcMeet.addTrack(track, localStream));
+        optimizarCalidadVideo(pcMeet, ECO_MEET_BITRATE);
 
         pcMeet.onicecandidate = (e) => {
           if (e.candidate && activeRoomPath === roomPath && lastAnsweredOfferId === offerId) {
@@ -973,6 +1030,7 @@
     function toggleMic() {
       if (!localStream) return;
       const track = localStream.getAudioTracks()[0];
+      if (!track) return;
       track.enabled = !track.enabled;
       const btn = document.getElementById('micBtn');
       btn.classList.toggle('off', !track.enabled);
@@ -982,6 +1040,7 @@
     async function toggleCam() {
       if (!localStream) return;
       const track = localStream.getVideoTracks()[0];
+      if (!track) return;
       track.enabled = !track.enabled;
       const btn = document.getElementById('camBtn');
       btn.classList.toggle('off', !track.enabled);
@@ -992,21 +1051,27 @@
       await registrarPresenciaYCamara(track.enabled);
     }
 
+    // Cambia solo la pista de video sin tocar ni cortar el micrófono activo
     async function cambiarCamara() {
       if (!localStream) return;
+      const modoAnterior = facingMode;
       facingMode = (facingMode === "user") ? "environment" : "user";
       const oldVideoTrack = localStream.getVideoTracks()[0];
       const wasEnabled = oldVideoTrack ? oldVideoTrack.enabled : true;
-      if (oldVideoTrack) oldVideoTrack.stop();
 
       try {
-        const nuevoStream = await obtenerStreamCamara();
+        if (oldVideoTrack) oldVideoTrack.stop();
+        const nuevoStream = await obtenerStreamCamara(false);
+        aplicarHintNitidez(nuevoStream);
         const newVideoTrack = nuevoStream.getVideoTracks()[0];
+        if (!newVideoTrack) throw new Error("Sin pista de video");
         newVideoTrack.enabled = wasEnabled;
 
-        localStream.removeTrack(oldVideoTrack);
+        if (oldVideoTrack) localStream.removeTrack(oldVideoTrack);
         localStream.addTrack(newVideoTrack);
-        document.getElementById('localVideo').srcObject = localStream;
+        const localVid = document.getElementById('localVideo');
+        localVid.srcObject = localStream;
+        localVid.play().catch(() => {});
 
         if (pcMeet) {
           const meetSender = pcMeet.getSenders().find(s => s.track && s.track.kind === 'video');
@@ -1020,6 +1085,7 @@
           });
         }
       } catch (_) {
+        facingMode = modoAnterior;
         alert("No se pudo cambiar de cámara en este dispositivo.");
       }
     }
@@ -1041,6 +1107,7 @@
         entry.pc.close();
       }
       delete viewerConnections[viewerId];
+      delete prevNetSamples['v_' + viewerId];
       actualizarHijosDirectosAdmin();
     }
 
@@ -1073,42 +1140,49 @@
     }
 
     async function toggleTransmision() {
+      if (togglingLive) return;
       if (!db || !localStream) {
         alert("Primero activa tu cámara para poder transmitir.");
         return;
       }
+
+      togglingLive = true;
       const liveRef = db.ref('stream/isLive');
       const loader = document.getElementById('streamLoader');
 
-      if (!isLive) {
-        loader.style.display = 'flex';
-        await asegurarCamaraViva();
-        isBroadcaster = true;
-        cerrarTodosLosViewers();
-        await Promise.all([
-          db.ref('stream/nodes').remove(),
-          db.ref('stream/links').remove(),
-          db.ref('stream/presence').remove(),
-          db.ref('stream/viewers').remove()
-        ]);
-        await registrarNodoRaizAdmin();
-        await liveRef.set(true);
-        liveRef.onDisconnect().set(false);
-        activarWakeLock();
-        iniciarPublicacionConteo();
-        escucharEspectadores();
-        setTimeout(() => { loader.style.display = 'none'; }, 1000);
-      } else {
-        isBroadcaster = false;
-        liberarWakeLock();
-        detenerPublicacionConteo(true);
-        await liveRef.set(false);
-        cerrarTodosLosViewers();
-        await Promise.all([
-          db.ref('stream/nodes').remove(),
-          db.ref('stream/links').remove(),
-          db.ref('stream/presence').remove()
-        ]).catch(() => {});
+      try {
+        if (!isLive) {
+          loader.style.display = 'flex';
+          await asegurarCamaraViva();
+          isBroadcaster = true;
+          cerrarTodosLosViewers();
+          await Promise.all([
+            db.ref('stream/nodes').remove(),
+            db.ref('stream/links').remove(),
+            db.ref('stream/presence').remove(),
+            db.ref('stream/viewers').remove()
+          ]);
+          await registrarNodoRaizAdmin();
+          await liveRef.set(true);
+          liveRef.onDisconnect().set(false);
+          activarWakeLock();
+          iniciarPublicacionConteo();
+          escucharEspectadores();
+          setTimeout(() => { loader.style.display = 'none'; }, 1000);
+        } else {
+          isBroadcaster = false;
+          liberarWakeLock();
+          detenerPublicacionConteo(true);
+          await liveRef.set(false);
+          cerrarTodosLosViewers();
+          await Promise.all([
+            db.ref('stream/nodes').remove(),
+            db.ref('stream/links').remove(),
+            db.ref('stream/presence').remove()
+          ]).catch(() => {});
+        }
+      } finally {
+        togglingLive = false;
       }
     }
 
@@ -1152,6 +1226,7 @@
           streamAEnviar.getTracks().forEach(track => {
             if (track.readyState !== 'ended') pc.addTrack(track, streamAEnviar);
           });
+          optimizarCalidadVideo(pc, obtenerBitrateOptimo());
 
           pc.onicecandidate = (event) => {
             if (event.candidate && viewerConnections[viewerId] === entry) {
@@ -1173,6 +1248,7 @@
                 entry.disconnectTimer = null;
               }
               optimizarCalidadVideo(pc, obtenerBitrateOptimo());
+              if (netMeterRunning) ejecutarCicloMedidor();
             } else if (st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed') {
               limpiarViewer(viewerId, true);
             } else if (st === 'disconnected' || cst === 'disconnected') {
@@ -1213,7 +1289,6 @@
       });
     }
 
-    let chatIniciado = false;
     function iniciarChat() {
       if (chatIniciado || !db) return;
       chatIniciado = true;
@@ -1244,15 +1319,6 @@
     }
 
     // --- MEDIDOR SUTIL DE SUBIDA Y ESTABILIDAD ---
-    const netMeterEl = document.getElementById('netMeter');
-    const netMainTextEl = document.getElementById('netMainText');
-    const netDetailTextEl = document.getElementById('netDetailText');
-    let netMeterTimer = null;
-    let netMeterBusy = false;
-    let prevNetTime = 0;
-    let prevNetSamples = {};
-    let idleRttHistory = [];
-
     function formatearSubida(kbps) {
       if (!isFinite(kbps) || kbps <= 0) return '0 kbps';
       if (kbps >= 1000) return (kbps / 1000).toFixed(1) + ' Mbps';
@@ -1276,13 +1342,22 @@
         const res = await fetch(firebaseConfig.databaseURL + '/stream/isLive.json?shallow=true&_=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP');
         const rtt = Math.round(performance.now() - t0);
-        idleRttHistory.push(rtt);
-        if (idleRttHistory.length > 5) idleRttHistory.shift();
-        const jitter = Math.max(...idleRttHistory) - Math.min(...idleRttHistory);
 
-        if (rtt > 450 || jitter > 260) {
+        // Descarta la primera lectura fría (saludo HTTPS) para no distorsionar la estabilidad
+        if (primeraMedicionBase) {
+          primeraMedicionBase = false;
+        } else {
+          idleRttHistory.push(rtt);
+          if (idleRttHistory.length > 5) idleRttHistory.shift();
+        }
+
+        const jitter = idleRttHistory.length >= 2
+          ? (Math.max(...idleRttHistory) - Math.min(...idleRttHistory))
+          : 0;
+
+        if (rtt > 650 || jitter > 400) {
           pintarMedidorRed('bad', 'Red lenta', rtt + ' ms');
-        } else if (rtt > 220 || jitter > 120) {
+        } else if (rtt > 380 || jitter > 200) {
           pintarMedidorRed('warn', 'Regular', rtt + ' ms');
         } else {
           pintarMedidorRed('good', 'Estable', rtt + ' ms');
@@ -1293,12 +1368,14 @@
     }
 
     async function actualizarMedidorRed() {
-      if (netMeterBusy || document.hidden) return;
+      if (netMeterBusy || document.hidden) return false;
       netMeterBusy = true;
+      let hayStreamActivo = false;
+
       try {
         if (!navigator.onLine) {
           pintarMedidorRed('bad', 'Sin red', 'Offline');
-          return;
+          return false;
         }
 
         const activos = [];
@@ -1308,7 +1385,6 @@
           }
         });
 
-        // Si aún no hay espectadores pero está la videollamada entre admins, mide su subida real
         if (activos.length === 0 && pcMeet && (pcMeet.iceConnectionState === 'connected' || pcMeet.iceConnectionState === 'completed')) {
           activos.push(['meet', pcMeet]);
         }
@@ -1317,9 +1393,10 @@
           prevNetTime = 0;
           prevNetSamples = {};
           await medirEstabilidadBase();
-          return;
+          return false;
         }
 
+        hayStreamActivo = true;
         const now = performance.now();
         const dtSec = prevNetTime > 0 ? Math.max(0.5, (now - prevNetTime) / 1000) : 0;
         prevNetTime = now;
@@ -1386,7 +1463,7 @@
 
         if (medidos === 0) {
           pintarMedidorRed('good', 'Calculando...', maxHeight ? (maxHeight + 'p') : '');
-          return;
+          return true;
         }
 
         const avgVideoKbps = totalVideoKbps / medidos;
@@ -1398,20 +1475,20 @@
         let nivel = 'good';
         let estado = 'Estable';
 
-        const esBorroso = (avgVideoKbps < 170)
+        const esBorroso = (avgVideoKbps < 180)
           || (lossPct >= 6)
-          || (rttMs >= 500)
-          || (hasFps && fps < 12)
+          || (rttMs >= 600)
+          || (hasFps && fps < 10)
           || (maxHeight > 0 && maxHeight <= 240)
           || (limitReason === 'bandwidth' && maxHeight > 0 && maxHeight <= 300);
 
         const esRegular = !esBorroso && (
-          (avgVideoKbps < 320)
+          (avgVideoKbps < 340)
           || (limitReason === 'bandwidth')
           || (limitReason === 'cpu')
           || (lossPct >= 2.5)
-          || (rttMs >= 260)
-          || (hasFps && fps < 20)
+          || (rttMs >= 320)
+          || (hasFps && fps < 16)
         );
 
         if (esBorroso) {
@@ -1429,19 +1506,38 @@
         if (lossPct >= 1) partesDetalle.push(lossPct.toFixed(0) + '% pérdida');
 
         pintarMedidorRed(nivel, formatearSubida(totalUploadKbps) + ' · ' + estado, partesDetalle.join(' · '));
+        return true;
       } finally {
         netMeterBusy = false;
       }
     }
 
-    function iniciarMedidorRed() {
-      if (netMeterTimer) clearInterval(netMeterTimer);
-      actualizarMedidorRed();
-      netMeterTimer = setInterval(actualizarMedidorRed, 2000);
+    async function ejecutarCicloMedidor() {
+      if (!netMeterRunning) return;
+      if (netMeterTimer) {
+        clearTimeout(netMeterTimer);
+        netMeterTimer = null;
+      }
+      const activo = await actualizarMedidorRed();
+      if (!netMeterRunning) return;
+      // 2s cuando está enviando video en tiempo real; 4s en espera para no recargar la red
+      netMeterTimer = setTimeout(ejecutarCicloMedidor, activo ? 2000 : 4000);
     }
 
-    window.addEventListener('online', actualizarMedidorRed);
-    window.addEventListener('offline', actualizarMedidorRed);
+    function iniciarMedidorRed() {
+      netMeterRunning = true;
+      ejecutarCicloMedidor();
+    }
+
+    window.addEventListener('online', () => {
+      if (db && isBroadcaster && isLive) {
+        registrarNodoRaizAdmin().catch(() => {});
+      }
+      if (netMeterRunning) ejecutarCicloMedidor();
+    });
+    window.addEventListener('offline', () => {
+      pintarMedidorRed('bad', 'Sin red', 'Offline');
+    });
   </script>
 </body>
 </html>
