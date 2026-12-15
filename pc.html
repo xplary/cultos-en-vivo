@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>I.E.B Cuerpo de Cristo</title>
+  <script>
+    (function () {
+      const ua = navigator.userAgent || '';
+      const esMovil = /Android|iPhone|iPad|iPod|Mobile|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+        || (window.innerWidth <= 820 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      if (esMovil) {
+        window.location.replace('index.html' + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <style>
+    html { font-size: 16px !important; height: 100%; overflow: hidden; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { background: #f8fafc; color: #0f172a; height: 100%; overflow: hidden; }
+
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+    }
+
+    header {
+      background: #ffffff;
+      height: 54px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-bottom: 1px solid #eef2f6;
+      flex-shrink: 0;
+    }
+    h1 {
+      font-size: 16.5px !important;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Distribución de escritorio: video amplio a la izquierda, chat a la derecha */
+    .desktop-main {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 18px 22px;
+      display: flex;
+      gap: 18px;
+      overflow: hidden;
+    }
+
+    .stage-wrapper {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      background: #000000;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .video-box {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000000;
+      display: none;
+      transform: translateZ(0);
+    }
+
+    .offline-msg {
+      color: #94a3b8;
+      font-size: 15px !important;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      text-align: center;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .offline-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
+    }
+
+    .video-box:fullscreen, .video-box:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      border-radius: 0 !important;
+      background: #000000 !important;
+    }
+    .video-box:fullscreen video, .video-box:-webkit-full-screen video {
+      object-fit: contain;
+    }
+    .video-box.fs-fallback {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9999 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      border-radius: 0 !important;
+      background: #000000 !important;
+    }
+    .video-box.fs-fallback video {
+      object-fit: contain;
+    }
+
+    /* Overlay minimalista estilo reproductor */
+    .player-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.08) 0%,
+        rgba(0, 0, 0, 0.04) 60%,
+        rgba(0, 0, 0, 0.62) 100%
+      );
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .player-overlay.visible {
+      opacity: 1;
+    }
+
+    .overlay-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .overlay-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px 11px 16px;
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #ffffff;
+      font-size: 13px !important;
+      font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.9);
+      flex-shrink: 0;
+    }
+    .live-sep {
+      opacity: 0.55;
+      font-weight: 400;
+    }
+    .live-viewers {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 500;
+      font-size: 12.5px !important;
+    }
+    .live-viewers svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.9;
+    }
+
+    .overlay-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .overlay-icon-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: none;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .player-overlay.visible .overlay-icon-btn {
+      pointer-events: auto;
+    }
+    .overlay-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .overlay-icon-btn:active {
+      background: rgba(255, 255, 255, 0.24);
+      transform: scale(0.93);
+    }
+    .overlay-icon-btn svg {
+      width: 20px;
+      height: 20px;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+    }
+
+    .live-progress-bar {
+      width: 100%;
+      height: 3px;
+      background: #ef4444;
+      position: relative;
+    }
+    .live-progress-bar::after {
+      content: "";
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Indicador sutil de reconexión */
+    .soft-reconnect {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 16;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      color: #f1f5f9;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px !important;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .soft-reconnect.visible { opacity: 1; }
+    .soft-spin {
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .loader-box {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      background: rgba(0, 0, 0, 0.58);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: #ffffff;
+      font-size: 14px !important;
+      font-weight: 500;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Panel de chat lateral */
+    .chat-panel {
+      width: 370px;
+      flex-shrink: 0;
+      min-height: 0;
+      background: #ffffff;
+      border: 1px solid #eef2f6;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      background: #f8fafc;
+    }
+    .chat-area::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-area::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .chat-area::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .msg {
+      background: #ffffff;
+      padding: 10px 13px;
+      border-radius: 14px;
+      border: 1px solid #eef2f6;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      font-size: 14px !important;
+      font-weight: 400;
+      color: #1e293b;
+      line-height: 1.45;
+      letter-spacing: -0.005em;
+      word-break: break-word;
+      animation: msgIn 0.16s ease-out;
+    }
+    .msg strong {
+      color: #2563eb;
+      display: block;
+      font-size: 12px !important;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 2px;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Barra de escritura adaptada al ancho lateral */
+    .chat-form {
+      background: #ffffff;
+      padding: 12px 14px;
+      border-top: 1px solid #eef2f6;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .inputs-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+    }
+
+    input {
+      padding: 0 14px;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1.5px solid transparent;
+      border-radius: 20px;
+      font-size: 14px !important;
+      font-weight: 400;
+      outline: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    input::placeholder {
+      color: #94a3b8;
+    }
+    input:focus {
+      background: #ffffff;
+      border-color: #2563eb;
+    }
+    #nombreInput {
+      width: 100%;
+      height: 36px;
+    }
+    #msgInput {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+    }
+
+    button.send-btn {
+      width: 40px;
+      height: 40px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    button.send-btn:hover {
+      background: #1d4ed8;
+    }
+    button.send-btn:active {
+      background: #1e40af;
+      transform: scale(0.94);
+    }
+    button.send-btn svg {
+      width: 17px;
+      height: 17px;
+      transform: translateX(-1px);
+    }
+
+    /* Ajuste si la ventana del navegador en PC se hace estrecha */
+    @media (max-width: 900px) {
+      .desktop-main {
+        flex-direction: column;
+        padding: 12px;
+        gap: 12px;
+      }
+      .stage-wrapper {
+        flex: none;
+        aspect-ratio: 16 / 9;
+        max-height: 48dvh;
+      }
+      .chat-panel {
+        width: 100%;
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <header>
+      <h1>I.E.B Cuerpo de Cristo</h1>
+    </header>
+
+    <main class="desktop-main">
+      <div class="stage-wrapper">
+        <div id="videoBox" class="video-box">
+          <div id="offlineText" class="offline-msg">
+            <span class="offline-dot"></span>
+            <span>Desconectado</span>
+          </div>
+
+          <div id="loaderBox" class="loader-box">
+            <div class="spinner"></div>
+            <span>Conectando culto...</span>
+          </div>
+
+          <div id="softReconnect" class="soft-reconnect">
+            <span class="soft-spin"></span>
+            <span>Reconectando...</span>
+          </div>
+
+          <video id="remoteVideo" autoplay playsinline></video>
+
+          <!-- Controles minimalistas al pasar el mouse o hacer clic -->
+          <div id="playerOverlay" class="player-overlay">
+            <div class="overlay-bottom">
+              <div class="overlay-controls-row">
+                <div class="live-indicator">
+                  <span class="live-dot"></span>
+                  <span>En vivo</span>
+                  <span class="live-sep">·</span>
+                  <span class="live-viewers">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span id="viewerCount">0</span>
+                  </span>
+                </div>
+
+                <div class="overlay-right-controls">
+                  <button type="button" id="muteBtn" class="overlay-icon-btn" onclick="toggleMute(event)" aria-label="Silenciar o activar sonido">
+                    <svg id="iconVolOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="iconVolOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <line x1="23" y1="9" x2="17" y2="15"></line>
+                      <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                  </button>
+
+                  <button type="button" id="fsBtn" class="overlay-icon-btn" onclick="togglePantallaCompleta(event)" aria-label="Pantalla completa">
+                    <svg id="iconFsEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                    </svg>
+                    <svg id="iconFsExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                      <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="live-progress-bar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="chat-panel">
+        <div id="chatArea" class="chat-area"></div>
+
+        <form class="chat-form" onsubmit="enviarMensaje(event)">
+          <input type="text" id="nombreInput" placeholder="Tu nombre" autocomplete="name" required>
+          <div class="inputs-row">
+            <input type="text" id="msgInput" placeholder="Escribe un mensaje..." autocomplete="off" required>
+            <button type="submit" class="send-btn" aria-label="Enviar mensaje">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
+      authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
+      databaseURL: "https://ieb-cuerpo-de-cristo-default-rtdb.firebaseio.com",
+      projectId: "ieb-cuerpo-de-cristo",
+      storageBucket: "ieb-cuerpo-de-cristo.firebasestorage.app",
+      messagingSenderId: "646069016767",
+      appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
+      measurementId: "G-PC8VKZ9DKG"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let serverOffset = 0;
+    db.ref('.info/serverTimeOffset').on('value', (snap) => {
+      serverOffset = snap.val() || 0;
+    });
+    function ahoraServidor() {
+      return Date.now() + serverOffset;
+    }
+
+    const servers = {
+      iceServers: [
+        {
+          urls: [
+            'stun:stun.l.google.com:19302',
+            'stun:stun1.l.google.com:19302',
+            'stun:stun2.l.google.com:19302',
+            'stun:stun3.l.google.com:19302',
+            'stun:stun4.l.google.com:19302',
+            'stun:stun.cloudflare.com:3478'
+          ]
+        }
+      ],
+      iceCandidatePoolSize: 6
+    };
+
+    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const MAX_RELAY_CHILDREN = isMobileDevice ? 2 : 4;
+    const MAX_TREE_DEPTH = 3;
+    const RELAY_BITRATE = 520000;
+
+    const myViewerNodeId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+
+    const nombreInput = document.getElementById('nombreInput');
+    const msgInput = document.getElementById('msgInput');
+    const chatArea = document.getElementById('chatArea');
+    if (localStorage.getItem('ieb_nombre')) {
+      nombreInput.value = localStorage.getItem('ieb_nombre');
+    }
+
+    const viewerCountEl = document.getElementById('viewerCount');
+    const videoBox = document.getElementById('videoBox');
+    const videoEl = document.getElementById('remoteVideo');
+    const offlineText = document.getElementById('offlineText');
+    const loaderBox = document.getElementById('loaderBox');
+    const softReconnect = document.getElementById('softReconnect');
+    const playerOverlay = document.getElementById('playerOverlay');
+    const muteBtn = document.getElementById('muteBtn');
+    const iconVolOn = document.getElementById('iconVolOn');
+    const iconVolOff = document.getElementById('iconVolOff');
+    const fsBtn = document.getElementById('fsBtn');
+    const iconFsEnter = document.getElementById('iconFsEnter');
+    const iconFsExit = document.getElementById('iconFsExit');
+
+    let cachedNodes = {};
+    let nodesListenerActive = false;
+
+    let peerConnection = null;
+    let currentParentId = null;
+    let currentParentRole = 'admin';
+    let currentParentDepth = 0;
+    let currentLinkId = null;
+    let incomingStream = null;
+
+    let pendingConn = null;
+    let connectAttemptId = 0;
+
+    let isCurrentlyLive = false;
+    let isVideoPlaying = false;
+    let isUserMuted = false;
+    let isFullscreen = false;
+    let controlsVisible = false;
+    let hideControlsTimer = null;
+    let reconnectTimer = null;
+    let watchdogTimer = null;
+    let lastFrameCount = -1;
+    let lastVideoTime = -1;
+    let stalledTicks = 0;
+    let connectingTicks = 0;
+    let serverViewerCount = 0;
+    let exitCleaned = false;
+    const failedParents = {};
+
+    let relayActive = false;
+    let relayHeartbeatTimer = null;
+    const relayConnections = {};
+
+    function ocultarIndicadoresCarga() {
+      loaderBox.style.display = 'none';
+      softReconnect.classList.remove('visible');
+    }
+
+    function actualizarConteoVisible() {
+      const mostrado = isVideoPlaying ? Math.max(1, serverViewerCount) : serverViewerCount;
+      viewerCountEl.textContent = mostrado;
+    }
+
+    db.ref('stream/viewerCount').on('value', (snap) => {
+      serverViewerCount = Number(snap.val()) || 0;
+      actualizarConteoVisible();
+    });
+
+    function iniciarEscuchaNodos() {
+      if (nodesListenerActive) return;
+      nodesListenerActive = true;
+      db.ref('stream/nodes').on('value', (snap) => {
+        cachedNodes = snap.val() || {};
+        if (!isCurrentlyLive || document.hidden) return;
+
+        if (currentParentId && currentParentRole !== 'admin') {
+          const parentInfo = cachedNodes[currentParentId];
+          if (!parentInfo || parentInfo.ready === false) {
+            failedParents[currentParentId] = Date.now();
+            iniciarCambioRapido(currentParentId, false);
+          }
+        } else if (!peerConnection && !pendingConn && Object.keys(cachedNodes).length > 0) {
+          programarReconexion(150, isVideoPlaying);
+        }
+      });
+    }
+
+    function detenerEscuchaNodos() {
+      if (!nodesListenerActive) return;
+      nodesListenerActive = false;
+      db.ref('stream/nodes').off();
+      cachedNodes = {};
+    }
+
+    function registrarPresenciaEspectador() {
+      exitCleaned = false;
+      const presRef = db.ref('stream/presence/' + myViewerNodeId);
+      presRef.onDisconnect().remove();
+      presRef.set({ ts: ahoraServidor() }).catch(() => {});
+    }
+
+    function quitarPresenciaEspectador() {
+      db.ref('stream/presence/' + myViewerNodeId).remove().catch(() => {});
+    }
+
+    // --- CONTROLES DEL REPRODUCTOR ---
+    function actualizarIconoMute() {
+      const silenciado = videoEl.muted;
+      iconVolOn.style.display = silenciado ? 'none' : 'block';
+      iconVolOff.style.display = silenciado ? 'block' : 'none';
+    }
+
+    function toggleMute(e) {
+      if (e) e.stopPropagation();
+      if (!isCurrentlyLive) return;
+      isUserMuted = !videoEl.muted;
+      videoEl.muted = isUserMuted;
+      if (!isUserMuted) {
+        videoEl.play().catch(() => {});
+      }
+      actualizarIconoMute();
+      programarOcultarControles();
+    }
+
+    function ocultarControles() {
+      if (hideControlsTimer) {
+        clearTimeout(hideControlsTimer);
+        hideControlsTimer = null;
+      }
+      controlsVisible = false;
+      playerOverlay.classList.remove('visible');
+    }
+
+    function programarOcultarControles() {
+      if (hideControlsTimer) clearTimeout(hideControlsTimer);
+      hideControlsTimer = setTimeout(() => {
+        ocultarControles();
+      }, 3800);
+    }
+
+    function mostrarControles() {
+      if (!isCurrentlyLive || !isVideoPlaying) return;
+      actualizarIconoMute();
+      controlsVisible = true;
+      playerOverlay.classList.add('visible');
+      programarOcultarControles();
+    }
+
+    videoBox.addEventListener('mousemove', () => {
+      if (!isCurrentlyLive || !isVideoPlaying) return;
+      mostrarControles();
+    });
+
+    videoBox.addEventListener('mouseleave', () => {
+      ocultarControles();
+    });
+
+    videoBox.addEventListener('click', (e) => {
+      if (fsBtn.contains(e.target) || muteBtn.contains(e.target)) return;
+      if (!isCurrentlyLive || !isVideoPlaying) return;
+
+      if (controlsVisible) {
+        ocultarControles();
+      } else {
+        mostrarControles();
+      }
+    });
+
+    function intentarReproducirConAudio() {
+      if (isUserMuted) {
+        videoEl.muted = true;
+        actualizarIconoMute();
+        videoEl.play().catch(() => {});
+        return;
+      }
+
+      videoEl.muted = false;
+      actualizarIconoMute();
+      videoEl.play().catch(() => {
+        videoEl.muted = true;
+        actualizarIconoMute();
+        videoEl.play().catch(() => {});
+        const desbloquear = () => {
+          if (!isUserMuted) {
+            videoEl.muted = false;
+            actualizarIconoMute();
+          }
+          videoEl.play().catch(() => {});
+          document.removeEventListener('touchstart', desbloquear);
+          document.removeEventListener('click', desbloquear);
+        };
+        document.addEventListener('touchstart', desbloquear, { once: true });
+        document.addEventListener('click', desbloquear, { once: true });
+      });
+    }
+
+    videoEl.onvolumechange = actualizarIconoMute;
+
+    videoEl.onplaying = () => {
+      ocultarIndicadoresCarga();
+      videoEl.style.display = 'block';
+      isVideoPlaying = true;
+      stalledTicks = 0;
+      connectingTicks = 0;
+      actualizarIconoMute();
+      actualizarConteoVisible();
+
+      if (currentParentDepth < MAX_TREE_DEPTH && !document.hidden) {
+        iniciarRelay();
+      }
+    };
+
+    function actualizarBotonFS() {
+      const activo = !!(document.fullscreenElement || document.webkitFullscreenElement || videoBox.classList.contains('fs-fallback'));
+      isFullscreen = activo;
+      iconFsEnter.style.display = activo ? 'none' : 'block';
+      iconFsExit.style.display = activo ? 'block' : 'none';
+    }
+
+    async function togglePantallaCompleta(e) {
+      if (e) e.stopPropagation();
+      if (!isFullscreen) {
+        try {
+          if (videoBox.requestFullscreen) {
+            await videoBox.requestFullscreen();
+          } else if (videoBox.webkitRequestFullscreen) {
+            await videoBox.webkitRequestFullscreen();
+          } else {
+            videoBox.classList.add('fs-fallback');
+          }
+        } catch (_) {
+          videoBox.classList.add('fs-fallback');
+        }
+      } else {
+        try {
+          if (document.exitFullscreen && document.fullscreenElement) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+            await document.webkitExitFullscreen();
+          }
+          videoBox.classList.remove('fs-fallback');
+        } catch (_) {
+          videoBox.classList.remove('fs-fallback');
+        }
+      }
+      actualizarBotonFS();
+      ocultarControles();
+    }
+
+    document.addEventListener('fullscreenchange', actualizarBotonFS);
+    document.addEventListener('webkitfullscreenchange', actualizarBotonFS);
+
+    // --- REPETIDOR ---
+    async function optimizarCalidadRelay(pc) {
+      if (!pc) return;
+      for (const sender of pc.getSenders()) {
+        if (!sender.track) continue;
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+          if (sender.track.kind === 'video') {
+            params.encodings[0].maxBitrate = RELAY_BITRATE;
+            params.encodings[0].maxFramerate = 30;
+            params.degradationPreference = 'balanced';
+          } else if (sender.track.kind === 'audio') {
+            params.encodings[0].maxBitrate = 32000;
+          }
+          await sender.setParameters(params);
+        } catch (_) {}
+      }
+    }
+
+    function actualizarTracksRelay(nuevoStream) {
+      if (!nuevoStream) return;
+      const newVideoTrack = nuevoStream.getVideoTracks()[0];
+      const newAudioTrack = nuevoStream.getAudioTracks()[0];
+      Object.values(relayConnections).forEach((entry) => {
+        if (!entry || !entry.pc) return;
+        entry.pc.getSenders().forEach((sender) => {
+          if (sender.track && sender.track.kind === 'video' && newVideoTrack) {
+            sender.replaceTrack(newVideoTrack).catch(() => {});
+          }
+          if (sender.track && sender.track.kind === 'audio' && newAudioTrack) {
+            sender.replaceTrack(newAudioTrack).catch(() => {});
+          }
+        });
+      });
+    }
+
+    function actualizarHijosRelay() {
+      if (!relayActive) return;
+      const count = Object.keys(relayConnections).length;
+      db.ref('stream/nodes/' + myViewerNodeId + '/activeChildren').set(count).catch(() => {});
+    }
+
+    function limpiarHijoRelay(childId) {
+      const entry = relayConnections[childId];
+      if (!entry) return;
+      if (entry.disconnectTimer) clearTimeout(entry.disconnectTimer);
+      if (entry.ref) {
+        entry.ref.child('offer').off();
+        entry.ref.child('childCandidates').off();
+      }
+      if (entry.pc) {
+        entry.pc.onicecandidate = null;
+        entry.pc.oniceconnectionstatechange = null;
+        entry.pc.close();
+      }
+      delete relayConnections[childId];
+      actualizarHijosRelay();
+    }
+
+    function detenerRelay() {
+      relayActive = false;
+      if (relayHeartbeatTimer) {
+        clearInterval(relayHeartbeatTimer);
+        relayHeartbeatTimer = null;
+      }
+      db.ref('stream/nodes/' + myViewerNodeId).remove().catch(() => {});
+      db.ref('stream/links/' + myViewerNodeId).off();
+      Object.keys(relayConnections).forEach(id => limpiarHijoRelay(id));
+      db.ref('stream/links/' + myViewerNodeId).remove().catch(() => {});
+    }
+
+    function iniciarRelay() {
+      if (relayActive || !isCurrentlyLive || !isVideoPlaying || !incomingStream || document.hidden) return;
+      relayActive = true;
+
+      const myNodeRef = db.ref('stream/nodes/' + myViewerNodeId);
+      const myLinksRef = db.ref('stream/links/' + myViewerNodeId);
+      myNodeRef.onDisconnect().remove();
+      myLinksRef.onDisconnect().remove();
+
+      myNodeRef.set({
+        role: 'viewer',
+        isDesktop: !isMobileDevice,
+        depth: currentParentDepth + 1,
+        maxSlots: MAX_RELAY_CHILDREN,
+        activeChildren: 0,
+        ready: !document.hidden,
+        lastSeen: ahoraServidor()
+      }).catch(() => {});
+
+      if (relayHeartbeatTimer) clearInterval(relayHeartbeatTimer);
+      relayHeartbeatTimer = setInterval(() => {
+        if (!relayActive || !isCurrentlyLive) return;
+        myNodeRef.child('lastSeen').set(ahoraServidor()).catch(() => {});
+      }, 10000);
+
+      myLinksRef.off();
+      myLinksRef.on('child_removed', (snap) => {
+        limpiarHijoRelay(snap.key);
+      });
+
+      myLinksRef.on('child_added', (snap) => {
+        if (!relayActive || !isCurrentlyLive || !incomingStream) return;
+        const childId = snap.key;
+        const childRef = myLinksRef.child(childId);
+
+        childRef.child('offer').on('value', async (offerSnap) => {
+          const offerData = offerSnap.val();
+          if (!offerData || relayConnections[childId] || !incomingStream) return;
+
+          const pc = new RTCPeerConnection(servers);
+          const iceQueue = [];
+          relayConnections[childId] = { pc: pc, ref: childRef, disconnectTimer: null };
+          actualizarHijosRelay();
+
+          incomingStream.getTracks().forEach(track => pc.addTrack(track, incomingStream));
+
+          pc.onicecandidate = (e) => {
+            if (e.candidate && relayConnections[childId]) {
+              childRef.child('parentCandidates').push(e.candidate.toJSON());
+            }
+          };
+
+          pc.oniceconnectionstatechange = () => {
+            const entry = relayConnections[childId];
+            if (!entry) return;
+            const st = pc.iceConnectionState;
+            if (st === 'connected' || st === 'completed') {
+              if (entry.disconnectTimer) {
+                clearTimeout(entry.disconnectTimer);
+                entry.disconnectTimer = null;
+              }
+              optimizarCalidadRelay(pc);
+            } else if (st === 'failed' || st === 'closed') {
+              limpiarHijoRelay(childId);
+            } else if (st === 'disconnected') {
+              if (!entry.disconnectTimer) {
+                entry.disconnectTimer = setTimeout(() => {
+                  if (relayConnections[childId] && pc.iceConnectionState === 'disconnected') {
+                    limpiarHijoRelay(childId);
+                  }
+                }, 4000);
+              }
+            }
+          };
+
+          childRef.child('childCandidates').on('child_added', async (candSnap) => {
+            if (!candSnap.val() || !relayConnections[childId]) return;
+            try {
+              const cand = new RTCIceCandidate(candSnap.val());
+              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await childRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
+            while (iceQueue.length > 0) {
+              await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+            }
+          } catch (_) {
+            limpiarHijoRelay(childId);
+          }
+        });
+      });
+    }
+
+    function iniciarCambioRapido(padreCaidoId, forzar = false) {
+      if (!isCurrentlyLive) return;
+      if (!forzar && pendingConn && pendingConn.parentId !== padreCaidoId) return;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      conectarAlStream(true, forzar);
+    }
+
+    // --- WATCHDOG (RESPETA SEGUNDO PLANO) ---
+    function obtenerFramesDecodificados() {
+      if (typeof videoEl.getVideoPlaybackQuality === 'function') {
+        return videoEl.getVideoPlaybackQuality().totalVideoFrames || 0;
+      }
+      return videoEl.webkitDecodedFrameCount || 0;
+    }
+
+    function detenerWatchdog() {
+      if (watchdogTimer) {
+        clearInterval(watchdogTimer);
+        watchdogTimer = null;
+      }
+      stalledTicks = 0;
+      connectingTicks = 0;
+      lastFrameCount = -1;
+      lastVideoTime = -1;
+    }
+
+    function iniciarWatchdog() {
+      detenerWatchdog();
+      watchdogTimer = setInterval(() => {
+        if (!isCurrentlyLive || document.hidden) return;
+
+        if (!videoEl.srcObject) {
+          connectingTicks++;
+          if (connectingTicks >= 6) {
+            connectingTicks = 0;
+            if (currentParentId) failedParents[currentParentId] = Date.now();
+            conectarAlStream(false, true);
+          }
+          return;
+        }
+
+        if (videoEl.paused) {
+          intentarReproducirConAudio();
+        }
+
+        const frames = obtenerFramesDecodificados();
+        const tiempo = videoEl.currentTime;
+        const avanzo = (frames > lastFrameCount) || (tiempo > lastVideoTime + 0.04);
+
+        if (avanzo && videoEl.readyState >= 2) {
+          stalledTicks = 0;
+          connectingTicks = 0;
+          if (!pendingConn) ocultarIndicadoresCarga();
+        } else {
+          stalledTicks++;
+          const limiteTicks = (currentParentRole !== 'admin') ? 2 : 5;
+          if (stalledTicks === limiteTicks) {
+            if (currentParentId) failedParents[currentParentId] = Date.now();
+            iniciarCambioRapido(currentParentId, false);
+          } else if (stalledTicks >= limiteTicks + 6) {
+            stalledTicks = 0;
+            if (currentParentId) failedParents[currentParentId] = Date.now();
+            iniciarCambioRapido(currentParentId, true);
+          }
+        }
+
+        lastFrameCount = frames;
+        lastVideoTime = tiempo;
+      }, 1000);
+    }
+
+    function programarReconexion(delay = 500, silencioso = false, forzarLectura = false) {
+      if (!isCurrentlyLive) return;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (isCurrentlyLive) conectarAlStream(silencioso, forzarLectura);
+      }, delay);
+    }
+
+    function limpiarConexionPendiente() {
+      if (!pendingConn) return;
+      const p = pendingConn;
+      pendingConn = null;
+      if (p.timeout) clearTimeout(p.timeout);
+      if (p.softHintTimer) clearTimeout(p.softHintTimer);
+      if (p.parentId && p.linkId) {
+        const path = 'stream/links/' + p.parentId + '/' + p.linkId;
+        db.ref(path + '/answer').off();
+        db.ref(path + '/parentCandidates').off();
+        db.ref(path).remove().catch(() => {});
+      }
+      if (p.pc) {
+        p.pc.onicecandidate = null;
+        p.pc.ontrack = null;
+        p.pc.oniceconnectionstatechange = null;
+        p.pc.onconnectionstatechange = null;
+        p.pc.close();
+      }
+    }
+
+    function cerrarConexionActivaSoloStream() {
+      if (currentParentId && currentLinkId) {
+        const linkPath = 'stream/links/' + currentParentId + '/' + currentLinkId;
+        db.ref(linkPath + '/answer').off();
+        db.ref(linkPath + '/parentCandidates').off();
+        db.ref(linkPath).remove().catch(() => {});
+      }
+      currentParentId = null;
+      currentLinkId = null;
+
+      if (peerConnection) {
+        peerConnection.onicecandidate = null;
+        peerConnection.ontrack = null;
+        peerConnection.oniceconnectionstatechange = null;
+        peerConnection.onconnectionstatechange = null;
+        peerConnection.close();
+        peerConnection = null;
+      }
+    }
+
+    function cerrarConexionTotal() {
+      connectAttemptId++;
+      isVideoPlaying = false;
+      ocultarControles();
+      ocultarIndicadoresCarga();
+      detenerRelay();
+      limpiarConexionPendiente();
+
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+
+      cerrarConexionActivaSoloStream();
+      incomingStream = null;
+      videoEl.srcObject = null;
+    }
+
+    function limpiarAlSalirPagina() {
+      if (exitCleaned) return;
+      exitCleaned = true;
+      cerrarConexionTotal();
+      quitarPresenciaEspectador();
+    }
+
+    window.addEventListener('pagehide', limpiarAlSalirPagina);
+    window.addEventListener('beforeunload', limpiarAlSalirPagina);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (relayActive) {
+          db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(false).catch(() => {});
+        }
+        return;
+      }
+
+      stalledTicks = 0;
+      lastFrameCount = obtenerFramesDecodificados();
+      lastVideoTime = videoEl.currentTime;
+
+      if (isCurrentlyLive) {
+        if (videoEl.srcObject && videoEl.paused) {
+          intentarReproducirConAudio();
+        }
+        setTimeout(() => {
+          if (document.hidden || !isCurrentlyLive) return;
+          const st = peerConnection ? peerConnection.iceConnectionState : 'closed';
+          const cst = peerConnection ? (peerConnection.connectionState || '') : 'closed';
+          if (!peerConnection || st === 'failed' || st === 'disconnected' || st === 'closed' || cst === 'failed' || cst === 'closed') {
+            programarReconexion(150, isVideoPlaying, true);
+          } else if (relayActive) {
+            db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(true).catch(() => {});
+          } else if (isVideoPlaying && currentParentDepth < MAX_TREE_DEPTH) {
+            iniciarRelay();
+          }
+        }, 350);
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (isCurrentlyLive) {
+        programarReconexion(300, isVideoPlaying, true);
+      }
+    });
+
+    db.ref('stream/isLive').on('value', (snapshot) => {
+      isCurrentlyLive = !!snapshot.val();
+      if (isCurrentlyLive) {
+        actualizarConteoVisible();
+        offlineText.style.display = 'none';
+        loaderBox.style.display = 'flex';
+        registrarPresenciaEspectador();
+        iniciarEscuchaNodos();
+        conectarAlStream(false, true);
+        iniciarWatchdog();
+      } else {
+        videoEl.style.display = 'none';
+        ocultarIndicadoresCarga();
+        offlineText.style.display = 'flex';
+        isVideoPlaying = false;
+        ocultarControles();
+        detenerWatchdog();
+        detenerEscuchaNodos();
+        quitarPresenciaEspectador();
+        if (isFullscreen) togglePantallaCompleta();
+        cerrarConexionTotal();
+      }
+    });
+
+    function filtrarNodosValidos(nodes) {
+      const ahora = ahoraServidor();
+      const validos = [];
+      Object.entries(nodes || {}).forEach(([id, info]) => {
+        if (!info || id === myViewerNodeId) return;
+        const esAdmin = (info.role === 'admin');
+        if (!esAdmin) {
+          if (info.ready !== true) return;
+          const inactivo = info.lastSeen ? (ahora - info.lastSeen) : 0;
+          if (inactivo > 30000) return;
+        }
+        validos.push({
+          id: id,
+          role: info.role || 'viewer',
+          isDesktop: !!info.isDesktop,
+          depth: esAdmin ? 0 : (Number(info.depth) || 1),
+          maxSlots: Number(info.maxSlots) || MAX_RELAY_CHILDREN,
+          activeChildren: Number(info.activeChildren) || 0,
+          rand: Math.random()
+        });
+      });
+      return validos;
+    }
+
+    async function elegirMejorNodo(excluirId = null, forzarLectura = false) {
+      let nodes = cachedNodes;
+      let validos = forzarLectura ? [] : filtrarNodosValidos(nodes);
+
+      if (forzarLectura || validos.length === 0) {
+        const snap = await db.ref('stream/nodes').once('value');
+        nodes = snap.val() || {};
+        cachedNodes = nodes;
+        validos = filtrarNodosValidos(nodes);
+      }
+
+      if (validos.length === 0) return null;
+
+      const nowLocal = Date.now();
+      let candidatos = validos.filter((n) => {
+        if (excluirId && n.id === excluirId && validos.length > 1) return false;
+        const falloHace = failedParents[n.id] ? (nowLocal - failedParents[n.id]) : 999999;
+        return falloHace > 10000;
+      });
+
+      if (candidatos.length === 0) {
+        Object.keys(failedParents).forEach(k => delete failedParents[k]);
+        candidatos = validos.filter(n => !excluirId || n.id !== excluirId || validos.length === 1);
+      }
+
+      const conCupo = candidatos.filter(n => n.activeChildren < n.maxSlots);
+      const lista = conCupo.length > 0 ? conCupo : candidatos;
+
+      lista.sort((a, b) => {
+        if (a.depth !== b.depth) return a.depth - b.depth;
+        if (a.isDesktop !== b.isDesktop) return a.isDesktop ? -1 : 1;
+        if (a.activeChildren !== b.activeChildren) return a.activeChildren - b.activeChildren;
+        return a.rand - b.rand;
+      });
+
+      return lista[0];
+    }
+
+    async function conectarAlStream(silencioso = false, forzarLectura = false) {
+      if (!isCurrentlyLive) return;
+
+      const myAttempt = ++connectAttemptId;
+      limpiarConexionPendiente();
+
+      const usarCambioSuave = silencioso && isVideoPlaying && !!videoEl.srcObject;
+      if (!usarCambioSuave) {
+        cerrarConexionActivaSoloStream();
+        softReconnect.classList.remove('visible');
+        loaderBox.style.display = 'flex';
+      }
+
+      let nodoElegido = null;
+      try {
+        nodoElegido = await elegirMejorNodo(usarCambioSuave ? currentParentId : null, forzarLectura);
+      } catch (_) {}
+
+      if (myAttempt !== connectAttemptId || !isCurrentlyLive) return;
+
+      if (!nodoElegido) {
+        if (usarCambioSuave) softReconnect.classList.add('visible');
+        programarReconexion(1000, usarCambioSuave, true);
+        return;
+      }
+
+      const parentId = nodoElegido.id;
+      const linkId = myViewerNodeId + '_' + Math.random().toString(36).substr(2, 4);
+      const linkRef = db.ref('stream/links/' + parentId + '/' + linkId);
+      linkRef.onDisconnect().remove();
+
+      const pc = new RTCPeerConnection(servers);
+      const candidateQueue = [];
+      const fallbackStream = new MediaStream();
+
+      const connObj = {
+        pc: pc,
+        parentId: parentId,
+        parentRole: nodoElegido.role,
+        parentDepth: nodoElegido.depth,
+        linkId: linkId,
+        stream: null,
+        iceConnected: false,
+        promoted: false,
+        timeout: null,
+        softHintTimer: null
+      };
+      pendingConn = connObj;
+
+      if (usarCambioSuave) {
+        connObj.softHintTimer = setTimeout(() => {
+          if (pendingConn === connObj && !connObj.promoted && isCurrentlyLive) {
+            softReconnect.classList.add('visible');
+          }
+        }, 1200);
+      }
+
+      connObj.timeout = setTimeout(() => {
+        if (myAttempt === connectAttemptId && !connObj.iceConnected && isCurrentlyLive) {
+          failedParents[parentId] = Date.now();
+          if (pendingConn === connObj) limpiarConexionPendiente();
+          programarReconexion(250, usarCambioSuave, true);
+        }
+      }, 7000);
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && (pendingConn === connObj || currentLinkId === linkId)) {
+          linkRef.child('childCandidates').push(event.candidate.toJSON());
+        }
+      };
+
+      const intentarPromover = () => {
+        if (myAttempt !== connectAttemptId || !isCurrentlyLive || !connObj.stream) return;
+
+        if (usarCambioSuave && !connObj.iceConnected) {
+          const vTrack = connObj.stream.getVideoTracks()[0];
+          if (!vTrack || vTrack.muted) return;
+        }
+
+        if (!connObj.promoted) {
+          connObj.promoted = true;
+          if (connObj.softHintTimer) { clearTimeout(connObj.softHintTimer); connObj.softHintTimer = null; }
+          if (connObj.iceConnected && connObj.timeout) { clearTimeout(connObj.timeout); connObj.timeout = null; }
+          if (pendingConn === connObj) pendingConn = null;
+
+          cerrarConexionActivaSoloStream();
+
+          peerConnection = pc;
+          currentParentId = parentId;
+          currentParentRole = nodoElegido.role;
+          currentParentDepth = nodoElegido.depth;
+          currentLinkId = linkId;
+        }
+
+        incomingStream = connObj.stream;
+        if (videoEl.srcObject !== incomingStream) {
+          videoEl.srcObject = incomingStream;
+        }
+        intentarReproducirConAudio();
+        if (connObj.iceConnected) ocultarIndicadoresCarga();
+        actualizarTracksRelay(incomingStream);
+      };
+
+      pc.ontrack = (event) => {
+        event.track.onended = () => {
+          if (isCurrentlyLive && !document.hidden && peerConnection === pc && currentLinkId === linkId) {
+            failedParents[parentId] = Date.now();
+            iniciarCambioRapido(parentId, false);
+          }
+        };
+
+        if (event.streams && event.streams[0]) {
+          connObj.stream = event.streams[0];
+        } else {
+          fallbackStream.addTrack(event.track);
+          connObj.stream = fallbackStream;
+        }
+        intentarPromover();
+      };
+
+      const manejarEstadoICE = () => {
+        const st = pc.iceConnectionState;
+        const cst = pc.connectionState || '';
+        const esActiva = (peerConnection === pc && currentLinkId === linkId);
+        const esPendiente = (pendingConn === connObj);
+
+        if (!esActiva && !esPendiente) return;
+
+        if (st === 'connected' || st === 'completed' || cst === 'connected') {
+          connObj.iceConnected = true;
+          if (connObj.timeout) { clearTimeout(connObj.timeout); connObj.timeout = null; }
+          if (connObj.softHintTimer) { clearTimeout(connObj.softHintTimer); connObj.softHintTimer = null; }
+          intentarPromover();
+          if (esActiva) ocultarIndicadoresCarga();
+        } else if (st === 'failed' || cst === 'failed') {
+          failedParents[parentId] = Date.now();
+          if (esPendiente) limpiarConexionPendiente();
+          if (!document.hidden) {
+            iniciarCambioRapido(parentId, true);
+          }
+        } else if (st === 'disconnected' || cst === 'disconnected') {
+          const espera = (nodoElegido.role !== 'admin') ? 600 : 2500;
+          setTimeout(() => {
+            if (isCurrentlyLive && !document.hidden && peerConnection === pc && currentLinkId === linkId) {
+              if (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected') {
+                failedParents[parentId] = Date.now();
+                iniciarCambioRapido(parentId, false);
+              }
+            }
+          }, espera);
+        }
+      };
+
+      pc.oniceconnectionstatechange = manejarEstadoICE;
+      pc.onconnectionstatechange = manejarEstadoICE;
+
+      try {
+        const offer = await pc.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
+        if (myAttempt !== connectAttemptId) {
+          if (pendingConn === connObj) limpiarConexionPendiente();
+          return;
+        }
+        await pc.setLocalDescription(offer);
+        await linkRef.child('offer').set({ type: offer.type, sdp: offer.sdp });
+
+        linkRef.child('answer').on('value', async (snap) => {
+          const data = snap.val();
+          if (data && (pendingConn === connObj || currentLinkId === linkId) && !pc.currentRemoteDescription) {
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(data));
+              while (candidateQueue.length > 0) {
+                await pc.addIceCandidate(candidateQueue.shift()).catch(() => {});
+              }
+            } catch (_) {}
+          }
+        });
+
+        linkRef.child('parentCandidates').on('child_added', async (snap) => {
+          if ((pendingConn !== connObj && currentLinkId !== linkId) || !snap.val()) return;
+          try {
+            const cand = new RTCIceCandidate(snap.val());
+            if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+            else candidateQueue.push(cand);
+          } catch (_) {}
+        });
+      } catch (_) {
+        failedParents[parentId] = Date.now();
+        if (pendingConn === connObj) limpiarConexionPendiente();
+        programarReconexion(700, usarCambioSuave, true);
+      }
+    }
+
+    db.ref('chat').limitToLast(50).on('child_added', (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
+      const div = document.createElement('div');
+      div.className = 'msg';
+      const strong = document.createElement('strong');
+      strong.textContent = data.nombre || 'Hermano';
+      const span = document.createElement('span');
+      span.textContent = data.texto || '';
+      div.appendChild(strong);
+      div.appendChild(span);
+      chatArea.appendChild(div);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }, (error) => {
+      console.error('Error leyendo chat de Firebase:', error);
+    });
+
+    function enviarMensaje(e) {
+      e.preventDefault();
+      const nombre = nombreInput.value.trim();
+      const texto = msgInput.value.trim();
+      if (!nombre || !texto) return;
+      localStorage.setItem('ieb_nombre', nombre);
+      db.ref('chat').push({ nombre: nombre, texto: texto, timestamp: Date.now() }).catch((err) => {
+        console.error('Error enviando mensaje:', err);
+      });
+      msgInput.value = '';
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+  </script>
+</body>
+</html>
