@@ -17,7 +17,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
@@ -39,25 +39,34 @@
     }
 
     header {
-      background: #ffffff;
-      height: 46px;
+      background: linear-gradient(180deg, #ffffff 0%, #fdfafb 100%);
+      height: 48px;
       padding: 0 16px;
       display: flex;
       justify-content: center;
       align-items: center;
-      border-bottom: 1px solid #eef2f6;
+      border-bottom: 1px solid #f1e6e9;
+      box-shadow: 0 1px 3px rgba(74, 13, 28, 0.04);
       flex-shrink: 0;
       transition: height 0.2s ease, opacity 0.18s ease, border-color 0.2s ease;
       overflow: hidden;
     }
     h1 {
-      font-size: 15px !important;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 16.5px !important;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #0f172a;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #3b0816 0%, #7a142d 42%, #a61c3c 72%, #520d20 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: #6b1227;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      line-height: 1.2;
+      filter: drop-shadow(0 1px 1px rgba(82, 13, 32, 0.08));
     }
 
     /* Al abrir el teclado se oculta el título y se mantiene visible la transmisión arriba */
@@ -65,6 +74,7 @@
       height: 0;
       opacity: 0;
       border-bottom-color: transparent;
+      box-shadow: none;
     }
 
     .stage-wrapper {
@@ -343,6 +353,57 @@
       gap: 8px;
       background: #f8fafc;
     }
+
+    /* Esqueleto de carga profesional del chat */
+    .chat-skeleton {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: opacity 0.22s ease;
+    }
+    .chat-skeleton.fade-out {
+      opacity: 0;
+    }
+    .skel-msg {
+      background: #ffffff;
+      padding: 10px 13px;
+      border-radius: 14px;
+      border: 1px solid #eef2f6;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .skel-bar {
+      border-radius: 6px;
+      background: linear-gradient(90deg, #eef2f6 20%, #e2e8f0 50%, #eef2f6 80%);
+      background-size: 220% 100%;
+      animation: skelShimmer 1.35s ease-in-out infinite;
+    }
+    .skel-name {
+      height: 10px;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #e7eef9 20%, #dbe6f6 50%, #e7eef9 80%);
+      background-size: 220% 100%;
+      animation: skelShimmer 1.35s ease-in-out infinite;
+    }
+    .skel-line {
+      height: 12px;
+    }
+    .skel-msg:nth-child(2) .skel-bar,
+    .skel-msg:nth-child(2) .skel-name { animation-delay: 0.12s; }
+    .skel-msg:nth-child(3) .skel-bar,
+    .skel-msg:nth-child(3) .skel-name { animation-delay: 0.24s; }
+    .skel-msg:nth-child(4) .skel-bar,
+    .skel-msg:nth-child(4) .skel-name { animation-delay: 0.36s; }
+    .skel-msg:nth-child(5) .skel-bar,
+    .skel-msg:nth-child(5) .skel-name { animation-delay: 0.48s; }
+
+    @keyframes skelShimmer {
+      0% { background-position: 100% 0; }
+      100% { background-position: -100% 0; }
+    }
+
     .msg {
       background: #ffffff;
       padding: 9px 13px;
@@ -444,7 +505,7 @@
 <body>
   <div id="appShell" class="app-shell">
     <header>
-      <h1>I.E.B Cuerpo de Cristo</h1>
+      <h1>CUERPO DE CRISTO</h1>
     </header>
 
     <div class="stage-wrapper">
@@ -513,7 +574,32 @@
       </div>
     </div>
 
-    <div id="chatArea" class="chat-area"></div>
+    <div id="chatArea" class="chat-area">
+      <div id="chatSkeleton" class="chat-skeleton" aria-hidden="true">
+        <div class="skel-msg">
+          <div class="skel-name" style="width: 34%;"></div>
+          <div class="skel-bar skel-line" style="width: 82%;"></div>
+        </div>
+        <div class="skel-msg">
+          <div class="skel-name" style="width: 28%;"></div>
+          <div class="skel-bar skel-line" style="width: 94%;"></div>
+          <div class="skel-bar skel-line" style="width: 56%;"></div>
+        </div>
+        <div class="skel-msg">
+          <div class="skel-name" style="width: 40%;"></div>
+          <div class="skel-bar skel-line" style="width: 68%;"></div>
+        </div>
+        <div class="skel-msg">
+          <div class="skel-name" style="width: 31%;"></div>
+          <div class="skel-bar skel-line" style="width: 88%;"></div>
+          <div class="skel-bar skel-line" style="width: 42%;"></div>
+        </div>
+        <div class="skel-msg">
+          <div class="skel-name" style="width: 36%;"></div>
+          <div class="skel-bar skel-line" style="width: 74%;"></div>
+        </div>
+      </div>
+    </div>
 
     <form class="chat-form" onsubmit="enviarMensaje(event)">
       <div class="inputs-row">
@@ -758,7 +844,6 @@
     // --- MOTOR DE CALIDAD ADAPTATIVA SUAVE (PRIORIZA SIEMPRE BUENA CALIDAD SIN PARALIZARSE) ---
     function aplicarBufferSuave(pc, targetSec) {
       if (!pc || typeof pc.getReceivers !== 'function') return;
-      // Transición progresiva para amortiguar microcortes sin alterar el audio
       const delta = targetSec - currentBufferSec;
       currentBufferSec += Math.max(-0.05, Math.min(0.10, delta));
       const valorSec = Math.max(0.08, Math.min(0.50, currentBufferSec));
@@ -780,7 +865,6 @@
       lastSentQualityLevel = adaptiveQualityLevel;
       db.ref('stream/links/' + currentParentId + '/' + currentLinkId + '/q').set(adaptiveQualityLevel).catch(() => {});
 
-      // Si nuestra red cayó a calidad mínima, pausamos el relay para no pasar imagen borrosa a otros
       if (relayActive) {
         const nodoSaludable = !document.hidden && adaptiveQualityLevel >= 2;
         db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(nodoSaludable).catch(() => {});
@@ -873,7 +957,6 @@
 
         prevQualitySample = curr;
 
-        // Detecta congestión antes de que el video se congele
         const problemaSevero = (dFreezeDur >= 0.45) || (dFreeze >= 2) || (lossPct >= 9.5) || (rttMs >= 750) || (jbDelayMs >= 520);
         const problemaModerado = (lossPct >= 3.2) || (dFreeze >= 1) || (dropPct >= 14) || (rttMs >= 430) || (jbDelayMs >= 300) || (jitterMs >= 65);
         const redLimpia = (lossPct < 1.2) && (dFreeze === 0) && (dropPct < 5) && (rttMs < 320) && (jbDelayMs < 230) && (jitterMs < 40);
@@ -888,7 +971,6 @@
           qualityBadStreak = 0;
           qualityGoodStreak += 1;
         } else {
-          // Zona intermedia: mantiene estable sin oscilar
           qualityBadStreak = Math.max(0, qualityBadStreak - 1);
           qualityGoodStreak = 0;
         }
@@ -897,13 +979,11 @@
         const ahoraMs = Date.now();
 
         if (qualityBadStreak >= 2 && adaptiveQualityLevel > 0) {
-          // Baja 1 escalón suave (nunca de golpe de 3 a 0 para mantener comodidad visual)
           nuevoNivel = adaptiveQualityLevel - 1;
           qualityBadStreak = 0;
           qualityGoodStreak = 0;
           lastDowngradeAt = ahoraMs;
         } else if (qualityGoodStreak >= 3 && adaptiveQualityLevel < 3 && (ahoraMs - lastDowngradeAt) >= 8000) {
-          // Prioriza volver suavemente a la máxima nitidez cuando la red está estable (~6-8s limpios)
           nuevoNivel = adaptiveQualityLevel + 1;
           qualityGoodStreak = 0;
         }
@@ -913,7 +993,6 @@
           publicarCalidadDeseada(false);
         }
 
-        // Búfer suave dinámico según el nivel actual y el jitter puntual
         const baseBuf = (QUALITY_PROFILES[adaptiveQualityLevel] || QUALITY_PROFILES[3]).bufferSec;
         const extraBuf = problemaModerado ? 0.08 : 0;
         aplicarBufferSuave(pc, baseBuf + extraBuf);
@@ -1112,7 +1191,6 @@
             } catch (_) {}
           }
         } catch (_) {
-          // Respaldo compatible si el navegador no soporta scaleResolutionDownBy o degradationPreference
           try {
             const pFallback = sender.getParameters();
             if (!pFallback.encodings || pFallback.encodings.length === 0) pFallback.encodings = [{}];
@@ -1228,7 +1306,6 @@
 
           incomingStream.getTracks().forEach(track => pc.addTrack(track, incomingStream));
 
-          // Escucha solicitudes suaves de calidad del espectador hijo
           childRef.child('q').on('value', (qSnap) => {
             const qVal = qSnap.val();
             if (qVal === null || qVal === undefined || relayConnections[childId] !== entry) return;
@@ -1772,7 +1849,30 @@
       }
     }
 
-    db.ref('chat').limitToLast(50).on('child_added', (snapshot) => {
+    // --- CHAT CON ESQUELETO DE CARGA ---
+    const chatSkeleton = document.getElementById('chatSkeleton');
+    function quitarEsqueletoChat(inmediato = false) {
+      if (!chatSkeleton || !chatSkeleton.parentNode) return;
+      if (inmediato) {
+        chatSkeleton.remove();
+        return;
+      }
+      chatSkeleton.classList.add('fade-out');
+      setTimeout(() => {
+        if (chatSkeleton && chatSkeleton.parentNode) chatSkeleton.remove();
+      }, 220);
+    }
+
+    const chatQuery = db.ref('chat').limitToLast(50);
+
+    chatQuery.once('value', () => {
+      quitarEsqueletoChat(false);
+    }, () => {
+      quitarEsqueletoChat(true);
+    });
+
+    chatQuery.on('child_added', (snapshot) => {
+      quitarEsqueletoChat(true);
       const data = snapshot.val();
       if (!data) return;
       const div = document.createElement('div');
@@ -1786,6 +1886,7 @@
       chatArea.appendChild(div);
       chatArea.scrollTop = chatArea.scrollHeight;
     }, (error) => {
+      quitarEsqueletoChat(true);
       console.error('Error leyendo chat de Firebase:', error);
     });
 
