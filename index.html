@@ -17,12 +17,12 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
     html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; height: 100%; overflow: hidden; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
     body { background: #f8fafc; color: #0f172a; height: 100%; overflow: hidden; }
 
     /* Contenedor fijo sincronizado con visualViewport para que el teclado nunca tape el video */
@@ -39,34 +39,63 @@
     }
 
     header {
-      background: linear-gradient(180deg, #ffffff 0%, #fdfafb 100%);
-      height: 48px;
-      padding: 0 16px;
+      background: linear-gradient(90deg, #4a0d1e 0%, #6b142c 52%, #8e1f3d 100%);
+      height: 42px;
+      padding: 0 14px;
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #f1e6e9;
-      box-shadow: 0 1px 3px rgba(74, 13, 28, 0.04);
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 1px 4px rgba(45, 7, 18, 0.22);
       flex-shrink: 0;
       transition: height 0.2s ease, opacity 0.18s ease, border-color 0.2s ease;
       overflow: hidden;
     }
     h1 {
-      font-family: 'Cinzel', Georgia, serif;
-      font-size: 16.5px !important;
+      font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+      font-size: 14px !important;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      background: linear-gradient(135deg, #3b0816 0%, #7a142d 42%, #a61c3c 72%, #520d20 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      color: #6b1227;
+      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       line-height: 1.2;
-      filter: drop-shadow(0 1px 1px rgba(82, 13, 32, 0.08));
+    }
+
+    .nav-transmitir {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 11.5px !important;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-transmitir:hover,
+    .nav-transmitir:active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+    .transmitir-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ef4444;
+      opacity: 0.85;
+      flex-shrink: 0;
     }
 
     /* Al abrir el teclado se oculta el título y se mantiene visible la transmisión arriba */
@@ -506,6 +535,10 @@
   <div id="appShell" class="app-shell">
     <header>
       <h1>CUERPO DE CRISTO</h1>
+      <a href="#" class="nav-transmitir" aria-label="Transmitir">
+        <span class="transmitir-dot"></span>
+        <span>Transmitir</span>
+      </a>
     </header>
 
     <div class="stage-wrapper">
