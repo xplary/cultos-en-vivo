@@ -12,7 +12,14 @@
   <style>
     html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
-    body { background: #faf7f8; color: #1c1014; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    body {
+      background: #0e070a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
 
     /* Pantalla de ingreso profesional en tono vino */
     .login-overlay {
@@ -35,7 +42,7 @@
       display: flex;
       flex-direction: column;
       gap: 13px;
-      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
       overflow: hidden;
     }
     .login-card::before {
@@ -105,17 +112,16 @@
     }
     .error-msg { color: #b91c1c; font-size: 13px !important; font-weight: 600; text-align: center; display: none; }
 
-    /* Navbar profesional */
+    /* Barra superior estilo Meet oscura con identidad vino */
     header {
-      background: linear-gradient(180deg, #ffffff 0%, #fdf9fa 100%);
+      background: linear-gradient(180deg, #1b0b11 0%, #12080c 100%);
       height: 48px;
       padding: 0 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      border-bottom: 1px solid #f0e3e7;
-      box-shadow: 0 1px 3px rgba(74, 13, 28, 0.05);
+      border-bottom: 1px solid rgba(244, 198, 212, 0.1);
       flex-shrink: 0;
     }
     h1 {
@@ -124,30 +130,29 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      background: linear-gradient(135deg, #3b0816 0%, #7a142d 42%, #a61c3c 72%, #520d20 100%);
+      background: linear-gradient(135deg, #fff1f4 0%, #f9b4c4 48%, #e11d48 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      color: #6b1227;
+      color: #f9b4c4;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       min-width: 0;
       flex: 1;
-      filter: drop-shadow(0 1px 1px rgba(82, 13, 32, 0.08));
     }
     .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .viewer-pill {
       display: none;
       align-items: center;
       gap: 4px;
-      background: #fdf2f5;
-      color: #7a142d;
+      background: rgba(138, 22, 50, 0.28);
+      color: #ffdce5;
       padding: 4px 9px;
       border-radius: 999px;
       font-size: 11px !important;
       font-weight: 700;
-      border: 1px solid #f1d2dc;
+      border: 1px solid rgba(251, 182, 206, 0.24);
     }
     .viewer-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
     .badge {
@@ -159,14 +164,14 @@
       flex-shrink: 0;
     }
     .badge.offline {
-      background: #f3ecee;
-      color: #6b535b;
-      border: 1px solid #e7d9de;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbb8bf;
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
     .badge.live {
       background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
       color: #ffffff;
-      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.32);
+      box-shadow: 0 2px 10px rgba(220, 38, 38, 0.42);
     }
 
     .main-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -175,9 +180,11 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      background: linear-gradient(180deg, #160a0e 0%, #0b0507 100%);
+      background: radial-gradient(circle at 50% 0%, #1c0c12 0%, #0e070a 65%, #090406 100%);
+      position: relative;
     }
 
+    /* Escenario vertical estilo Meet (tarjetas grandes que llenan la pantalla) */
     .meet-grid {
       position: relative;
       flex: 1;
@@ -185,83 +192,179 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      align-items: center;
+      align-items: stretch;
       gap: 10px;
-      padding: 10px;
+      padding: 10px 12px 6px;
       overflow: hidden;
     }
+
     .cam-card {
       position: relative;
+      flex: 1;
       width: 100%;
-      max-width: 340px;
-      aspect-ratio: 16 / 9;
-      background: #000000;
-      border-radius: 12px;
+      min-height: 0;
+      background: #170d11;
+      border-radius: 18px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #b7a2a9;
       font-weight: 600;
-      font-size: 12px !important;
+      font-size: 13px !important;
       text-align: center;
       padding: 0;
-      border: 2.5px solid #351f27;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
-      flex-shrink: 0;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      border: 2px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, flex 0.2s ease;
     }
     .cam-card.broadcasting {
       border-color: #e11d48 !important;
-      box-shadow: 0 0 0 1px rgba(225, 29, 72, 0.35), 0 0 16px rgba(225, 29, 72, 0.5);
+      box-shadow: 0 0 0 1px rgba(225, 29, 72, 0.4), 0 0 18px rgba(225, 29, 72, 0.45);
     }
-    .cam-card video { width: 100%; height: 100%; object-fit: contain; background: #000000; transform: translateZ(0); }
-    .cam-label {
+    .cam-card.broadcasting-cam {
+      border-color: #fb7185 !important;
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.35);
+    }
+    .cam-card video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000000;
+      transform: translateZ(0);
+    }
+    .cam-card.is-screen-main video,
+    .cam-card.no-cam-card video {
+      object-fit: contain;
+      background: #070406;
+    }
+
+    /* Ajustes visuales cuando alguien comparte pantalla */
+    .meet-grid.screen-mode .cam-card.is-screen-main {
+      flex: 1.85;
+    }
+    .meet-grid.screen-mode .cam-card.is-side-cam {
+      flex: 0.92;
+    }
+    .meet-grid.screen-mode .cam-card.is-screen-solo {
+      flex: 1;
+    }
+    .cam-card.hidden-during-screen {
+      display: none !important;
+    }
+
+    /* Mini vista PiP cuando el propio admin comparte pantalla con su cámara encendida */
+    .local-cam-pip {
       position: absolute;
-      bottom: 6px;
-      left: 6px;
-      background: rgba(18, 7, 11, 0.76);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      padding: 3px 9px;
-      border-radius: 6px;
-      font-size: 11px !important;
-      font-weight: 600;
-      max-width: 80%;
+      right: 10px;
+      bottom: 10px;
+      width: 104px;
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #140a0e;
+      border: 2px solid rgba(251, 113, 133, 0.85);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      z-index: 4;
+      display: none;
+    }
+    .local-cam-pip.visible {
+      display: block;
+    }
+    .local-cam-pip video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+    }
+    .pip-badge {
+      position: absolute;
+      left: 5px;
+      bottom: 5px;
+      background: rgba(18, 7, 11, 0.78);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 9.5px !important;
+      font-weight: 700;
+      max-width: calc(100% - 10px);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .cam-label {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(18, 7, 11, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11.5px !important;
+      font-weight: 600;
+      max-width: 72%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 3;
+    }
     .cam-off-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(135deg, #211016 0%, #140a0e 100%);
+      background: radial-gradient(circle at 50% 45%, #2a131c 0%, #15090e 100%);
       display: none;
       align-items: center;
       justify-content: center;
-      color: #c7b2b9;
+      color: #d6c2c9;
       font-weight: 600;
-      font-size: 12px !important;
-      padding: 8px;
+      font-size: 13px !important;
+      padding: 12px;
       text-align: center;
+      z-index: 2;
+    }
+
+    /* Indicador sutil del modo de pantalla compartida */
+    .stream-mode-badge {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      z-index: 6;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(82, 13, 32, 0.88) 0%, rgba(159, 18, 57, 0.88) 100%);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      color: #fff1f4;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 164, 175, 0.35);
+      font-size: 10.5px !important;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .stream-mode-badge.visible {
+      display: inline-flex;
     }
 
     /* Medidor sutil de subida y estabilidad */
     .net-meter {
       position: absolute;
-      top: 7px;
-      right: 8px;
+      top: 16px;
+      right: 18px;
       z-index: 6;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(20, 8, 13, 0.8);
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
+      background: rgba(18, 7, 11, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       color: #f3e8ec;
-      padding: 4px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid rgba(244, 198, 212, 0.2);
       font-size: 10.5px !important;
@@ -297,9 +400,9 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      background: linear-gradient(90deg, #2d0914 0%, #4a1022 50%, #2d0914 100%);
+      background: linear-gradient(90deg, #2d0914 0%, #520d20 50%, #2d0914 100%);
       color: #ffdce5;
-      padding: 5px;
+      padding: 6px;
       font-size: 12px !important;
       font-weight: 600;
       flex-shrink: 0;
@@ -314,76 +417,116 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Barra de controles */
-    .controls {
+    /* Dock inferior flotante estilo Google Meet móvil */
+    .controls-wrap {
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
       display: flex;
-      gap: 5px;
-      padding: 6px 8px;
-      background: #ffffff;
-      border-top: 1px solid #f0e3e7;
+      justify-content: center;
       flex-shrink: 0;
-      height: 50px;
+      background: transparent;
     }
-    .btn {
-      flex: 1;
-      height: 100%;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      font-size: 11px !important;
-      font-weight: 700;
+    .controls {
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(27, 12, 18, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(244, 198, 212, 0.14);
+      border-radius: 32px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+    .ctrl-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #2c1920;
+      color: #f8edf0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      padding: 0 4px;
-      white-space: nowrap;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .btn:active { transform: scale(0.96); }
-    .btn-sec {
-      background: #f6eff1;
-      color: #2c151d;
-      border-color: #eadce1;
+    .ctrl-btn svg {
+      width: 20px;
+      height: 20px;
     }
-    .btn-sec.off {
-      background: #fee2e2;
-      color: #991b1b;
-      border-color: #fecaca;
+    .ctrl-btn:active {
+      transform: scale(0.92);
     }
-    .btn-icon {
-      flex: 0.5;
-      background: #f6eff1;
-      color: #2c151d;
-      border-color: #eadce1;
-      font-size: 14px !important;
-    }
-    .btn-icon.active {
-      background: linear-gradient(135deg, #fce7ef 0%, #f7d5e2 100%);
+    .ctrl-btn.off {
+      background: #f8d7df;
       color: #7a142d;
-      border-color: #e4b0c3;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      border-color: #f3b8c6;
     }
-    .btn-live {
-      background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+    .ctrl-btn.active {
+      background: linear-gradient(135deg, #520d20 0%, #8a1632 60%, #b51f43 100%);
       color: #ffffff;
-      flex: 1.28;
-      font-size: 11.5px !important;
-      letter-spacing: 0.03em;
-      box-shadow: 0 2px 7px rgba(22, 163, 74, 0.28);
-    }
-    .btn-live.active {
-      background: linear-gradient(135deg, #520d20 0%, #9f1239 55%, #dc2626 100%);
-      box-shadow: 0 2px 9px rgba(159, 18, 57, 0.35);
+      border-color: rgba(253, 164, 175, 0.45);
+      box-shadow: 0 3px 12px rgba(138, 22, 50, 0.45);
     }
 
-    /* Sección de chat con cabecera y botón de vaciar */
-    .chat-section {
-      height: 174px;
+    /* Botón píldora derecho (reemplaza el botón rojo de colgar de Meet por Stream) */
+    .btn-live-pill {
+      height: 46px;
+      min-width: 72px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: linear-gradient(135deg, #520d20 0%, #8a1632 55%, #b91c43 100%);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 11.5px !important;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
       flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      border-top: 1px solid #ece0e4;
-      background: #faf7f8;
+      box-shadow: 0 4px 14px rgba(138, 22, 50, 0.48);
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
+    .btn-live-pill svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+    .btn-live-pill:active {
+      transform: scale(0.94);
+    }
+    .btn-live-pill.active {
+      background: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #ef4444 100%);
+      border-color: rgba(254, 202, 202, 0.45);
+      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.55);
+    }
+
+    @media (max-width: 375px) {
+      .controls { gap: 5px; padding: 7px 8px; }
+      .ctrl-btn { width: 42px; height: 42px; }
+      .ctrl-btn svg { width: 18px; height: 18px; }
+      .btn-live-pill { height: 42px; min-width: 64px; padding: 0 11px; font-size: 10.5px !important; gap: 4px; }
+    }
+
+    /* En modo VERTICAL se elimina/oculta el chat por completo */
+    .chat-section {
+      display: none;
+      flex-direction: column;
+      background: #faf7f8;
+      color: #1c1014;
+    }
+
     .chat-topbar {
-      height: 30px;
+      height: 34px;
       padding: 0 10px;
       background: linear-gradient(180deg, #ffffff 0%, #fcf7f9 100%);
       border-bottom: 1px solid #f0e3e7;
@@ -412,28 +555,17 @@
       font-size: 10.5px !important;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+      transition: background 0.15s ease, transform 0.12s ease;
     }
-    .clear-chat-btn:hover {
-      background: #f9e1e9;
-    }
-    .clear-chat-btn:active {
-      transform: scale(0.95);
-    }
-    .clear-chat-btn:disabled {
-      opacity: 0.55;
-      cursor: wait;
-    }
-    .clear-chat-btn svg {
-      width: 11px;
-      height: 11px;
-      flex-shrink: 0;
-    }
+    .clear-chat-btn:hover { background: #f9e1e9; }
+    .clear-chat-btn:active { transform: scale(0.95); }
+    .clear-chat-btn:disabled { opacity: 0.55; cursor: wait; }
+    .clear-chat-btn svg { width: 11px; height: 11px; flex-shrink: 0; }
 
     .chat-area {
       flex: 1;
       overflow-y: auto;
-      padding: 7px 9px;
+      padding: 8px 9px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -458,7 +590,7 @@
 
     .chat-form {
       background: #ffffff;
-      padding: 5px 8px;
+      padding: 6px 8px;
       border-top: 1px solid #efe4e8;
       display: flex;
       gap: 6px;
@@ -469,7 +601,7 @@
       flex: 1;
       min-width: 0;
       height: 100%;
-      padding: 0 12px;
+      padding: 0 11px;
       background: #f6eff1;
       color: #1c1014;
       border: 1.5px solid transparent;
@@ -488,27 +620,70 @@
       color: #ffffff;
       border: none;
       border-radius: 10px;
-      padding: 0 14px;
+      padding: 0 12px;
       font-weight: 700;
       font-size: 12.5px !important;
       flex-shrink: 0;
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(122, 20, 45, 0.25);
-      transition: transform 0.12s ease, filter 0.15s ease;
     }
-    .send-btn:active {
-      transform: scale(0.96);
-      filter: brightness(0.92);
-    }
+    .send-btn:active { transform: scale(0.96); }
 
+    /* Modo HORIZONTAL: cámaras lado a lado + chat habilitado a la derecha */
     @media (orientation: landscape) {
       header { height: 40px; }
       h1 { font-size: 14px !important; }
       .main-layout { flex-direction: row; }
       .video-section { flex: 1; min-width: 0; }
-      .meet-grid { flex-direction: row; padding: 8px; gap: 8px; }
-      .cam-card { flex: 1; width: auto; max-width: 50%; max-height: 100%; }
-      .chat-section { width: 235px; height: auto; border-top: none; border-left: 1px solid #ece0e4; }
+      .meet-grid {
+        flex-direction: row;
+        padding: 8px 10px 4px;
+        gap: 8px;
+      }
+      .cam-card {
+        flex: 1;
+        width: auto;
+        height: 100%;
+        border-radius: 14px;
+      }
+      .meet-grid.screen-mode .cam-card.is-screen-main {
+        flex: 2.3;
+      }
+      .meet-grid.screen-mode .cam-card.is-side-cam {
+        flex: 0.9;
+      }
+      .local-cam-pip {
+        width: 96px;
+        aspect-ratio: 4 / 3;
+      }
+      .controls-wrap {
+        padding: 6px 10px 8px;
+      }
+      .controls {
+        max-width: 400px;
+        padding: 6px 10px;
+      }
+      .ctrl-btn {
+        width: 40px;
+        height: 40px;
+      }
+      .ctrl-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+      .btn-live-pill {
+        height: 40px;
+        min-width: 70px;
+        padding: 0 13px;
+        font-size: 11px !important;
+      }
+      .chat-section {
+        display: flex;
+        width: 245px;
+        height: auto;
+        border-left: 1px solid #301720;
+        flex-shrink: 0;
+      }
     }
   </style>
 </head>
@@ -539,7 +714,9 @@
 
   <div class="main-layout">
     <div class="video-section">
-      <div class="meet-grid">
+      <div id="meetGrid" class="meet-grid">
+        <div id="streamModeBadge" class="stream-mode-badge"></div>
+
         <div id="netMeter" class="net-meter" onclick="this.classList.toggle('expanded')" title="Subida y estabilidad (toca para ver detalle)">
           <span class="net-dot"></span>
           <span id="netMainText">Midiendo red...</span>
@@ -549,8 +726,13 @@
         <div id="cardLocal" class="cam-card">
           <video id="localVideo" autoplay playsinline muted></video>
           <div id="localOffOverlay" class="cam-off-overlay">Activando cámara...</div>
+          <div id="localCamPipWrap" class="local-cam-pip">
+            <video id="localCamPip" autoplay playsinline muted></video>
+            <span class="pip-badge">Tu cámara</span>
+          </div>
           <span id="labelLocal" class="cam-label">Hno. ...</span>
         </div>
+
         <div id="cardRemote" class="cam-card">
           <span id="dirigenteWait">Esperando hermano...</span>
           <video id="dirigenteVideo" autoplay playsinline style="display:none;"></video>
@@ -559,18 +741,83 @@
         </div>
       </div>
 
+      <!-- Video oculto para alimentar la cámara local al compositor mientras se comparte pantalla -->
+      <video id="localCamHidden" autoplay playsinline muted style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;"></video>
+
       <div id="streamLoader" class="stream-loader">
         <div class="mini-spin"></div>
         <span>Iniciando transmisión en vivo...</span>
       </div>
 
-      <div class="controls">
-        <button type="button" id="micBtn" class="btn btn-sec" onclick="toggleMic()">🎤 Micro</button>
-        <button type="button" id="camBtn" class="btn btn-sec" onclick="toggleCam()">📷 Cám</button>
-        <button type="button" class="btn btn-icon" onclick="cambiarCamara()" title="Voltear cámara">🔄</button>
-        <button type="button" id="screenBtn" class="btn btn-icon" onclick="togglePantalla()" title="Compartir pantalla">🖥️</button>
-        <button type="button" id="rotateBtn" class="btn btn-icon" onclick="toggleOrientacion()" title="Girar a horizontal">📱</button>
-        <button type="button" id="liveBtn" class="btn btn-live" onclick="toggleTransmision()">TRANSMITIR</button>
+      <div class="controls-wrap">
+        <div class="controls">
+          <button type="button" id="camBtn" class="ctrl-btn" onclick="toggleCam()" title="Activar o apagar cámara" aria-label="Cámara">
+            <svg id="iconCamOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="23 7 16 12 23 17 23 7"></polygon>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+            </svg>
+            <svg id="iconCamOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+
+          <button type="button" id="micBtn" class="ctrl-btn" onclick="toggleMic()" title="Activar o silenciar micrófono" aria-label="Micrófono">
+            <svg id="iconMicOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <svg id="iconMicOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+              <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+              <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </button>
+
+          <button type="button" id="screenBtn" class="ctrl-btn" onclick="togglePantalla()" title="Compartir pantalla" aria-label="Compartir pantalla">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+              <polyline points="9 10 12 7 15 10"></polyline>
+              <line x1="12" y1="7" x2="12" y2="14"></line>
+            </svg>
+          </button>
+
+          <button type="button" id="flipBtn" class="ctrl-btn" onclick="cambiarCamara()" title="Voltear cámara" aria-label="Voltear cámara">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 4v6h-6"></path>
+              <path d="M1 20v-6h6"></path>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+
+          <button type="button" id="rotateBtn" class="ctrl-btn" onclick="toggleOrientacion()" title="Girar a horizontal (ver chat)" aria-label="Girar a horizontal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="2" width="12" height="20" rx="2" ry="2" transform="rotate(90 12 12)"></rect>
+              <path d="M4 18a9 9 0 0 0 5 3"></path>
+              <polyline points="6 21 9 21 8.5 18"></polyline>
+            </svg>
+          </button>
+
+          <button type="button" id="liveBtn" class="btn-live-pill" onclick="toggleTransmision()" title="Iniciar o detener transmisión" aria-label="Transmitir">
+            <svg id="iconLiveStart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="2"></circle>
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49"></path>
+              <path d="M7.76 16.24a6 6 0 0 1 0-8.49"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              <path d="M4.93 19.07a10 10 0 0 1 0-14.14"></path>
+            </svg>
+            <svg id="iconLiveStop" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+              <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
+            </svg>
+            <span id="liveBtnText">LIVE</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -640,9 +887,14 @@
     // Referencias DOM
     const nameInput = document.getElementById('adminNameInput');
     const loginError = document.getElementById('loginError');
+    const meetGridEl = document.getElementById('meetGrid');
+    const streamModeBadgeEl = document.getElementById('streamModeBadge');
     const netMeterEl = document.getElementById('netMeter');
     const netMainTextEl = document.getElementById('netMainText');
     const netDetailTextEl = document.getElementById('netDetailText');
+    const localCamHiddenEl = document.getElementById('localCamHidden');
+    const localCamPipWrapEl = document.getElementById('localCamPipWrap');
+    const localCamPipEl = document.getElementById('localCamPip');
 
     // Estado global declarado antes de inicializar Firebase o eventos
     let db = null;
@@ -674,13 +926,26 @@
     let noCamTick = 0;
     let silentAudioCtx = null;
 
-    // Estado de compartir pantalla
+    // Estado de compartir pantalla y compositor (Pantalla principal + Cámara al lado)
     let screenStream = null;
     let isSharingScreen = false;
+    let remoteSharingActive = false;
     let savedCamTrack = null;
+    let savedCamStream = null;
     let savedCamWasEnabled = true;
     let savedMicTrack = null;
     let screenMixCtx = null;
+    let localCamUpdatedAt = 0;
+
+    let compositeCanvas = null;
+    let compositeStream = null;
+    let compositeVideoTrack = null;
+    let compositeWorker = null;
+    let compositeInterval = null;
+    let compositeMixCtx = null;
+    let compositeKey = null;
+    let compositeConfig = null;
+    let activeScreenSideState = { screenOwner: null, camOwner: null };
 
     let pcMeet = null;
     let activePeerId = null;
@@ -740,8 +1005,12 @@
       }
     });
 
+    function alguienCompartiendoPantalla() {
+      return isSharingScreen || remoteSharingActive;
+    }
+
     function obtenerFpsOptimo() {
-      return isSharingScreen ? SCREEN_FPS : ECO_FPS;
+      return alguienCompartiendoPantalla() ? SCREEN_FPS : ECO_FPS;
     }
 
     function obtenerBitrateAudioOptimo() {
@@ -753,7 +1022,7 @@
 
     function obtenerBitrateOptimo() {
       const count = Object.keys(viewerConnections).length;
-      if (isSharingScreen) {
+      if (alguienCompartiendoPantalla()) {
         if (isMobileDevice) {
           return count <= 2 ? 1500000 : 1100000;
         }
@@ -772,7 +1041,7 @@
     }
 
     function obtenerMaxSlotsActual() {
-      return isSharingScreen ? MAX_DIRECT_VIEWERS_SCREEN : MAX_DIRECT_VIEWERS;
+      return alguienCompartiendoPantalla() ? MAX_DIRECT_VIEWERS_SCREEN : MAX_DIRECT_VIEWERS;
     }
 
     function aplicarHintNitidez(stream) {
@@ -816,6 +1085,29 @@
         });
       }
       await Promise.all(tareas);
+    }
+
+    function localCamEstaActiva() {
+      if (!hasRealCamera) return false;
+      if (isSharingScreen) {
+        return !!(savedCamTrack && savedCamTrack.enabled && savedCamTrack.readyState !== 'ended');
+      }
+      const vTrack = localStream ? localStream.getVideoTracks()[0] : null;
+      return !!(vTrack && vTrack.enabled && vTrack.readyState !== 'ended');
+    }
+
+    function vincularPreviewCamaraGuardada() {
+      if (savedCamTrack && savedCamTrack.readyState !== 'ended') {
+        savedCamStream = new MediaStream([savedCamTrack]);
+        localCamHiddenEl.srcObject = savedCamStream;
+        localCamHiddenEl.play().catch(() => {});
+        localCamPipEl.srcObject = savedCamStream;
+        localCamPipEl.play().catch(() => {});
+      } else {
+        savedCamStream = null;
+        localCamHiddenEl.srcObject = null;
+        localCamPipEl.srcObject = null;
+      }
     }
 
     // --- GENERADOR DE VIDEO "NO CAM" Y AUDIO DE RESPALDO ---
@@ -889,30 +1181,44 @@
 
     function actualizarUISegunDispositivos() {
       const camBtn = document.getElementById('camBtn');
+      const iconCamOn = document.getElementById('iconCamOn');
+      const iconCamOff = document.getElementById('iconCamOff');
       const micBtn = document.getElementById('micBtn');
+      const iconMicOn = document.getElementById('iconMicOn');
+      const iconMicOff = document.getElementById('iconMicOff');
       const localOverlay = document.getElementById('localOffOverlay');
+      const cardLocal = document.getElementById('cardLocal');
+
+      const camActiva = localCamEstaActiva();
+      cardLocal.classList.toggle('no-cam-card', !hasRealCamera && !isSharingScreen);
 
       if (!hasRealCamera) {
         camBtn.classList.add('off');
-        camBtn.textContent = '🚫 NO CAM';
+        iconCamOn.style.display = 'none';
+        iconCamOff.style.display = 'block';
         localOverlay.style.display = 'none';
       } else {
-        const vTrack = localStream ? localStream.getVideoTracks()[0] : null;
-        const camActiva = vTrack ? vTrack.enabled : true;
         camBtn.classList.toggle('off', !camActiva);
-        camBtn.textContent = camActiva ? '📷 Cám' : '🚫 Off';
+        iconCamOn.style.display = camActiva ? 'block' : 'none';
+        iconCamOff.style.display = camActiva ? 'none' : 'block';
         localOverlay.textContent = 'Cámara apagada';
         localOverlay.style.display = (isSharingScreen || camActiva) ? 'none' : 'flex';
       }
 
+      // Muestra mini cámara local sobre la pantalla compartida si el propio admin la tiene activa
+      const mostrarPipLocal = isSharingScreen && camActiva && activeScreenSideState.camOwner === 'local';
+      localCamPipWrapEl.classList.toggle('visible', mostrarPipLocal);
+
       if (!hasRealMic) {
         micBtn.classList.add('off');
-        micBtn.textContent = '🔇 Sin Mic';
+        iconMicOn.style.display = 'none';
+        iconMicOff.style.display = 'block';
       } else {
         const aTrack = savedMicTrack || (localStream ? localStream.getAudioTracks()[0] : null);
         const micActivo = aTrack ? aTrack.enabled : true;
         micBtn.classList.toggle('off', !micActivo);
-        micBtn.textContent = micActivo ? '🎤 Micro' : '🔇 Mudo';
+        iconMicOn.style.display = micActivo ? 'block' : 'none';
+        iconMicOff.style.display = micActivo ? 'none' : 'block';
       }
     }
 
@@ -932,6 +1238,228 @@
       }
     }
 
+    // --- COMPOSITOR EN TIEMPO REAL: PANTALLA PRINCIPAL + CÁMARA ACTIVA AL LADO ---
+    function trazarRectRedondeado(ctx, x, y, w, h, r) {
+      const radio = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radio, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radio);
+      ctx.arcTo(x + w, y + h, x, y + h, radio);
+      ctx.arcTo(x, y + h, x, y, radio);
+      ctx.arcTo(x, y, x + w, y, radio);
+      ctx.closePath();
+    }
+
+    function dibujarCuadroCompositor() {
+      if (!compositeCanvas || !compositeConfig) return;
+      const ctx = compositeCanvas.getContext('2d');
+      if (!ctx) return;
+
+      const W = compositeCanvas.width;
+      const H = compositeCanvas.height;
+      const pad = Math.round(W * 0.012);
+      const gap = Math.round(W * 0.012);
+      const camW = Math.round(W * 0.24);
+      const screenX = pad;
+      const screenY = pad;
+      const screenW = W - (pad * 2) - gap - camW;
+      const screenH = H - (pad * 2);
+
+      // Fondo oscuro vino-carbón
+      ctx.fillStyle = '#0d0609';
+      ctx.fillRect(0, 0, W, H);
+
+      // 1) Área principal: Pantalla compartida (contain para no recortar texto ni diapositivas)
+      ctx.save();
+      trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
+      ctx.fillStyle = '#000000';
+      ctx.fill();
+      ctx.clip();
+
+      const sEl = compositeConfig.screenEl;
+      if (sEl && sEl.readyState >= 2 && sEl.videoWidth > 0 && sEl.videoHeight > 0) {
+        const sRatio = sEl.videoWidth / sEl.videoHeight;
+        const boxRatio = screenW / screenH;
+        let dw = screenW, dh = screenH, dx = screenX, dy = screenY;
+        if (sRatio > boxRatio) {
+          dh = screenW / sRatio;
+          dy = screenY + (screenH - dh) / 2;
+        } else {
+          dw = screenH * sRatio;
+          dx = screenX + (screenW - dw) / 2;
+        }
+        ctx.drawImage(sEl, dx, dy, dw, dh);
+      }
+      ctx.restore();
+
+      // Borde sutil del escenario principal
+      ctx.save();
+      trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 2) Recuadro al ladito: Cámara activa (cover centrado en el rostro)
+      const camX = screenX + screenW + gap;
+      const camH = Math.min(screenH, Math.round(camW * 1.32));
+      const camY = Math.round((H - camH) / 2);
+
+      ctx.save();
+      trazarRectRedondeado(ctx, camX, camY, camW, camH, 16);
+      ctx.fillStyle = '#190d12';
+      ctx.fill();
+      ctx.clip();
+
+      const cEl = compositeConfig.camEl;
+      if (cEl && cEl.readyState >= 2 && cEl.videoWidth > 0 && cEl.videoHeight > 0) {
+        const cRatio = cEl.videoWidth / cEl.videoHeight;
+        const boxRatio = camW / camH;
+        let sx = 0, sy = 0, sw = cEl.videoWidth, sh = cEl.videoHeight;
+        if (cRatio > boxRatio) {
+          sw = cEl.videoHeight * boxRatio;
+          sx = (cEl.videoWidth - sw) / 2;
+        } else {
+          sh = cEl.videoWidth / boxRatio;
+          sy = (cEl.videoHeight - sh) / 2;
+        }
+        ctx.drawImage(cEl, sx, sy, sw, sh, camX, camY, camW, camH);
+      }
+
+      // Etiqueta discreta con el nombre del hermano en la cámara lateral
+      if (compositeConfig.camLabel) {
+        const lbl = compositeConfig.camLabel;
+        ctx.font = '600 ' + Math.round(W * 0.0135) + 'px Inter, system-ui, sans-serif';
+        const textW = Math.min(camW - 26, ctx.measureText(lbl).width);
+        const pillW = textW + 18;
+        const pillH = Math.round(H * 0.042);
+        const pillX = camX + 10;
+        const pillY = camY + camH - pillH - 10;
+
+        trazarRectRedondeado(ctx, pillX, pillY, pillW, pillH, 8);
+        ctx.fillStyle = 'rgba(18, 7, 11, 0.78)';
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText(lbl, pillX + 9, pillY + pillH / 2, camW - 26);
+      }
+      ctx.restore();
+
+      // Borde vino elegante en la cámara lateral
+      ctx.save();
+      trazarRectRedondeado(ctx, camX, camY, camW, camH, 16);
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function detenerCompositorPantalla() {
+      if (compositeWorker) {
+        try { compositeWorker.terminate(); } catch (_) {}
+        compositeWorker = null;
+      }
+      if (compositeInterval) {
+        clearInterval(compositeInterval);
+        compositeInterval = null;
+      }
+      if (compositeVideoTrack) {
+        try { compositeVideoTrack.stop(); } catch (_) {}
+        compositeVideoTrack = null;
+      }
+      if (compositeMixCtx) {
+        compositeMixCtx.close().catch(() => {});
+        compositeMixCtx = null;
+      }
+      compositeStream = null;
+      compositeKey = null;
+      compositeConfig = null;
+    }
+
+    function obtenerPistaAudioCompositor(screenAudioStream, camAudioStream) {
+      const tracks = [];
+      const a1 = screenAudioStream ? screenAudioStream.getAudioTracks().find(t => t.readyState !== 'ended') : null;
+      const a2 = camAudioStream ? camAudioStream.getAudioTracks().find(t => t.readyState !== 'ended') : null;
+
+      if (a1) tracks.push(a1);
+      if (a2 && a2 !== a1) tracks.push(a2);
+
+      if (tracks.length === 0) return null;
+      if (tracks.length === 1) return tracks[0];
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return tracks[0];
+        if (compositeMixCtx) {
+          compositeMixCtx.close().catch(() => {});
+        }
+        compositeMixCtx = new AudioCtx();
+        if (compositeMixCtx.state === 'suspended') {
+          compositeMixCtx.resume().catch(() => {});
+        }
+        const dest = compositeMixCtx.createMediaStreamDestination();
+        tracks.forEach((tr) => {
+          compositeMixCtx.createMediaStreamSource(new MediaStream([tr])).connect(dest);
+        });
+        return dest.stream.getAudioTracks()[0] || tracks[0];
+      } catch (_) {
+        return tracks[0];
+      }
+    }
+
+    function iniciarCompositorPantalla(config) {
+      if (compositeStream && compositeKey === config.key) {
+        compositeConfig = config;
+        if (activeStream !== compositeStream) {
+          actualizarFuenteEnVivo(compositeStream);
+        }
+        return compositeStream;
+      }
+
+      detenerCompositorPantalla();
+      compositeConfig = config;
+      compositeKey = config.key;
+
+      if (!compositeCanvas) {
+        compositeCanvas = document.createElement('canvas');
+      }
+      compositeCanvas.width = isMobileDevice ? 960 : 1280;
+      compositeCanvas.height = isMobileDevice ? 540 : 720;
+
+      dibujarCuadroCompositor();
+
+      const fps = isMobileDevice ? 20 : 25;
+      const intervaloMs = Math.round(1000 / fps);
+
+      // Usa Web Worker para mantener los fotogramas fluidos incluso al cambiar a PowerPoint u otra ventana
+      try {
+        const blob = new Blob(['setInterval(function(){ postMessage(1); }, ' + intervaloMs + ');'], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        compositeWorker = new Worker(url);
+        URL.revokeObjectURL(url);
+        compositeWorker.onmessage = dibujarCuadroCompositor;
+      } catch (_) {
+        compositeInterval = setInterval(dibujarCuadroCompositor, intervaloMs);
+      }
+
+      const rawCanvasStream = compositeCanvas.captureStream ? compositeCanvas.captureStream(fps) : null;
+      compositeVideoTrack = rawCanvasStream ? rawCanvasStream.getVideoTracks()[0] : null;
+      if (compositeVideoTrack && 'contentHint' in compositeVideoTrack) {
+        try { compositeVideoTrack.contentHint = 'detail'; } catch (_) {}
+      }
+
+      const mixed = new MediaStream();
+      if (compositeVideoTrack) mixed.addTrack(compositeVideoTrack);
+      const audioTrack = obtenerPistaAudioCompositor(config.screenAudioStream, config.camAudioStream);
+      if (audioTrack) mixed.addTrack(audioTrack);
+
+      compositeStream = mixed;
+      actualizarFuenteEnVivo(compositeStream);
+      return compositeStream;
+    }
+
     // Si el celular pausó o cerró la cámara/mic al pasar a segundo plano, los reactiva sin detener la transmisión
     async function asegurarCamaraViva() {
       if (!localStream || recuperandoCamara) return;
@@ -941,7 +1469,12 @@
       }
 
       // Si está compartiendo pantalla o en modo NO CAM, no fuerza la cámara física
-      if (isSharingScreen) return;
+      if (isSharingScreen) {
+        if (localCamHiddenEl && localCamHiddenEl.srcObject && localCamHiddenEl.paused) {
+          localCamHiddenEl.play().catch(() => {});
+        }
+        return;
+      }
 
       if (!hasRealCamera) {
         const vTrack = localStream.getVideoTracks()[0];
@@ -1013,9 +1546,7 @@
           });
         }
 
-        if (!remoteStream || activeStream !== remoteStream) {
-          actualizarFuenteEnVivo(localStream);
-        }
+        evaluarCamaraActiva();
       } catch (_) {
         // Si la cámara dejó de responder en plena transmisión, pasa a NO CAM sin cortar
         const fallbackNoCam = crearPistaNoCam();
@@ -1025,6 +1556,7 @@
           localStream.addTrack(fallbackNoCam);
           reemplazarPistaEnConexiones('video', fallbackNoCam);
           actualizarUISegunDispositivos();
+          evaluarCamaraActiva();
         }
       } finally {
         recuperandoCamara = false;
@@ -1048,6 +1580,7 @@
     function limpiarAlSalirAdmin() {
       liberarWakeLock();
       detenerLoopNoCam();
+      detenerCompositorPantalla();
       if (silentAudioCtx) {
         silentAudioCtx.close().catch(() => {});
         silentAudioCtx = null;
@@ -1086,7 +1619,7 @@
           isHorizontal = true;
           btn.classList.add('active');
         } catch (_) {
-          alert("Activa la rotación automática de tu celular y gíralo de lado.");
+          alert("Activa la rotación automática de tu celular y gíralo de lado para ver el chat.");
         }
       } else {
         try {
@@ -1117,10 +1650,26 @@
     function actualizarBordeTransmision() {
       const cardLocal = document.getElementById('cardLocal');
       const cardRemote = document.getElementById('cardRemote');
-      cardLocal.classList.remove('broadcasting');
-      cardRemote.classList.remove('broadcasting');
+      cardLocal.classList.remove('broadcasting', 'broadcasting-cam');
+      cardRemote.classList.remove('broadcasting', 'broadcasting-cam');
 
       if (!isLive) return;
+
+      if (activeScreenSideState.screenOwner) {
+        if (activeScreenSideState.screenOwner === 'local') {
+          cardLocal.classList.add('broadcasting');
+          if (activeScreenSideState.camOwner === 'remote') {
+            cardRemote.classList.add('broadcasting-cam');
+          }
+        } else if (activeScreenSideState.screenOwner === 'remote') {
+          cardRemote.classList.add('broadcasting');
+          if (activeScreenSideState.camOwner === 'local') {
+            cardLocal.classList.add('broadcasting-cam');
+          }
+        }
+        return;
+      }
+
       if (activeStream && remoteStream && activeStream === remoteStream) {
         cardRemote.classList.add('broadcasting');
       } else if (localStream) {
@@ -1223,6 +1772,7 @@
       if (!pc) return;
       const targetFps = obtenerFpsOptimo();
       const targetAudioBitrate = obtenerBitrateAudioOptimo();
+      const modoPantalla = alguienCompartiendoPantalla();
       for (const sender of pc.getSenders()) {
         if (!sender.track) continue;
         try {
@@ -1232,8 +1782,8 @@
             params.encodings[0].maxBitrate = bitrate;
             params.encodings[0].maxFramerate = targetFps;
             params.encodings[0].scaleResolutionDownBy = 1;
-            // En pantalla compartida usa 'balanced' para mantener 30fps fluidos y buena nitidez; en cámara prioriza resolución
-            params.degradationPreference = isSharingScreen ? 'balanced' : 'maintain-resolution';
+            // En pantalla compartida usa 'balanced' para mantener fluidez y nitidez; en cámara prioriza resolución
+            params.degradationPreference = modoPantalla ? 'balanced' : 'maintain-resolution';
           } else if (sender.track.kind === 'audio') {
             params.encodings[0].maxBitrate = targetAudioBitrate;
           }
@@ -1292,6 +1842,7 @@
       try {
         localStream = await obtenerStreamInicialFlexible();
         activeStream = localStream;
+        localCamUpdatedAt = ahoraServidor();
         const localVid = document.getElementById('localVideo');
         localVid.srcObject = localStream;
         localVid.play().catch(() => {});
@@ -1299,7 +1850,7 @@
 
         actualizarUISegunDispositivos();
         actualizarBordeTransmision();
-        await registrarPresenciaYCamara(hasRealCamera);
+        await registrarPresenciaYCamara(hasRealCamera, false);
         iniciarLatidoPresencia();
         vigilarParticipantesYReconectar();
       } catch (err) {
@@ -1309,13 +1860,15 @@
       }
     }
 
-    async function registrarPresenciaYCamara(encendida) {
+    async function registrarPresenciaYCamara(encendida, compartiendo = isSharingScreen) {
       const myRef = db.ref('meet/users/' + myAdminId);
       myRef.onDisconnect().remove();
       const ahora = ahoraServidor();
+      if (encendida) localCamUpdatedAt = ahora;
       await myRef.set({
         name: myDisplayName,
-        camOn: encendida,
+        camOn: !!encendida,
+        sharingScreen: !!compartiendo,
         updatedAt: ahora,
         lastSeen: ahora
       });
@@ -1386,15 +1939,22 @@
       db.ref('stream/isLive').on('value', (snap) => {
         isLive = !!snap.val();
         const btn = document.getElementById('liveBtn');
+        const btnText = document.getElementById('liveBtnText');
+        const iconStart = document.getElementById('iconLiveStart');
+        const iconStop = document.getElementById('iconLiveStop');
         const badge = document.getElementById('statusBadge');
         if (isLive) {
-          btn.textContent = 'DETENER';
+          btnText.textContent = 'PARAR';
+          iconStart.style.display = 'none';
+          iconStop.style.display = 'block';
           btn.classList.add('active');
           badge.textContent = 'EN VIVO';
           badge.className = 'badge live';
           viewerBadge.style.display = 'flex';
         } else {
-          btn.textContent = 'TRANSMITIR';
+          btnText.textContent = 'LIVE';
+          iconStart.style.display = 'block';
+          iconStop.style.display = 'none';
           btn.classList.remove('active');
           badge.textContent = 'DESCONECTADO';
           badge.className = 'badge offline';
@@ -1424,12 +1984,13 @@
       }
       delete prevNetSamples['meet'];
       remoteStream = null;
+      remoteSharingActive = false;
       const dirVid = document.getElementById('dirigenteVideo');
       dirVid.srcObject = null;
       dirVid.style.display = 'none';
       document.getElementById('remoteOffOverlay').style.display = 'none';
       document.getElementById('dirigenteWait').style.display = 'block';
-      actualizarBordeTransmision();
+      evaluarCamaraActiva();
     }
 
     function limpiarMeetAnterior() {
@@ -1445,17 +2006,134 @@
       cerrarSoloPCMeet();
     }
 
-    function evaluarCamaraActiva() {
-      const encendidas = Object.entries(lastUsersMap)
-        .filter(([_, u]) => u && u.camOn === true)
-        .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+    function aplicarLayoutTarjetasPantalla(screenOwner, camOwner) {
+      const cardLocal = document.getElementById('cardLocal');
+      const cardRemote = document.getElementById('cardRemote');
+      const hayPantalla = !!screenOwner;
 
-      if (encendidas.length > 0) {
-        const [ganadorId] = encendidas[0];
-        const usarRemota = (ganadorId !== myAdminId && remoteStream !== null);
-        actualizarFuenteEnVivo(usarRemota ? remoteStream : localStream);
-      } else if (localStream) {
-        actualizarFuenteEnVivo(localStream);
+      activeScreenSideState = { screenOwner, camOwner };
+
+      meetGridEl.classList.toggle('screen-mode', hayPantalla);
+      cardLocal.classList.remove('is-screen-main', 'is-side-cam', 'is-screen-solo', 'hidden-during-screen');
+      cardRemote.classList.remove('is-screen-main', 'is-side-cam', 'is-screen-solo', 'hidden-during-screen');
+
+      if (screenOwner === 'local') {
+        cardLocal.classList.add('is-screen-main');
+        if (camOwner === 'remote') {
+          cardRemote.classList.add('is-side-cam');
+        } else {
+          cardLocal.classList.add('is-screen-solo');
+          cardRemote.classList.add('hidden-during-screen');
+        }
+      } else if (screenOwner === 'remote') {
+        cardRemote.classList.add('is-screen-main');
+        if (camOwner === 'local') {
+          cardLocal.classList.add('is-side-cam');
+        } else {
+          cardRemote.classList.add('is-screen-solo');
+          cardLocal.classList.add('hidden-during-screen');
+        }
+      }
+
+      if (hayPantalla) {
+        streamModeBadgeEl.textContent = camOwner ? 'Pantalla + Cámara' : 'Pantalla completa';
+        streamModeBadgeEl.classList.add('visible');
+      } else {
+        streamModeBadgeEl.classList.remove('visible');
+      }
+
+      actualizarUISegunDispositivos();
+      actualizarBordeTransmision();
+    }
+
+    function evaluarCamaraActiva() {
+      if (!localStream) return;
+
+      const remoteUser = activePeerId ? lastUsersMap[activePeerId] : null;
+      const localSharing = isSharingScreen && !!screenStream;
+      const remoteSharing = !!(remoteStream && remoteUser && remoteUser.sharingScreen === true);
+      const prevModoPantalla = remoteSharingActive;
+      remoteSharingActive = remoteSharing;
+
+      const localCamActiva = localCamEstaActiva();
+      const remoteCamActiva = !!(remoteStream && remoteUser && remoteUser.camOn === true && !remoteSharing);
+
+      if (localSharing) {
+        let camOwner = null;
+        if (remoteCamActiva && localCamActiva) {
+          camOwner = ((remoteUser.updatedAt || 0) >= localCamUpdatedAt) ? 'remote' : 'local';
+        } else if (remoteCamActiva) {
+          camOwner = 'remote';
+        } else if (localCamActiva) {
+          camOwner = 'local';
+        }
+
+        aplicarLayoutTarjetasPantalla('local', camOwner);
+
+        if (camOwner === 'remote') {
+          iniciarCompositorPantalla({
+            key: 'local_screen__remote_cam',
+            screenEl: document.getElementById('localVideo'),
+            camEl: document.getElementById('dirigenteVideo'),
+            camLabel: remoteUser.name || 'Hermano',
+            screenAudioStream: localStream,
+            camAudioStream: remoteStream
+          });
+        } else if (camOwner === 'local') {
+          vincularPreviewCamaraGuardada();
+          iniciarCompositorPantalla({
+            key: 'local_screen__local_cam',
+            screenEl: document.getElementById('localVideo'),
+            camEl: localCamHiddenEl,
+            camLabel: myDisplayName,
+            screenAudioStream: localStream,
+            camAudioStream: null
+          });
+        } else {
+          // Nadie tiene cámara activa: se transmite la pantalla compartida en grande
+          detenerCompositorPantalla();
+          actualizarFuenteEnVivo(localStream);
+        }
+      } else if (remoteSharing) {
+        const camOwner = localCamActiva ? 'local' : null;
+        aplicarLayoutTarjetasPantalla('remote', camOwner);
+
+        if (camOwner === 'local') {
+          iniciarCompositorPantalla({
+            key: 'remote_screen__local_cam',
+            screenEl: document.getElementById('dirigenteVideo'),
+            camEl: document.getElementById('localVideo'),
+            camLabel: myDisplayName,
+            screenAudioStream: remoteStream,
+            camAudioStream: localStream
+          });
+        } else {
+          // Nadie tiene cámara activa: se transmite la pantalla remota en grande
+          detenerCompositorPantalla();
+          actualizarFuenteEnVivo(remoteStream);
+        }
+      } else {
+        detenerCompositorPantalla();
+        aplicarLayoutTarjetasPantalla(null, null);
+
+        const encendidas = Object.entries(lastUsersMap)
+          .filter(([_, u]) => u && u.camOn === true)
+          .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+
+        if (encendidas.length > 0) {
+          const [ganadorId] = encendidas[0];
+          const usarRemota = (ganadorId !== myAdminId && remoteStream !== null);
+          actualizarFuenteEnVivo(usarRemota ? remoteStream : localStream);
+        } else {
+          actualizarFuenteEnVivo(localStream);
+        }
+      }
+
+      if (prevModoPantalla !== remoteSharingActive) {
+        reajustarBitrateViewers();
+        if (db && isLive && isBroadcaster) {
+          db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
+        }
       }
     }
 
@@ -1484,7 +2162,8 @@
 
           document.getElementById('labelRemote').textContent = otroData.name || 'Hermano';
           if (remoteStream) {
-            document.getElementById('remoteOffOverlay').style.display = otroData.camOn ? 'none' : 'flex';
+            const mostrarVideoRemotoActivo = !!(otroData.camOn || otroData.sharingScreen);
+            document.getElementById('remoteOffOverlay').style.display = mostrarVideoRemotoActivo ? 'none' : 'flex';
           }
 
           if (activePeerId !== otroId) {
@@ -1511,10 +2190,10 @@
       Object.values(viewerConnections).forEach((entry) => {
         if (!entry || !entry.pc) return;
         entry.pc.getSenders().forEach((sender) => {
-          if (sender.track && sender.track.kind === 'video' && newVideoTrack) {
+          if (sender.track && sender.track.kind === 'video' && newVideoTrack && sender.track !== newVideoTrack) {
             sender.replaceTrack(newVideoTrack).catch(() => {});
           }
-          if (sender.track && sender.track.kind === 'audio' && newAudioTrack) {
+          if (sender.track && sender.track.kind === 'audio' && newAudioTrack && sender.track !== newAudioTrack) {
             sender.replaceTrack(newAudioTrack).catch(() => {});
           }
         });
@@ -1542,7 +2221,8 @@
       document.getElementById('dirigenteWait').style.display = 'none';
       const otroData = lastUsersMap[activePeerId];
       if (otroData) {
-        document.getElementById('remoteOffOverlay').style.display = otroData.camOn ? 'none' : 'flex';
+        const mostrarVideoRemotoActivo = !!(otroData.camOn || otroData.sharingScreen);
+        document.getElementById('remoteOffOverlay').style.display = mostrarVideoRemotoActivo ? 'none' : 'flex';
       }
       evaluarCamaraActiva();
     }
@@ -1775,8 +2455,32 @@
 
     async function toggleCam() {
       if (!localStream) return;
+
+      // Mientras se comparte pantalla, este botón enciende o apaga tu cámara al ladito sin cortar la pantalla
       if (isSharingScreen) {
-        await detenerPantalla(true);
+        if (!hasRealCamera || !savedCamTrack || savedCamTrack.readyState === 'ended') {
+          try {
+            const camStream = await obtenerStreamCamara(false);
+            aplicarHintNitidez(camStream);
+            const newCam = camStream.getVideoTracks()[0];
+            if (!newCam) throw new Error('Sin cámara');
+            savedCamTrack = newCam;
+            savedCamWasEnabled = true;
+            hasRealCamera = true;
+            vincularPreviewCamaraGuardada();
+            await registrarPresenciaYCamara(true, true);
+            evaluarCamaraActiva();
+          } catch (_) {
+            alert("No se detectó cámara disponible para mostrar junto a la pantalla.");
+          }
+          return;
+        }
+
+        savedCamTrack.enabled = !savedCamTrack.enabled;
+        savedCamWasEnabled = savedCamTrack.enabled;
+        vincularPreviewCamaraGuardada();
+        await registrarPresenciaYCamara(savedCamTrack.enabled, true);
+        evaluarCamaraActiva();
         return;
       }
 
@@ -1800,7 +2504,8 @@
           localVid.play().catch(() => {});
           await reemplazarPistaEnConexiones('video', newCam);
           actualizarUISegunDispositivos();
-          await registrarPresenciaYCamara(true);
+          await registrarPresenciaYCamara(true, false);
+          evaluarCamaraActiva();
         } catch (_) {
           alert("No se detectó cámara. Sigues transmitiendo en modo NO CAM.");
         }
@@ -1811,14 +2516,35 @@
       if (!track) return;
       track.enabled = !track.enabled;
       actualizarUISegunDispositivos();
-      await registrarPresenciaYCamara(track.enabled);
+      await registrarPresenciaYCamara(track.enabled, false);
+      evaluarCamaraActiva();
     }
 
     // Cambia solo la pista de video sin tocar ni cortar el micrófono activo
     async function cambiarCamara() {
       if (!localStream) return;
       if (isSharingScreen) {
-        alert("Detén primero la pantalla compartida para voltear la cámara.");
+        if (!hasRealCamera || !savedCamTrack) {
+          alert("No hay cámara activa para voltear.");
+          return;
+        }
+        const modoAnterior = facingMode;
+        facingMode = (facingMode === "user") ? "environment" : "user";
+        const wasEnabled = savedCamTrack.enabled;
+        try {
+          savedCamTrack.stop();
+          const nuevoStream = await obtenerStreamCamara(false);
+          aplicarHintNitidez(nuevoStream);
+          const newCam = nuevoStream.getVideoTracks()[0];
+          if (!newCam) throw new Error("Sin pista");
+          newCam.enabled = wasEnabled;
+          savedCamTrack = newCam;
+          vincularPreviewCamaraGuardada();
+          evaluarCamaraActiva();
+        } catch (_) {
+          facingMode = modoAnterior;
+          alert("No se pudo cambiar de cámara en este dispositivo.");
+        }
         return;
       }
       if (!hasRealCamera) {
@@ -1929,14 +2655,18 @@
         screenStream = captura;
         isSharingScreen = true;
 
-        // Guarda la pista actual de video (cámara real o NO CAM) para volver al instante
+        // Guarda la pista actual de video (cámara real o NO CAM) para mantenerla viva al ladito o restaurarla
         const currentVideoTrack = localStream.getVideoTracks()[0];
         if (currentVideoTrack) {
           savedCamTrack = currentVideoTrack;
-          savedCamWasEnabled = currentVideoTrack.enabled;
+          savedCamWasEnabled = hasRealCamera ? currentVideoTrack.enabled : false;
           localStream.removeTrack(currentVideoTrack);
         }
-        if (!hasRealCamera) detenerLoopNoCam();
+        if (!hasRealCamera) {
+          detenerLoopNoCam();
+        } else {
+          vincularPreviewCamaraGuardada();
+        }
 
         localStream.addTrack(screenVideoTrack);
         await reemplazarPistaEnConexiones('video', screenVideoTrack);
@@ -1979,13 +2709,6 @@
           }
         }
 
-        // Aplica inmediatamente el mayor bitrate/FPS y ajusta cupos directos para evitar lentitud en PC
-        reajustarBitrateTodasLasConexiones();
-        setTimeout(reajustarBitrateTodasLasConexiones, 350);
-        if (db && isLive && isBroadcaster) {
-          db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
-        }
-
         const localVid = document.getElementById('localVideo');
         localVid.srcObject = localStream;
         localVid.play().catch(() => {});
@@ -1996,7 +2719,15 @@
           if (isSharingScreen) detenerPantalla(false);
         };
 
-        await registrarPresenciaYCamara(true);
+        await registrarPresenciaYCamara(localCamEstaActiva(), true);
+        evaluarCamaraActiva();
+
+        // Aplica inmediatamente el mayor bitrate/FPS y ajusta cupos directos para evitar lentitud en PC
+        reajustarBitrateTodasLasConexiones();
+        setTimeout(reajustarBitrateTodasLasConexiones, 350);
+        if (db && isLive && isBroadcaster) {
+          db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
+        }
       } catch (err) {
         if (err && err.name !== 'NotAllowedError' && err.name !== 'AbortError' && err.name !== 'PermissionDeniedError') {
           alert(isMobileDevice
@@ -2010,6 +2741,12 @@
       if (!isSharingScreen) return;
       isSharingScreen = false;
       document.getElementById('screenBtn').classList.remove('active');
+      localCamPipWrapEl.classList.remove('visible');
+      localCamHiddenEl.srcObject = null;
+      localCamPipEl.srcObject = null;
+      savedCamStream = null;
+
+      detenerCompositorPantalla();
 
       const screenVideoTrack = localStream ? localStream.getVideoTracks()[0] : null;
       if (screenVideoTrack) {
@@ -2074,18 +2811,19 @@
         await reemplazarPistaEnConexiones('video', videoTrackRestaurado);
       }
 
-      // Vuelve al perfil eficiente de cámara y restaura cupos normales
-      reajustarBitrateTodasLasConexiones();
-      if (db && isLive && isBroadcaster) {
-        db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
-      }
-
       const localVid = document.getElementById('localVideo');
       localVid.srcObject = localStream;
       localVid.play().catch(() => {});
 
       actualizarUISegunDispositivos();
-      await registrarPresenciaYCamara(camActivaParaPresencia);
+      await registrarPresenciaYCamara(camActivaParaPresencia, false);
+      evaluarCamaraActiva();
+
+      // Vuelve al perfil eficiente de cámara y restaura cupos normales
+      reajustarBitrateTodasLasConexiones();
+      if (db && isLive && isBroadcaster) {
+        db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
+      }
     }
 
     function limpiarViewer(viewerId, borrarEnlace = false) {
@@ -2152,6 +2890,7 @@
         if (!isLive) {
           loader.style.display = 'flex';
           await asegurarCamaraViva();
+          evaluarCamaraActiva();
           isBroadcaster = true;
           cerrarTodosLosViewers();
           await Promise.all([
