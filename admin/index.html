@@ -1141,6 +1141,7 @@
     let savedMicTrack = null;
     let screenMixCtx = null;
     let screenEchoTimer = null;
+    let screenEchoWorker = null;
     let localCamUpdatedAt = 0;
 
     let compositeCanvas = null;
@@ -1149,9 +1150,49 @@
     let compositeWorker = null;
     let compositeInterval = null;
     let compositeMixCtx = null;
+    let compositeEchoTimer = null;
+    let compositeEchoWorker = null;
     let compositeKey = null;
     let compositeConfig = null;
     let activeScreenSideState = { screenOwner: null, camOwner: null };
+
+    function crearTickEcho(fn, intervaloMs) {
+      try {
+        const blob = new Blob(
+          ['setInterval(function(){ postMessage(1); }, ' + intervaloMs + ');'],
+          { type: 'application/javascript' }
+        );
+        const url = URL.createObjectURL(blob);
+        const worker = new Worker(url);
+        URL.revokeObjectURL(url);
+        worker.onmessage = fn;
+        return { worker, timer: null };
+      } catch (_) {
+        return { worker: null, timer: setInterval(fn, intervaloMs) };
+      }
+    }
+
+    function detenerMonitorEchoPantalla() {
+      if (screenEchoWorker) {
+        try { screenEchoWorker.terminate(); } catch (_) {}
+        screenEchoWorker = null;
+      }
+      if (screenEchoTimer) {
+        clearInterval(screenEchoTimer);
+        screenEchoTimer = null;
+      }
+    }
+
+    function detenerMonitorEchoCompositor() {
+      if (compositeEchoWorker) {
+        try { compositeEchoWorker.terminate(); } catch (_) {}
+        compositeEchoWorker = null;
+      }
+      if (compositeEchoTimer) {
+        clearInterval(compositeEchoTimer);
+        compositeEchoTimer = null;
+      }
+    }
 
     // Estado de grabación VOD continua
     let recordVodEnabled = true;
@@ -1944,6 +1985,7 @@
     }
 
     function detenerCompositorPantalla() {
+      detenerMonitorEchoCompositor();
       if (compositeWorker) {
         try { compositeWorker.terminate(); } catch (_) {}
         compositeWorker = null;
@@ -1965,30 +2007,85 @@
       compositeConfig = null;
     }
 
-    function obtenerPistaAudioCompositor(screenAudioStream, camAudioStream) {
-      const tracks = [];
+    function obtenerPistaAudioCompositor(screenAudioStream, camAudioStream, detectAudioStream = null, duckCamOnScreenAudio = false) {
       const a1 = screenAudioStream ? screenAudioStream.getAudioTracks().find(t => t.readyState !== 'ended') : null;
       const a2 = camAudioStream ? camAudioStream.getAudioTracks().find(t => t.readyState !== 'ended') : null;
 
-      if (a1) tracks.push(a1);
-      if (a2 && a2 !== a1) tracks.push(a2);
-
-      if (tracks.length === 0) return null;
-      if (tracks.length === 1) return tracks[0];
+      if (!a1 && !a2) return null;
+      if (a1 && (!a2 || a2 === a1)) return a1;
+      if (!a1 && a2) return a2;
 
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return tracks[0];
+        if (!AudioCtx) return a1;
+        detenerMonitorEchoCompositor();
         if (compositeMixCtx) compositeMixCtx.close().catch(() => {});
         compositeMixCtx = new AudioCtx();
-        if (compositeMixCtx.state === 'suspended') compositeMixCtx.resume().catch(() => {});
-        const dest = compositeMixCtx.createMediaStreamDestination();
-        tracks.forEach((tr) => {
-          compositeMixCtx.createMediaStreamSource(new MediaStream([tr])).connect(dest);
-        });
-        return dest.stream.getAudioTracks()[0] || tracks[0];
+        const ctx = compositeMixCtx;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const dest = ctx.createMediaStreamDestination();
+
+        const screenSource = ctx.createMediaStreamSource(new MediaStream([a1]));
+        screenSource.connect(dest);
+
+        const camSource = ctx.createMediaStreamSource(new MediaStream([a2]));
+        const camGain = ctx.createGain();
+        camGain.gain.value = 1;
+        camSource.connect(camGain);
+        camGain.connect(dest);
+
+        if (duckCamOnScreenAudio) {
+          const detectTrack = (detectAudioStream && detectAudioStream.getAudioTracks().find(t => t.readyState !== 'ended')) || a1;
+          const screenAnalyser = ctx.createAnalyser();
+          screenAnalyser.fftSize = 512;
+          if (detectTrack === a1) {
+            screenSource.connect(screenAnalyser);
+          } else {
+            ctx.createMediaStreamSource(new MediaStream([detectTrack])).connect(screenAnalyser);
+          }
+
+          const analyserBuf = new Float32Array(screenAnalyser.fftSize);
+          let lastScreenAudioAt = 0;
+          let camAtenuado = false;
+
+          const tick = () => {
+            if (compositeMixCtx !== ctx) {
+              detenerMonitorEchoCompositor();
+              return;
+            }
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            screenAnalyser.getFloatTimeDomainData(analyserBuf);
+            let sumSq = 0;
+            for (let i = 0; i < analyserBuf.length; i++) {
+              const s = analyserBuf[i];
+              sumSq += s * s;
+            }
+            const rms = Math.sqrt(sumSq / analyserBuf.length);
+            const ahoraMs = Date.now();
+            if (rms > 0.004) lastScreenAudioAt = ahoraMs;
+
+            const debeSilenciarCam = (ahoraMs - lastScreenAudioAt) < 800;
+            if (debeSilenciarCam !== camAtenuado) {
+              camAtenuado = debeSilenciarCam;
+              const target = debeSilenciarCam ? 0 : 1;
+              const tc = debeSilenciarCam ? 0.01 : 0.09;
+              try {
+                camGain.gain.setTargetAtTime(target, ctx.currentTime, tc);
+              } catch (_) {
+                camGain.gain.value = target;
+              }
+            }
+          };
+
+          const echoTick = crearTickEcho(tick, 40);
+          compositeEchoWorker = echoTick.worker;
+          compositeEchoTimer = echoTick.timer;
+        }
+
+        return dest.stream.getAudioTracks()[0] || a1;
       } catch (_) {
-        return tracks[0];
+        detenerMonitorEchoCompositor();
+        return a1;
       }
     }
 
@@ -2030,7 +2127,12 @@
 
       const mixed = new MediaStream();
       if (compositeVideoTrack) mixed.addTrack(compositeVideoTrack);
-      const audioTrack = obtenerPistaAudioCompositor(config.screenAudioStream, config.camAudioStream);
+      const audioTrack = obtenerPistaAudioCompositor(
+        config.screenAudioStream,
+        config.camAudioStream,
+        config.detectAudioStream || null,
+        !!config.duckCamOnScreenAudio
+      );
       if (audioTrack) mixed.addTrack(audioTrack);
 
       compositeStream = mixed;
@@ -2159,10 +2261,7 @@
         silentAudioCtx.close().catch(() => {});
         silentAudioCtx = null;
       }
-      if (screenEchoTimer) {
-        clearInterval(screenEchoTimer);
-        screenEchoTimer = null;
-      }
+      detenerMonitorEchoPantalla();
       if (screenMixCtx) {
         screenMixCtx.close().catch(() => {});
         screenMixCtx = null;
@@ -2648,13 +2747,18 @@
         aplicarLayoutTarjetasPantalla('local', camOwner);
 
         if (camOwner === 'remote') {
+          const tieneAudioPantallaLocal = !!(
+            screenStream && screenStream.getAudioTracks().some(t => t.readyState !== 'ended')
+          );
           iniciarCompositorPantalla({
             key: 'local_screen__remote_cam',
             screenEl: document.getElementById('localVideo'),
             camEl: document.getElementById('dirigenteVideo'),
             camLabel: remoteUser.name || 'Hermano',
             screenAudioStream: localStream,
-            camAudioStream: remoteStream
+            camAudioStream: remoteStream,
+            detectAudioStream: tieneAudioPantallaLocal ? screenStream : null,
+            duckCamOnScreenAudio: tieneAudioPantallaLocal
           });
         } else if (camOwner === 'local') {
           vincularPreviewCamaraGuardada();
@@ -2681,7 +2785,9 @@
             camEl: document.getElementById('localVideo'),
             camLabel: myDisplayName,
             screenAudioStream: remoteStream,
-            camAudioStream: localStream
+            camAudioStream: localStream,
+            detectAudioStream: null,
+            duckCamOnScreenAudio: true
           });
         } else {
           detenerCompositorPantalla();
@@ -3246,11 +3352,10 @@
                 let lastScreenAudioAt = 0;
                 let micAtenuado = false;
 
-                if (screenEchoTimer) clearInterval(screenEchoTimer);
-                screenEchoTimer = setInterval(() => {
+                detenerMonitorEchoPantalla();
+                const echoTick = crearTickEcho(() => {
                   if (!isSharingScreen || screenMixCtx !== ctx) {
-                    clearInterval(screenEchoTimer);
-                    screenEchoTimer = null;
+                    detenerMonitorEchoPantalla();
                     return;
                   }
                   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -3262,14 +3367,13 @@
                   }
                   const rms = Math.sqrt(sumSq / analyserBuf.length);
                   const ahoraMs = Date.now();
-                  if (rms > 0.008) {
-                    lastScreenAudioAt = ahoraMs;
-                  }
-                  const debeSilenciarMic = (ahoraMs - lastScreenAudioAt) < 550;
+                  if (rms > 0.004) lastScreenAudioAt = ahoraMs;
+
+                  const debeSilenciarMic = (ahoraMs - lastScreenAudioAt) < 800;
                   if (debeSilenciarMic !== micAtenuado) {
                     micAtenuado = debeSilenciarMic;
                     const target = debeSilenciarMic ? 0 : 1;
-                    const tc = debeSilenciarMic ? 0.015 : 0.09;
+                    const tc = debeSilenciarMic ? 0.01 : 0.09;
                     try {
                       micGain.gain.setTargetAtTime(target, ctx.currentTime, tc);
                     } catch (_) {
@@ -3277,6 +3381,8 @@
                     }
                   }
                 }, 40);
+                screenEchoWorker = echoTick.worker;
+                screenEchoTimer = echoTick.timer;
 
                 const mixedAudioTrack = dest.stream.getAudioTracks()[0];
                 if (mixedAudioTrack) {
@@ -3285,19 +3391,13 @@
                   localStream.addTrack(mixedAudioTrack);
                   await reemplazarPistaEnConexiones('audio', mixedAudioTrack);
                 } else {
-                  if (screenEchoTimer) {
-                    clearInterval(screenEchoTimer);
-                    screenEchoTimer = null;
-                  }
+                  detenerMonitorEchoPantalla();
                   ctx.close().catch(() => {});
                   screenMixCtx = null;
                 }
               }
             } catch (_) {
-              if (screenEchoTimer) {
-                clearInterval(screenEchoTimer);
-                screenEchoTimer = null;
-              }
+              detenerMonitorEchoPantalla();
               if (screenMixCtx) {
                 screenMixCtx.close().catch(() => {});
                 screenMixCtx = null;
@@ -3366,10 +3466,7 @@
         await reemplazarPistaEnConexiones('audio', savedMicTrack);
         savedMicTrack = null;
       }
-      if (screenEchoTimer) {
-        clearInterval(screenEchoTimer);
-        screenEchoTimer = null;
-      }
+      detenerMonitorEchoPantalla();
       if (screenMixCtx) {
         screenMixCtx.close().catch(() => {});
         screenMixCtx = null;
