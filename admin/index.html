@@ -1140,6 +1140,7 @@
     let savedCamWasEnabled = true;
     let savedMicTrack = null;
     let screenMixCtx = null;
+    let screenEchoTimer = null;
     let localCamUpdatedAt = 0;
 
     let compositeCanvas = null;
@@ -2158,6 +2159,10 @@
         silentAudioCtx.close().catch(() => {});
         silentAudioCtx = null;
       }
+      if (screenEchoTimer) {
+        clearInterval(screenEchoTimer);
+        screenEchoTimer = null;
+      }
       if (screenMixCtx) {
         screenMixCtx.close().catch(() => {});
         screenMixCtx = null;
@@ -3129,7 +3134,7 @@
     async function solicitarCapturaPantalla() {
       const intentos = isMobileDevice
         ? [
-            { video: { frameRate: { ideal: 20 } }, audio: true },
+            { video: { frameRate: { ideal: 20 } }, audio: { restrictOwnAudio: true } },
             { video: true, audio: true },
             { video: true, audio: false },
             { video: true }
@@ -3144,10 +3149,11 @@
               audio: {
                 echoCancellation: false,
                 noiseSuppression: false,
-                autoGainControl: false
+                autoGainControl: false,
+                restrictOwnAudio: true
               }
             },
-            { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: true },
+            { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: { restrictOwnAudio: true } },
             { video: true, audio: true },
             { video: true, audio: false }
           ];
@@ -3221,18 +3227,77 @@
               if (AudioCtx && currentAudioTrack) {
                 screenMixCtx = new AudioCtx();
                 if (screenMixCtx.state === 'suspended') await screenMixCtx.resume().catch(() => {});
-                const dest = screenMixCtx.createMediaStreamDestination();
-                screenMixCtx.createMediaStreamSource(new MediaStream([currentAudioTrack])).connect(dest);
-                screenMixCtx.createMediaStreamSource(new MediaStream([screenAudioTrack])).connect(dest);
+                const ctx = screenMixCtx;
+                const dest = ctx.createMediaStreamDestination();
+
+                const micSource = ctx.createMediaStreamSource(new MediaStream([currentAudioTrack]));
+                const micGain = ctx.createGain();
+                micGain.gain.value = 1;
+                micSource.connect(micGain);
+                micGain.connect(dest);
+
+                const screenSource = ctx.createMediaStreamSource(new MediaStream([screenAudioTrack]));
+                const screenAnalyser = ctx.createAnalyser();
+                screenAnalyser.fftSize = 512;
+                screenSource.connect(screenAnalyser);
+                screenSource.connect(dest);
+
+                const analyserBuf = new Float32Array(screenAnalyser.fftSize);
+                let lastScreenAudioAt = 0;
+                let micAtenuado = false;
+
+                if (screenEchoTimer) clearInterval(screenEchoTimer);
+                screenEchoTimer = setInterval(() => {
+                  if (!isSharingScreen || screenMixCtx !== ctx) {
+                    clearInterval(screenEchoTimer);
+                    screenEchoTimer = null;
+                    return;
+                  }
+                  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+                  screenAnalyser.getFloatTimeDomainData(analyserBuf);
+                  let sumSq = 0;
+                  for (let i = 0; i < analyserBuf.length; i++) {
+                    const s = analyserBuf[i];
+                    sumSq += s * s;
+                  }
+                  const rms = Math.sqrt(sumSq / analyserBuf.length);
+                  const ahoraMs = Date.now();
+                  if (rms > 0.008) {
+                    lastScreenAudioAt = ahoraMs;
+                  }
+                  const debeSilenciarMic = (ahoraMs - lastScreenAudioAt) < 550;
+                  if (debeSilenciarMic !== micAtenuado) {
+                    micAtenuado = debeSilenciarMic;
+                    const target = debeSilenciarMic ? 0 : 1;
+                    const tc = debeSilenciarMic ? 0.015 : 0.09;
+                    try {
+                      micGain.gain.setTargetAtTime(target, ctx.currentTime, tc);
+                    } catch (_) {
+                      micGain.gain.value = target;
+                    }
+                  }
+                }, 40);
+
                 const mixedAudioTrack = dest.stream.getAudioTracks()[0];
                 if (mixedAudioTrack) {
                   savedMicTrack = currentAudioTrack;
                   localStream.removeTrack(currentAudioTrack);
                   localStream.addTrack(mixedAudioTrack);
                   await reemplazarPistaEnConexiones('audio', mixedAudioTrack);
+                } else {
+                  if (screenEchoTimer) {
+                    clearInterval(screenEchoTimer);
+                    screenEchoTimer = null;
+                  }
+                  ctx.close().catch(() => {});
+                  screenMixCtx = null;
                 }
               }
             } catch (_) {
+              if (screenEchoTimer) {
+                clearInterval(screenEchoTimer);
+                screenEchoTimer = null;
+              }
               if (screenMixCtx) {
                 screenMixCtx.close().catch(() => {});
                 screenMixCtx = null;
@@ -3300,6 +3365,10 @@
         if (!localStream.getAudioTracks().includes(savedMicTrack)) localStream.addTrack(savedMicTrack);
         await reemplazarPistaEnConexiones('audio', savedMicTrack);
         savedMicTrack = null;
+      }
+      if (screenEchoTimer) {
+        clearInterval(screenEchoTimer);
+        screenEchoTimer = null;
       }
       if (screenMixCtx) {
         screenMixCtx.close().catch(() => {});
