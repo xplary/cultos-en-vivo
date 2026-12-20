@@ -31,15 +31,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .brand-group { display: flex; align-items: center; gap: 8px; }
     h1 {
       font-family: 'Cinzel', Georgia, serif;
       font-size: 16px;
@@ -64,43 +59,64 @@
       letter-spacing: 0.06em;
     }
 
+    .header-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 240px;
+    }
     .search-box {
       position: relative;
       flex: 1;
-      max-width: 300px;
-      min-width: 170px;
+      max-width: 260px;
+      min-width: 140px;
     }
     .search-box input {
       width: 100%;
       height: 36px;
-      padding: 0 12px 0 34px;
+      padding: 0 12px 0 32px;
       background: rgba(255, 255, 255, 0.07);
       color: #ffffff;
       border: 1px solid rgba(244, 198, 212, 0.16);
       border-radius: 999px;
       font-size: 13px;
       outline: none;
-      transition: border-color 0.16s ease, background 0.16s ease;
     }
     .search-box input::placeholder { color: #b59aa3; }
-    .search-box input:focus {
-      background: rgba(255, 255, 255, 0.11);
-      border-color: #e11d48;
-    }
+    .search-box input:focus { border-color: #e11d48; background: rgba(255, 255, 255, 0.11); }
     .search-box svg {
       position: absolute;
-      left: 11px;
+      left: 10px;
       top: 50%;
       transform: translateY(-50%);
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       color: #c7a9b3;
       pointer-events: none;
     }
+    .add-vod-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 164, 175, 0.35);
+      background: linear-gradient(135deg, #520d20 0%, #8a1632 55%, #b91c43 100%);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(138, 22, 50, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .add-vod-btn:hover { filter: brightness(1.08); }
+    .add-vod-btn:active { transform: scale(0.96); }
 
     .container {
       width: 100%;
-      max-width: 1240px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 16px;
       display: grid;
@@ -109,18 +125,10 @@
       flex: 1;
     }
     @media (min-width: 960px) {
-      .container {
-        grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
-        align-items: start;
-      }
+      .container { grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr); align-items: start; }
     }
 
-    /* Reproductor principal */
-    .player-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .player-panel { display: flex; flex-direction: column; gap: 12px; }
     .player-stage {
       position: relative;
       width: 100%;
@@ -130,23 +138,28 @@
       overflow: hidden;
       border: 1px solid rgba(244, 198, 212, 0.16);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .player-stage iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #000000;
+    }
+    .player-placeholder {
+      position: absolute;
+      inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    .player-stage video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #000000;
-    }
-    .player-empty {
-      padding: 24px;
       text-align: center;
-      color: #c4aab3;
+      padding: 20px;
+      color: #d6c2c9;
       font-size: 14px;
-      line-height: 1.5;
+      background: radial-gradient(circle at 50% 40%, #2a0a14 0%, #090406 100%);
     }
+    .player-placeholder.hidden { display: none; }
 
     .player-info-card {
       background: rgba(27, 12, 18, 0.85);
@@ -155,52 +168,35 @@
       padding: 14px 16px;
       display: none;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
     .player-info-card.visible { display: flex; }
-    .vod-now-title {
-      font-size: 18px;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1.3;
-    }
+    .vod-now-title { font-size: 18px; font-weight: 700; color: #ffffff; line-height: 1.3; }
     .vod-now-meta {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 14px;
+      gap: 6px 14px;
       font-size: 12.5px;
       color: #ceb4bd;
     }
-    .vod-now-meta strong { color: #fda4af; font-weight: 700; }
-
-    .player-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding-top: 4px;
-    }
+    .vod-now-meta strong { color: #fda4af; }
+    .player-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
     .action-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(253, 164, 175, 0.25);
+      background: rgba(138, 22, 50, 0.28);
+      color: #ffe4eb;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 13px;
-      border-radius: 10px;
-      border: 1px solid rgba(253, 164, 175, 0.25);
-      background: rgba(138, 22, 50, 0.25);
-      color: #ffe4eb;
-      font-size: 12.5px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.12s ease;
     }
-    .action-btn:hover { background: rgba(138, 22, 50, 0.42); }
-    .action-btn:active { transform: scale(0.96); }
-    .action-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .action-btn:hover { background: rgba(138, 22, 50, 0.45); }
 
-    /* Lista de grabaciones */
     .playlist-panel {
       background: rgba(23, 10, 15, 0.82);
       border: 1px solid rgba(244, 198, 212, 0.12);
@@ -224,11 +220,7 @@
       text-transform: uppercase;
       color: #f3cdd8;
     }
-    .vod-count {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #b79aa4;
-    }
+    .vod-count { font-size: 11.5px; font-weight: 700; color: #b79aa4; }
 
     .vod-list {
       display: flex;
@@ -236,11 +228,10 @@
       gap: 10px;
       max-height: 70dvh;
       overflow-y: auto;
-      padding-right: 2px;
     }
     .vod-item {
       display: flex;
-      gap: 11px;
+      gap: 10px;
       padding: 8px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.03);
@@ -249,65 +240,38 @@
       text-align: left;
       color: inherit;
       width: 100%;
-      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      transition: background 0.16s ease, border-color 0.16s ease;
     }
-    .vod-item:hover {
-      background: rgba(255, 255, 255, 0.07);
-      border-color: rgba(251, 113, 133, 0.35);
-    }
-    .vod-item.active {
-      background: rgba(138, 22, 50, 0.28);
-      border-color: #e11d48;
-      box-shadow: 0 0 16px rgba(225, 29, 72, 0.22);
-    }
+    .vod-item:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(251, 113, 133, 0.35); }
+    .vod-item.active { background: rgba(138, 22, 50, 0.28); border-color: #e11d48; }
 
     .vod-thumb-box {
       position: relative;
-      width: 124px;
+      width: 120px;
       aspect-ratio: 16 / 9;
       border-radius: 8px;
       overflow: hidden;
       background: #000000;
       flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
     .vod-thumb-box img {
       width: 100%;
       height: 100%;
-      object-fit: contain;
-      background: #000000;
-    }
-    .vod-thumb-fallback {
-      width: 100%;
-      height: 100%;
-      background: radial-gradient(circle at 50% 40%, #4a0d1f 0%, #14070c 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fda4af;
+      object-fit: cover;
+      display: block;
     }
     .vod-duration-pill {
       position: absolute;
       right: 5px;
       bottom: 5px;
-      background: rgba(10, 4, 6, 0.86);
+      background: rgba(10, 4, 6, 0.88);
       color: #ffffff;
       padding: 2px 6px;
       border-radius: 5px;
       font-size: 10px;
       font-weight: 700;
     }
-
-    .vod-item-body {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 4px;
-      min-width: 0;
-      flex: 1;
-    }
+    .vod-item-body { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; flex: 1; }
     .vod-item-title {
       font-size: 13.5px;
       font-weight: 700;
@@ -318,32 +282,123 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .vod-item-sub {
-      font-size: 11.5px;
-      color: #c2a7b1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .vod-item-sub { font-size: 11.5px; color: #c2a7b1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-state { padding: 24px 10px; text-align: center; color: #b498a2; font-size: 13px; line-height: 1.5; }
+
+    /* Modal para agregar enlace de YouTube desde vod/index.html */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(8, 3, 5, 0.84);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
     }
-    .playing-badge {
-      display: inline-block;
-      align-self: flex-start;
-      background: #e11d48;
-      color: #ffffff;
-      font-size: 9.5px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      padding: 2px 6px;
-      border-radius: 4px;
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      color: #1c1014;
+      border-radius: 18px;
+      padding: 22px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .modal-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #3b0816 0%, #7a142d 45%, #a61c3c 75%, #520d20 100%);
+    }
+    .modal-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #6b1227;
+    }
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #6b4e57;
+      margin-bottom: -6px;
+    }
+    .modal-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      background: #faf6f7;
+      color: #1c1014;
+      border: 1.5px solid #e5d5da;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+    .modal-input:focus {
+      background: #ffffff;
+      border-color: #8a1632;
+      box-shadow: 0 0 0 3px rgba(138, 22, 50, 0.12);
+    }
+    .yt-preview-box {
+      display: none;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000000;
+      border: 1px solid #e5d5da;
+    }
+    .yt-preview-box.visible { display: block; }
+    .yt-preview-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .modal-status {
+      font-size: 12px;
+      font-weight: 600;
+      color: #5b3f48;
+      min-height: 16px;
+      line-height: 1.35;
+    }
+    .modal-status.error { color: #b91c1c; }
+    .modal-status.ok { color: #15803d; }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
       margin-top: 2px;
     }
-
-    .list-state {
-      padding: 26px 12px;
-      text-align: center;
-      color: #b498a2;
+    .btn-primary {
+      flex: 1.4;
+      height: 42px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #420a19 0%, #7a142d 55%, #a61c3c 100%);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .btn-cancel {
+      flex: 1;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid #e2ced4;
+      background: #fbf7f8;
+      color: #5b2736;
       font-size: 13px;
-      line-height: 1.5;
+      font-weight: 700;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -353,20 +408,29 @@
       <h1>CUERPO DE CRISTO</h1>
       <span class="vod-tag">VOD</span>
     </div>
-    <div class="search-box">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-      </svg>
-      <input type="search" id="searchInput" placeholder="Buscar culto o predicador..." oninput="filtrarVODs()">
+    <div class="header-tools">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="search" id="searchInput" placeholder="Buscar culto o predicador..." oninput="filtrarVODs()">
+      </div>
+      <button type="button" class="add-vod-btn" onclick="abrirModalAgregar()">+ Agregar VOD</button>
     </div>
   </header>
 
   <main class="container">
     <section class="player-panel">
       <div class="player-stage">
-        <video id="vodPlayer" controls playsinline preload="metadata" style="display:none;"></video>
-        <div id="playerEmpty" class="player-empty">Cargando grabaciones...</div>
+        <iframe
+          id="ytPlayer"
+          title="Reproductor VOD"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+        <div id="playerPlaceholder" class="player-placeholder">Cargando transmisiones...</div>
       </div>
 
       <div id="playerInfoCard" class="player-info-card">
@@ -377,24 +441,8 @@
           <span id="vodNowDuration"></span>
         </div>
         <div class="player-actions">
-          <button type="button" id="shareBtn" class="action-btn" onclick="compartirVODActual()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="18" cy="5" r="3"></circle>
-              <circle cx="6" cy="12" r="3"></circle>
-              <circle cx="18" cy="19" r="3"></circle>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-            </svg>
-            <span id="shareBtnText">Compartir enlace</span>
-          </button>
-          <a id="downloadLink" class="action-btn" href="#" target="_blank" rel="noopener" download>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <span>Abrir / Descargar</span>
-          </a>
+          <button type="button" id="shareBtn" class="action-btn" onclick="compartirVODActual()">Copiar enlace de este culto</button>
+          <a id="openYtBtn" class="action-btn" href="#" target="_blank" rel="noopener noreferrer">Ver en YouTube</a>
         </div>
       </div>
     </section>
@@ -405,10 +453,47 @@
         <span id="vodCount" class="vod-count">0 videos</span>
       </div>
       <div id="vodList" class="vod-list">
-        <div class="list-state">Conectando con la biblioteca...</div>
+        <div class="list-state">Cargando...</div>
       </div>
     </aside>
   </main>
+
+  <!-- Modal para pegar enlace de YouTube directamente en vod/index.html -->
+  <div id="addModalOverlay" class="modal-overlay" onclick="cerrarModalPorFondo(event)">
+    <form class="modal-card" onsubmit="guardarNuevoVOD(event)">
+      <h3 class="modal-title">Agregar VOD de YouTube</h3>
+
+      <label class="field-label" for="addYoutubeInput">Enlace de YouTube *</label>
+      <input
+        type="text"
+        id="addYoutubeInput"
+        class="modal-input"
+        placeholder="https://youtu.be/... o https://youtube.com/watch?v=..."
+        oninput="actualizarVistaPreviaYT()"
+        required
+      >
+
+      <div id="ytPreviewBox" class="yt-preview-box">
+        <img id="ytPreviewImg" alt="Vista previa del video de YouTube">
+      </div>
+
+      <label class="field-label" for="addTitleInput">Título del culto *</label>
+      <input type="text" id="addTitleInput" class="modal-input" maxlength="100" placeholder="Ej. Culto Dominical - La Fe" required>
+
+      <label class="field-label" for="addPreacherInput">Predicador / Hermano (opcional)</label>
+      <input type="text" id="addPreacherInput" class="modal-input" maxlength="60" placeholder="Ej. Hno. Juan Pérez">
+
+      <label class="field-label" for="addDurationInput">Duración opcional (ej. 1:05:30 o 45:00)</label>
+      <input type="text" id="addDurationInput" class="modal-input" maxlength="12" placeholder="45:00">
+
+      <div id="addModalStatus" class="modal-status"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="cerrarModalAgregar()">Cancelar</button>
+        <button type="submit" id="saveVodBtn" class="btn-primary">Publicar VOD</button>
+      </div>
+    </form>
+  </div>
 
   <script>
     const firebaseConfig = {
@@ -425,135 +510,139 @@
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    const playerEl = document.getElementById('vodPlayer');
-    const playerEmptyEl = document.getElementById('playerEmpty');
-    const playerInfoCardEl = document.getElementById('playerInfoCard');
-    const vodListEl = document.getElementById('vodList');
-    const vodCountEl = document.getElementById('vodCount');
+    const ytPlayerEl = document.getElementById("ytPlayer");
+    const placeholderEl = document.getElementById("playerPlaceholder");
+    const infoCardEl = document.getElementById("playerInfoCard");
+    const vodListEl = document.getElementById("vodList");
+    const vodCountEl = document.getElementById("vodCount");
+    const openYtBtnEl = document.getElementById("openYtBtn");
+    const addModalOverlayEl = document.getElementById("addModalOverlay");
+    const addStatusEl = document.getElementById("addModalStatus");
 
     let todosLosVODs = [];
     let vodActualId = null;
-    let seleccionInicialHecha = false;
+
+    function extraerYouTubeId(valor) {
+      if (!valor) return "";
+      const str = String(valor).trim();
+      if (/^[A-Za-z0-9_-]{11}$/.test(str)) return str;
+      const match = str.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|live\/|shorts\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+      return match ? match[1] : "";
+    }
+
+    function obtenerMiniaturaYT(vod) {
+      const ytId = extraerYouTubeId(vod.youtubeId || vod.youtubeUrl || vod.videoUrl);
+      return ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "";
+    }
+
+    function parsearDuracion(texto) {
+      const limpio = String(texto || "").trim();
+      if (!limpio) return 0;
+      const partes = limpio.split(":").map((p) => Number(p));
+      if (partes.some((n) => !Number.isFinite(n) || n < 0)) return 0;
+      if (partes.length === 1) return Math.round(partes[0]);
+      if (partes.length === 2) return Math.round(partes[0] * 60 + partes[1]);
+      if (partes.length === 3) return Math.round(partes[0] * 3600 + partes[1] * 60 + partes[2]);
+      return 0;
+    }
 
     function formatearDuracion(seg) {
       const s = Math.max(0, Math.floor(Number(seg) || 0));
+      if (!s) return "";
       const h = Math.floor(s / 3600);
       const m = Math.floor((s % 3600) / 60);
       const r = s % 60;
-      const pad = (n) => String(n).padStart(2, '0');
+      const pad = (n) => String(n).padStart(2, "0");
       return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
     }
 
     function formatearFecha(ts) {
-      if (!ts) return '';
-      const d = new Date(ts);
-      return d.toLocaleDateString('es-PE', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
+      if (!ts) return "";
+      return new Date(ts).toLocaleDateString("es-PE", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
       });
     }
 
-    function seleccionarVOD(vod, autoPlay = false) {
-      if (!vod || !vod.videoUrl) return;
+    function reproducirVOD(vod, autoPlay = false) {
+      if (!vod) return;
+      const ytId = extraerYouTubeId(vod.youtubeId || vod.youtubeUrl || vod.videoUrl);
+      if (!ytId) return;
+
       vodActualId = vod.id;
+      filtrarVODs();
 
-      playerEmptyEl.style.display = 'none';
-      playerEl.style.display = 'block';
-      if (playerEl.src !== vod.videoUrl) {
-        playerEl.src = vod.videoUrl;
-        playerEl.poster = vod.thumbnail || '';
-        playerEl.load();
-      }
-      if (autoPlay) {
-        playerEl.play().catch(() => {});
-      }
+      const params = new URLSearchParams({
+        rel: "0",
+        playsinline: "1",
+        autoplay: autoPlay ? "1" : "0"
+      });
+      ytPlayerEl.src = `https://www.youtube-nocookie.com/embed/${ytId}?${params.toString()}`;
+      placeholderEl.classList.add("hidden");
 
-      document.getElementById('vodNowTitle').textContent = vod.title || 'Transmisión guardada';
-      document.getElementById('vodNowPreacher').textContent = vod.preacher || 'I.E.B Cuerpo de Cristo';
-      document.getElementById('vodNowDate').textContent = formatearFecha(vod.createdAt);
-      document.getElementById('vodNowDuration').textContent = vod.duration ? ('Duración: ' + formatearDuracion(vod.duration)) : '';
+      document.getElementById("vodNowTitle").textContent = vod.title || "Culto grabado";
+      document.getElementById("vodNowPreacher").textContent = vod.preacher || "I.E.B Cuerpo de Cristo";
+      document.getElementById("vodNowDate").textContent = formatearFecha(vod.createdAt);
+      const dur = formatearDuracion(vod.duration);
+      document.getElementById("vodNowDuration").textContent = dur ? `Duración: ${dur}` : "";
+      openYtBtnEl.href = `https://www.youtube.com/watch?v=${ytId}`;
+      infoCardEl.classList.add("visible");
 
-      const dl = document.getElementById('downloadLink');
-      dl.href = vod.videoUrl;
-
-      playerInfoCardEl.classList.add('visible');
-
-      // Actualiza el parámetro ?v= en la URL para compartir directamente este culto
       try {
         const url = new URL(window.location.href);
-        url.searchParams.set('v', vod.id);
-        window.history.replaceState({}, '', url.toString());
+        url.searchParams.set("v", vod.id);
+        window.history.replaceState({}, "", url.toString());
       } catch (_) {}
-
-      filtrarVODs();
     }
 
     function renderizarLista(lista) {
-      vodListEl.innerHTML = '';
-      vodCountEl.textContent = lista.length === 1 ? '1 video' : `${lista.length} videos`;
+      vodListEl.innerHTML = "";
+      vodCountEl.textContent = lista.length === 1 ? "1 video" : `${lista.length} videos`;
 
       if (lista.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'list-state';
+        const empty = document.createElement("div");
+        empty.className = "list-state";
         empty.textContent = todosLosVODs.length === 0
-          ? 'Aún no hay transmisiones guardadas. Cuando finalices un en vivo desde Admin y lo publiques, aparecerá aquí.'
-          : 'No se encontraron grabaciones con esa búsqueda.';
+          ? 'Aún no hay cultos publicados. Toca "+ Agregar VOD" arriba para pegar un enlace de YouTube.'
+          : "No se encontraron cultos con esa búsqueda.";
         vodListEl.appendChild(empty);
         return;
       }
 
       lista.forEach((vod) => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'vod-item' + (vod.id === vodActualId ? ' active' : '');
-        item.onclick = () => seleccionarVOD(vod, true);
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "vod-item" + (vod.id === vodActualId ? " active" : "");
+        item.onclick = () => reproducirVOD(vod, true);
 
-        const thumbBox = document.createElement('div');
-        thumbBox.className = 'vod-thumb-box';
+        const thumbBox = document.createElement("div");
+        thumbBox.className = "vod-thumb-box";
+        const img = document.createElement("img");
+        img.src = obtenerMiniaturaYT(vod);
+        img.alt = vod.title || "Miniatura";
+        img.loading = "lazy";
+        thumbBox.appendChild(img);
 
-        if (vod.thumbnail) {
-          const img = document.createElement('img');
-          img.src = vod.thumbnail;
-          img.alt = vod.title || 'Miniatura';
-          thumbBox.appendChild(img);
-        } else {
-          const fb = document.createElement('div');
-          fb.className = 'vod-thumb-fallback';
-          fb.textContent = '▶';
-          thumbBox.appendChild(fb);
-        }
-
-        if (vod.duration) {
-          const dur = document.createElement('span');
-          dur.className = 'vod-duration-pill';
-          dur.textContent = formatearDuracion(vod.duration);
+        const durText = formatearDuracion(vod.duration);
+        if (durText) {
+          const dur = document.createElement("span");
+          dur.className = "vod-duration-pill";
+          dur.textContent = durText;
           thumbBox.appendChild(dur);
         }
 
-        const body = document.createElement('div');
-        body.className = 'vod-item-body';
+        const body = document.createElement("div");
+        body.className = "vod-item-body";
 
-        const title = document.createElement('div');
-        title.className = 'vod-item-title';
-        title.textContent = vod.title || 'Transmisión guardada';
+        const title = document.createElement("div");
+        title.className = "vod-item-title";
+        title.textContent = vod.title || "Culto grabado";
 
-        const sub = document.createElement('div');
-        sub.className = 'vod-item-sub';
-        sub.textContent = [vod.preacher || 'Admin', formatearFecha(vod.createdAt)].filter(Boolean).join(' · ');
+        const sub = document.createElement("div");
+        sub.className = "vod-item-sub";
+        sub.textContent = [vod.preacher || "I.E.B Cuerpo de Cristo", formatearFecha(vod.createdAt)].filter(Boolean).join(" · ");
 
         body.appendChild(title);
         body.appendChild(sub);
-
-        if (vod.id === vodActualId) {
-          const badge = document.createElement('span');
-          badge.className = 'playing-badge';
-          badge.textContent = 'REPRODUCIENDO';
-          body.appendChild(badge);
-        }
-
         item.appendChild(thumbBox);
         item.appendChild(body);
         vodListEl.appendChild(item);
@@ -561,81 +650,143 @@
     }
 
     function filtrarVODs() {
-      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-      if (!q) {
-        renderizarLista(todosLosVODs);
-        return;
-      }
-      const filtrados = todosLosVODs.filter((v) => {
-        const t = (v.title || '').toLowerCase();
-        const p = (v.preacher || '').toLowerCase();
-        return t.includes(q) || p.includes(q);
-      });
-      renderizarLista(filtrados);
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      if (!q) return renderizarLista(todosLosVODs);
+      renderizarLista(todosLosVODs.filter((v) =>
+        (v.title || "").toLowerCase().includes(q) || (v.preacher || "").toLowerCase().includes(q)
+      ));
     }
 
     async function compartirVODActual() {
-      const vod = todosLosVODs.find(v => v.id === vodActualId);
-      if (!vod) return;
-      const shareUrl = window.location.href;
-      const btnText = document.getElementById('shareBtnText');
-
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: vod.title || 'VOD - Cuerpo de Cristo', url: shareUrl });
-          return;
-        } catch (_) {}
-      }
-
+      const btn = document.getElementById("shareBtn");
       try {
-        await navigator.clipboard.writeText(shareUrl);
-        btnText.textContent = '¡Enlace copiado!';
-        setTimeout(() => { btnText.textContent = 'Compartir enlace'; }, 2000);
+        await navigator.clipboard.writeText(window.location.href);
+        btn.textContent = "¡Enlace copiado!";
+        setTimeout(() => { btn.textContent = "Copiar enlace de este culto"; }, 2000);
       } catch (_) {
-        prompt('Copia este enlace para compartir:', shareUrl);
+        prompt("Copia este enlace:", window.location.href);
       }
     }
 
-    // Corrige la lectura de duración en algunos archivos WebM grabados desde navegador
-    playerEl.addEventListener('loadedmetadata', () => {
-      if (playerEl.duration === Infinity) {
-        playerEl.currentTime = 1e101;
-        playerEl.ontimeupdate = () => {
-          playerEl.ontimeupdate = null;
-          playerEl.currentTime = 0;
-        };
+    function abrirModalAgregar() {
+      addStatusEl.className = "modal-status";
+      addStatusEl.textContent = "";
+      document.getElementById("addYoutubeInput").value = "";
+      document.getElementById("addTitleInput").value = "";
+      document.getElementById("addPreacherInput").value = "";
+      document.getElementById("addDurationInput").value = "";
+      document.getElementById("ytPreviewBox").classList.remove("visible");
+      document.getElementById("saveVodBtn").disabled = false;
+      document.getElementById("saveVodBtn").textContent = "Publicar VOD";
+      addModalOverlayEl.classList.add("open");
+      document.getElementById("addYoutubeInput").focus();
+    }
+
+    function cerrarModalAgregar() {
+      addModalOverlayEl.classList.remove("open");
+    }
+
+    function cerrarModalPorFondo(event) {
+      if (event.target === addModalOverlayEl) cerrarModalAgregar();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && addModalOverlayEl.classList.contains("open")) {
+        cerrarModalAgregar();
       }
     });
 
-    db.ref('vods').on('value', (snap) => {
-      const raw = snap.val() || {};
-      todosLosVODs = Object.entries(raw)
-        .map(([key, val]) => ({ id: key, ...val }))
-        .filter((v) => v && v.videoUrl)
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    function actualizarVistaPreviaYT() {
+      const ytId = extraerYouTubeId(document.getElementById("addYoutubeInput").value);
+      const box = document.getElementById("ytPreviewBox");
+      const img = document.getElementById("ytPreviewImg");
+      if (ytId) {
+        img.src = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+        box.classList.add("visible");
+        if (addStatusEl.classList.contains("error")) {
+          addStatusEl.className = "modal-status";
+          addStatusEl.textContent = "";
+        }
+      } else {
+        box.classList.remove("visible");
+      }
+    }
 
-      if (todosLosVODs.length === 0) {
-        vodActualId = null;
-        playerEl.pause();
-        playerEl.removeAttribute('src');
-        playerEl.style.display = 'none';
-        playerInfoCardEl.classList.remove('visible');
-        playerEmptyEl.style.display = 'block';
-        playerEmptyEl.textContent = 'Todavía no hay transmisiones grabadas en la biblioteca VOD.';
-        filtrarVODs();
+    async function guardarNuevoVOD(event) {
+      event.preventDefault();
+      const rawUrl = document.getElementById("addYoutubeInput").value.trim();
+      const youtubeId = extraerYouTubeId(rawUrl);
+      const title = document.getElementById("addTitleInput").value.trim();
+      const preacher = document.getElementById("addPreacherInput").value.trim() || "I.E.B Cuerpo de Cristo";
+      const duration = parsearDuracion(document.getElementById("addDurationInput").value);
+      const saveBtn = document.getElementById("saveVodBtn");
+
+      if (!youtubeId) {
+        addStatusEl.className = "modal-status error";
+        addStatusEl.textContent = "Pega un enlace válido de YouTube (ej. https://youtu.be/...).";
+        return;
+      }
+      if (!title) {
+        addStatusEl.className = "modal-status error";
+        addStatusEl.textContent = "Escribe un título para este culto.";
         return;
       }
 
-      if (!seleccionInicialHecha || !todosLosVODs.some(v => v.id === vodActualId)) {
-        seleccionInicialHecha = true;
-        const paramId = new URLSearchParams(window.location.search).get('v');
-        const elegido = (paramId && todosLosVODs.find(v => v.id === paramId)) || todosLosVODs[0];
-        seleccionarVOD(elegido, false);
-      } else {
-        filtrarVODs();
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Publicando...";
+      const prevId = vodActualId;
+
+      try {
+        const newRef = db.ref("vods").push();
+        const payload = {
+          title,
+          preacher,
+          youtubeId,
+          youtubeUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+          duration,
+          createdAt: Date.now()
+        };
+        vodActualId = newRef.key;
+        await newRef.set(payload);
+
+        cerrarModalAgregar();
+        reproducirVOD({ id: newRef.key, ...payload }, false);
+      } catch (err) {
+        vodActualId = prevId;
+        addStatusEl.className = "modal-status error";
+        addStatusEl.textContent = "No se pudo guardar en Firebase. Verifica las reglas de /vods.";
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Publicar VOD";
+      }
+    }
+
+    db.ref("vods").on("value", (snap) => {
+      const val = snap.val() || {};
+      todosLosVODs = Object.keys(val)
+        .map((id) => ({ id, ...val[id] }))
+        .filter((v) => extraerYouTubeId(v.youtubeId || v.youtubeUrl || v.videoUrl))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      filtrarVODs();
+
+      if (todosLosVODs.length === 0) {
+        vodActualId = null;
+        ytPlayerEl.src = "";
+        placeholderEl.textContent = 'Aún no hay transmisiones guardadas. Usa "+ Agregar VOD" arriba para añadir un enlace de YouTube.';
+        placeholderEl.classList.remove("hidden");
+        infoCardEl.classList.remove("visible");
+        return;
+      }
+
+      if (!vodActualId || !todosLosVODs.some((v) => v.id === vodActualId)) {
+        const paramId = new URLSearchParams(window.location.search).get("v");
+        const inicial = (paramId && todosLosVODs.find((v) => v.id === paramId)) || todosLosVODs[0];
+        reproducirVOD(inicial, false);
       }
     }, () => {
-      playerEmptyEl.textContent = 'No se pudo cargar la lista de VODs. Verifica tu conexión.';
+      placeholderEl.textContent = "No se pudo conectar con la base de datos.";
+      placeholderEl.classList.remove("hidden");
     });
   </script>
 </body>
