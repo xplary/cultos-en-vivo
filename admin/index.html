@@ -184,7 +184,7 @@
       position: relative;
     }
 
-    /* Escenario vertical estilo Meet (tarjetas grandes que llenan la pantalla) */
+    /* Escenario vertical estilo Meet (tarjetas grandes con video completo y relleno negro) */
     .meet-grid {
       position: relative;
       flex: 1;
@@ -203,7 +203,7 @@
       flex: 1;
       width: 100%;
       min-height: 0;
-      background: #170d11;
+      background: #000000;
       border-radius: 18px;
       overflow: hidden;
       display: flex;
@@ -214,7 +214,7 @@
       font-size: 13px !important;
       text-align: center;
       padding: 0;
-      border: 2px solid rgba(255, 255, 255, 0.09);
+      border: 2px solid rgba(255, 255, 255, 0.1);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
       transition: border-color 0.2s ease, box-shadow 0.2s ease, flex 0.2s ease;
     }
@@ -229,14 +229,9 @@
     .cam-card video {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       background: #000000;
       transform: translateZ(0);
-    }
-    .cam-card.is-screen-main video,
-    .cam-card.no-cam-card video {
-      object-fit: contain;
-      background: #070406;
     }
 
     /* Ajustes visuales cuando alguien comparte pantalla */
@@ -258,11 +253,11 @@
       position: absolute;
       right: 10px;
       bottom: 10px;
-      width: 104px;
-      aspect-ratio: 3 / 4;
+      width: 108px;
+      aspect-ratio: 4 / 3;
       border-radius: 12px;
       overflow: hidden;
-      background: #140a0e;
+      background: #000000;
       border: 2px solid rgba(251, 113, 133, 0.85);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
       z-index: 4;
@@ -274,8 +269,8 @@
     .local-cam-pip video {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      background: #000;
+      object-fit: contain;
+      background: #000000;
     }
     .pip-badge {
       position: absolute;
@@ -1187,10 +1182,8 @@
       const iconMicOn = document.getElementById('iconMicOn');
       const iconMicOff = document.getElementById('iconMicOff');
       const localOverlay = document.getElementById('localOffOverlay');
-      const cardLocal = document.getElementById('cardLocal');
 
       const camActiva = localCamEstaActiva();
-      cardLocal.classList.toggle('no-cam-card', !hasRealCamera && !isSharingScreen);
 
       if (!hasRealCamera) {
         camBtn.classList.add('off');
@@ -1238,7 +1231,7 @@
       }
     }
 
-    // --- COMPOSITOR EN TIEMPO REAL: PANTALLA PRINCIPAL + CÁMARA ACTIVA AL LADO ---
+    // --- COMPOSITOR EN TIEMPO REAL: PANTALLA PRINCIPAL + CÁMARA ACTIVA AL LADO (SIN RECORTAR) ---
     function trazarRectRedondeado(ctx, x, y, w, h, r) {
       const radio = Math.min(r, w / 2, h / 2);
       ctx.beginPath();
@@ -1269,7 +1262,7 @@
       ctx.fillStyle = '#0d0609';
       ctx.fillRect(0, 0, W, H);
 
-      // 1) Área principal: Pantalla compartida (contain para no recortar texto ni diapositivas)
+      // 1) Área principal: Pantalla compartida (contain con relleno negro)
       ctx.save();
       trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
       ctx.fillStyle = '#000000';
@@ -1300,14 +1293,14 @@
       ctx.stroke();
       ctx.restore();
 
-      // 2) Recuadro al ladito: Cámara activa (cover centrado en el rostro)
+      // 2) Recuadro al ladito: Cámara activa completa (contain con relleno negro, sin cortar)
       const camX = screenX + screenW + gap;
       const camH = Math.min(screenH, Math.round(camW * 1.32));
       const camY = Math.round((H - camH) / 2);
 
       ctx.save();
       trazarRectRedondeado(ctx, camX, camY, camW, camH, 16);
-      ctx.fillStyle = '#190d12';
+      ctx.fillStyle = '#000000';
       ctx.fill();
       ctx.clip();
 
@@ -1315,15 +1308,15 @@
       if (cEl && cEl.readyState >= 2 && cEl.videoWidth > 0 && cEl.videoHeight > 0) {
         const cRatio = cEl.videoWidth / cEl.videoHeight;
         const boxRatio = camW / camH;
-        let sx = 0, sy = 0, sw = cEl.videoWidth, sh = cEl.videoHeight;
+        let dw = camW, dh = camH, dx = camX, dy = camY;
         if (cRatio > boxRatio) {
-          sw = cEl.videoHeight * boxRatio;
-          sx = (cEl.videoWidth - sw) / 2;
+          dh = camW / cRatio;
+          dy = camY + (camH - dh) / 2;
         } else {
-          sh = cEl.videoWidth / boxRatio;
-          sy = (cEl.videoHeight - sh) / 2;
+          dw = camH * cRatio;
+          dx = camX + (camW - dw) / 2;
         }
-        ctx.drawImage(cEl, sx, sy, sw, sh, camX, camY, camW, camH);
+        ctx.drawImage(cEl, dx, dy, dw, dh);
       }
 
       // Etiqueta discreta con el nombre del hermano en la cámara lateral
