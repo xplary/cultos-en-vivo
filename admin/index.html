@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <style>
     html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -112,6 +113,158 @@
     }
     .error-msg { color: #b91c1c; font-size: 13px !important; font-weight: 600; text-align: center; display: none; }
 
+    /* Modal para guardar VOD al terminar transmisión */
+    .vod-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 4, 6, 0.84);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .vod-modal-overlay.open { display: flex; }
+    .vod-modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      color: #1c1014;
+      border-radius: 18px;
+      padding: 22px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .vod-modal-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #3b0816 0%, #7a142d 45%, #a61c3c 75%, #520d20 100%);
+    }
+    .vod-modal-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 16px !important;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #6b1227;
+    }
+    .vod-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #faf5f7;
+      border: 1px solid #eedce2;
+      border-radius: 12px;
+      padding: 8px;
+    }
+    .vod-thumb-preview {
+      width: 92px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: contain;
+      background: #000000;
+      flex-shrink: 0;
+    }
+    .vod-meta-info {
+      font-size: 12px !important;
+      color: #5c424b;
+      line-height: 1.4;
+      min-width: 0;
+    }
+    .vod-meta-info strong { color: #241017; display: block; font-size: 12.5px !important; }
+    .vod-field-label {
+      font-size: 11.5px !important;
+      font-weight: 700;
+      color: #6b4e57;
+      margin-bottom: -6px;
+    }
+    .vod-title-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      background: #faf6f7;
+      color: #1c1014;
+      border: 1.5px solid #e5d5da;
+      border-radius: 10px;
+      font-size: 14px !important;
+      outline: none;
+    }
+    .vod-title-input:focus {
+      background: #ffffff;
+      border-color: #8a1632;
+      box-shadow: 0 0 0 3px rgba(138, 22, 50, 0.12);
+    }
+    .vod-progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vod-progress-wrap.visible { display: flex; }
+    .vod-progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #efe2e6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .vod-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #520d20 0%, #a61c3c 100%);
+      transition: width 0.2s ease;
+    }
+    .vod-status-text {
+      font-size: 12px !important;
+      font-weight: 600;
+      color: #5b3f48;
+      line-height: 1.35;
+    }
+    .vod-status-text.error { color: #b91c1c; }
+    .vod-status-text.ok { color: #15803d; }
+    .vod-modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .vod-btn-primary {
+      height: 42px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #420a19 0%, #7a142d 55%, #a61c3c 100%);
+      color: #ffffff;
+      font-size: 13.5px !important;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vod-btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .vod-actions-secondary {
+      display: flex;
+      gap: 8px;
+    }
+    .vod-btn-sec {
+      flex: 1;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #e2ced4;
+      background: #fbf7f8;
+      color: #5b2736;
+      font-size: 12.5px !important;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vod-btn-sec.danger { color: #991b1b; border-color: #f1cdd4; background: #fff5f6; }
+
     /* Barra superior estilo Meet oscura con identidad vino */
     header {
       background: linear-gradient(180deg, #1b0b11 0%, #12080c 100%);
@@ -142,6 +295,31 @@
       flex: 1;
     }
     .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .rec-pill {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(220, 38, 38, 0.22);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10px !important;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .rec-pill.active { display: inline-flex; }
+    .rec-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: recPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
     .viewer-pill {
       display: none;
       align-items: center;
@@ -235,18 +413,10 @@
     }
 
     /* Ajustes visuales cuando alguien comparte pantalla */
-    .meet-grid.screen-mode .cam-card.is-screen-main {
-      flex: 1.85;
-    }
-    .meet-grid.screen-mode .cam-card.is-side-cam {
-      flex: 0.92;
-    }
-    .meet-grid.screen-mode .cam-card.is-screen-solo {
-      flex: 1;
-    }
-    .cam-card.hidden-during-screen {
-      display: none !important;
-    }
+    .meet-grid.screen-mode .cam-card.is-screen-main { flex: 1.85; }
+    .meet-grid.screen-mode .cam-card.is-side-cam { flex: 0.92; }
+    .meet-grid.screen-mode .cam-card.is-screen-solo { flex: 1; }
+    .cam-card.hidden-during-screen { display: none !important; }
 
     /* Mini vista PiP cuando el propio admin comparte pantalla con su cámara encendida */
     .local-cam-pip {
@@ -263,9 +433,7 @@
       z-index: 4;
       display: none;
     }
-    .local-cam-pip.visible {
-      display: block;
-    }
+    .local-cam-pip.visible { display: block; }
     .local-cam-pip video {
       width: 100%;
       height: 100%;
@@ -322,7 +490,6 @@
       z-index: 2;
     }
 
-    /* Indicador sutil del modo de pantalla compartida */
     .stream-mode-badge {
       position: absolute;
       top: 16px;
@@ -342,9 +509,7 @@
       font-weight: 700;
       pointer-events: none;
     }
-    .stream-mode-badge.visible {
-      display: inline-flex;
-    }
+    .stream-mode-badge.visible { display: inline-flex; }
 
     /* Medidor sutil de subida y estabilidad */
     .net-meter {
@@ -383,11 +548,7 @@
     .net-meter.good .net-dot { background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, 0.9); }
     .net-meter.warn .net-dot { background: #eab308; box-shadow: 0 0 6px rgba(234, 179, 8, 0.9); }
     .net-meter.bad .net-dot { background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.9); }
-    .net-detail {
-      color: #c9b5bc;
-      font-weight: 500;
-      display: none;
-    }
+    .net-detail { color: #c9b5bc; font-weight: 500; display: none; }
     .net-meter.expanded .net-detail { display: inline; }
 
     .stream-loader {
@@ -450,13 +611,8 @@
       -webkit-tap-highlight-color: transparent;
       transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .ctrl-btn svg {
-      width: 20px;
-      height: 20px;
-    }
-    .ctrl-btn:active {
-      transform: scale(0.92);
-    }
+    .ctrl-btn svg { width: 20px; height: 20px; }
+    .ctrl-btn:active { transform: scale(0.92); }
     .ctrl-btn.off {
       background: #f8d7df;
       color: #7a142d;
@@ -469,7 +625,6 @@
       box-shadow: 0 3px 12px rgba(138, 22, 50, 0.45);
     }
 
-    /* Botón píldora derecho (reemplaza el botón rojo de colgar de Meet por Stream) */
     .btn-live-pill {
       height: 46px;
       min-width: 72px;
@@ -491,14 +646,8 @@
       -webkit-tap-highlight-color: transparent;
       transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
-    .btn-live-pill svg {
-      width: 17px;
-      height: 17px;
-      flex-shrink: 0;
-    }
-    .btn-live-pill:active {
-      transform: scale(0.94);
-    }
+    .btn-live-pill svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .btn-live-pill:active { transform: scale(0.94); }
     .btn-live-pill.active {
       background: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #ef4444 100%);
       border-color: rgba(254, 202, 202, 0.45);
@@ -606,10 +755,7 @@
       transition: background 0.15s ease, border-color 0.15s ease;
     }
     .chat-form input::placeholder { color: #9c868e; }
-    .chat-form input:focus {
-      background: #ffffff;
-      border-color: #8a1632;
-    }
+    .chat-form input:focus { background: #ffffff; border-color: #8a1632; }
     .send-btn {
       background: linear-gradient(135deg, #420a19 0%, #7a142d 55%, #a61c3c 100%);
       color: #ffffff;
@@ -630,48 +776,16 @@
       h1 { font-size: 14px !important; }
       .main-layout { flex-direction: row; }
       .video-section { flex: 1; min-width: 0; }
-      .meet-grid {
-        flex-direction: row;
-        padding: 8px 10px 4px;
-        gap: 8px;
-      }
-      .cam-card {
-        flex: 1;
-        width: auto;
-        height: 100%;
-        border-radius: 14px;
-      }
-      .meet-grid.screen-mode .cam-card.is-screen-main {
-        flex: 2.3;
-      }
-      .meet-grid.screen-mode .cam-card.is-side-cam {
-        flex: 0.9;
-      }
-      .local-cam-pip {
-        width: 96px;
-        aspect-ratio: 4 / 3;
-      }
-      .controls-wrap {
-        padding: 6px 10px 8px;
-      }
-      .controls {
-        max-width: 400px;
-        padding: 6px 10px;
-      }
-      .ctrl-btn {
-        width: 40px;
-        height: 40px;
-      }
-      .ctrl-btn svg {
-        width: 18px;
-        height: 18px;
-      }
-      .btn-live-pill {
-        height: 40px;
-        min-width: 70px;
-        padding: 0 13px;
-        font-size: 11px !important;
-      }
+      .meet-grid { flex-direction: row; padding: 8px 10px 4px; gap: 8px; }
+      .cam-card { flex: 1; width: auto; height: 100%; border-radius: 14px; }
+      .meet-grid.screen-mode .cam-card.is-screen-main { flex: 2.3; }
+      .meet-grid.screen-mode .cam-card.is-side-cam { flex: 0.9; }
+      .local-cam-pip { width: 96px; aspect-ratio: 4 / 3; }
+      .controls-wrap { padding: 6px 10px 8px; }
+      .controls { max-width: 400px; padding: 6px 10px; }
+      .ctrl-btn { width: 40px; height: 40px; }
+      .ctrl-btn svg { width: 18px; height: 18px; }
+      .btn-live-pill { height: 40px; min-width: 70px; padding: 0 13px; font-size: 11px !important; }
       .chat-section {
         display: flex;
         width: 245px;
@@ -693,9 +807,40 @@
     </div>
   </div>
 
+  <!-- Modal para guardar la transmisión grabada como VOD -->
+  <div id="vodModalOverlay" class="vod-modal-overlay">
+    <div class="vod-modal-card">
+      <h3 class="vod-modal-title">Guardar Grabación (VOD)</h3>
+      <div class="vod-meta-row">
+        <img id="vodThumbPreview" class="vod-thumb-preview" alt="Vista previa del VOD">
+        <div class="vod-meta-info">
+          <strong id="vodMetaDuration">Duración: 00:00</strong>
+          <span id="vodMetaSize">Tamaño: 0 MB</span>
+        </div>
+      </div>
+      <label class="vod-field-label" for="vodTitleInput">Título de la transmisión</label>
+      <input type="text" id="vodTitleInput" class="vod-title-input" maxlength="90" placeholder="Ej. Culto Dominical - La Fe">
+      <div id="vodProgressWrap" class="vod-progress-wrap">
+        <div class="vod-progress-bar"><div id="vodProgressFill" class="vod-progress-fill"></div></div>
+        <div id="vodStatusText" class="vod-status-text">Preparando subida...</div>
+      </div>
+      <div class="vod-modal-actions">
+        <button type="button" id="vodUploadBtn" class="vod-btn-primary" onclick="subirVODPendiente()">Publicar en VOD</button>
+        <div class="vod-actions-secondary">
+          <button type="button" id="vodDownloadBtn" class="vod-btn-sec" onclick="descargarVODPendiente()">Descargar</button>
+          <button type="button" id="vodDiscardBtn" class="vod-btn-sec danger" onclick="descartarVODPendiente()">Descartar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <header>
     <h1>CUERPO DE CRISTO</h1>
     <div class="header-right">
+      <span id="recBadge" class="rec-pill" title="Grabando VOD">
+        <span class="rec-dot"></span>
+        <span>REC</span>
+      </span>
       <span id="viewerBadge" class="viewer-pill" title="Espectadores viendo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
@@ -736,7 +881,6 @@
         </div>
       </div>
 
-      <!-- Video oculto para alimentar la cámara local al compositor mientras se comparte pantalla -->
       <video id="localCamHidden" autoplay playsinline muted style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;"></video>
 
       <div id="streamLoader" class="stream-loader">
@@ -866,7 +1010,6 @@
       iceCandidatePoolSize: 6
     };
 
-    // Cámara: hasta 4 directos en celular / 16 en PC. Pantalla compartida: hasta 2 en celular / 6 en PC para cuidar CPU y dar alta nitidez
     const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const MAX_DIRECT_VIEWERS = isMobileDevice ? 4 : 16;
     const MAX_DIRECT_VIEWERS_SCREEN = isMobileDevice ? 2 : 6;
@@ -890,9 +1033,12 @@
     const localCamHiddenEl = document.getElementById('localCamHidden');
     const localCamPipWrapEl = document.getElementById('localCamPipWrap');
     const localCamPipEl = document.getElementById('localCamPip');
+    const recBadgeEl = document.getElementById('recBadge');
+    const vodModalOverlayEl = document.getElementById('vodModalOverlay');
 
-    // Estado global declarado antes de inicializar Firebase o eventos
+    // Estado global
     let db = null;
+    let storage = null;
     let serverOffset = 0;
     let myDisplayName = "Admin";
     let facingMode = "user";
@@ -921,7 +1067,7 @@
     let noCamTick = 0;
     let silentAudioCtx = null;
 
-    // Estado de compartir pantalla y compositor (Pantalla principal + Cámara al lado)
+    // Estado de compartir pantalla y compositor
     let screenStream = null;
     let isSharingScreen = false;
     let remoteSharingActive = false;
@@ -941,6 +1087,24 @@
     let compositeKey = null;
     let compositeConfig = null;
     let activeScreenSideState = { screenOwner: null, camOwner: null };
+
+    // Estado de grabación VOD continua
+    let vodCanvas = null;
+    let vodWorker = null;
+    let vodInterval = null;
+    let vodAudioCtx = null;
+    let vodAudioDest = null;
+    let vodAudioSource = null;
+    let vodRecorder = null;
+    let vodChunks = [];
+    let vodMimeType = 'video/webm';
+    let vodExt = 'webm';
+    let vodStartTime = 0;
+    let vodThumbDataUrl = '';
+    let vodThumbTimer = null;
+    let isRecordingVod = false;
+    let pendingVodData = null;
+    let vodUploadTask = null;
 
     let pcMeet = null;
     let activePeerId = null;
@@ -969,10 +1133,16 @@
         if (typeof firebase !== 'undefined') {
           if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
           db = firebase.database();
+          try {
+            if (typeof firebase.storage === 'function') {
+              storage = firebase.storage();
+            }
+          } catch (e) {
+            console.warn("Firebase Storage no disponible:", e);
+          }
           db.ref('.info/serverTimeOffset').on('value', (snap) => {
             serverOffset = snap.val() || 0;
           });
-          // Re-asegura el nodo raíz del admin automáticamente si hubo un microcorte de red
           db.ref('.info/connected').on('value', (snap) => {
             if (snap.val() === true && isBroadcaster && isLive) {
               db.ref('stream/isLive').onDisconnect().set(false);
@@ -1000,6 +1170,414 @@
       }
     });
 
+    // --- GRABACIÓN Y PUBLICACIÓN DE VOD ---
+    function formatearDuracion(seg) {
+      const s = Math.max(0, Math.floor(seg || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+    }
+
+    function formatearTamanoMB(bytes) {
+      if (!bytes || bytes <= 0) return '0 MB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function elegirFormatoGrabacionVOD() {
+      if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+        return { mimeType: '', ext: 'webm' };
+      }
+      const candidatos = [
+        { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+        { mimeType: 'video/mp4', ext: 'mp4' },
+        { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mimeType: 'video/webm', ext: 'webm' }
+      ];
+      for (const c of candidatos) {
+        try {
+          if (MediaRecorder.isTypeSupported(c.mimeType)) return c;
+        } catch (_) {}
+      }
+      return { mimeType: '', ext: 'webm' };
+    }
+
+    function dibujarCuadroVOD() {
+      if (!vodCanvas || !isRecordingVod) return;
+      const ctx = vodCanvas.getContext('2d');
+      if (!ctx) return;
+
+      const W = vodCanvas.width;
+      const H = vodCanvas.height;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      let fuente = null;
+      let fw = 0;
+      let fh = 0;
+
+      if (compositeStream && activeStream === compositeStream && compositeCanvas) {
+        fuente = compositeCanvas;
+        fw = compositeCanvas.width;
+        fh = compositeCanvas.height;
+      } else if (remoteStream && activeStream === remoteStream) {
+        const dirVid = document.getElementById('dirigenteVideo');
+        if (dirVid && dirVid.readyState >= 2 && dirVid.videoWidth > 0) {
+          fuente = dirVid;
+          fw = dirVid.videoWidth;
+          fh = dirVid.videoHeight;
+        }
+      } else {
+        const locVid = document.getElementById('localVideo');
+        if (locVid && locVid.readyState >= 2 && locVid.videoWidth > 0) {
+          fuente = locVid;
+          fw = locVid.videoWidth;
+          fh = locVid.videoHeight;
+        }
+      }
+
+      // Siempre dibuja en modo contain con relleno negro sin recortar nunca
+      if (fuente && fw > 0 && fh > 0) {
+        const srcRatio = fw / fh;
+        const boxRatio = W / H;
+        let dw = W, dh = H, dx = 0, dy = 0;
+        if (srcRatio > boxRatio) {
+          dh = W / srcRatio;
+          dy = (H - dh) / 2;
+        } else {
+          dw = H * srcRatio;
+          dx = (W - dw) / 2;
+        }
+        ctx.drawImage(fuente, dx, dy, dw, dh);
+      }
+    }
+
+    function capturarMiniaturaVOD() {
+      if (!vodCanvas) return;
+      try {
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = 320;
+        thumbCanvas.height = 180;
+        const tctx = thumbCanvas.getContext('2d');
+        tctx.fillStyle = '#000000';
+        tctx.fillRect(0, 0, 320, 180);
+        tctx.drawImage(vodCanvas, 0, 0, 320, 180);
+        vodThumbDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.68);
+      } catch (_) {}
+    }
+
+    function actualizarAudioVOD(streamFuente) {
+      if (!isRecordingVod || !vodAudioCtx || !vodAudioDest || !streamFuente) return;
+      try {
+        if (vodAudioCtx.state === 'suspended') {
+          vodAudioCtx.resume().catch(() => {});
+        }
+        if (vodAudioSource) {
+          try { vodAudioSource.disconnect(); } catch (_) {}
+          vodAudioSource = null;
+        }
+        const audioTracks = streamFuente.getAudioTracks().filter(t => t.readyState !== 'ended');
+        if (audioTracks.length > 0) {
+          vodAudioSource = vodAudioCtx.createMediaStreamSource(new MediaStream([audioTracks[0]]));
+          vodAudioSource.connect(vodAudioDest);
+        }
+      } catch (_) {}
+    }
+
+    function iniciarGrabacionVOD() {
+      if (isRecordingVod || typeof MediaRecorder === 'undefined') return;
+      try {
+        if (!vodCanvas) vodCanvas = document.createElement('canvas');
+        vodCanvas.width = isMobileDevice ? 854 : 1280;
+        vodCanvas.height = isMobileDevice ? 480 : 720;
+
+        isRecordingVod = true;
+        vodChunks = [];
+        vodThumbDataUrl = '';
+        vodStartTime = Date.now();
+        dibujarCuadroVOD();
+
+        const fps = isMobileDevice ? 20 : 24;
+        const ms = Math.round(1000 / fps);
+        try {
+          const blob = new Blob(['setInterval(function(){ postMessage(1); }, ' + ms + ');'], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          vodWorker = new Worker(url);
+          URL.revokeObjectURL(url);
+          vodWorker.onmessage = dibujarCuadroVOD;
+        } catch (_) {
+          vodInterval = setInterval(dibujarCuadroVOD, ms);
+        }
+
+        const recordStream = new MediaStream();
+        const canvasStream = vodCanvas.captureStream ? vodCanvas.captureStream(fps) : null;
+        const vTrack = canvasStream ? canvasStream.getVideoTracks()[0] : null;
+        if (vTrack) recordStream.addTrack(vTrack);
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          vodAudioCtx = new AudioCtx();
+          vodAudioDest = vodAudioCtx.createMediaStreamDestination();
+          // Portadora silenciosa para evitar cortes en el grabador al cambiar de cámara/pantalla
+          const osc = vodAudioCtx.createOscillator();
+          const gain = vodAudioCtx.createGain();
+          gain.gain.value = 0;
+          osc.connect(gain);
+          gain.connect(vodAudioDest);
+          osc.start();
+          actualizarAudioVOD(activeStream || localStream);
+          const aTrack = vodAudioDest.stream.getAudioTracks()[0];
+          if (aTrack) recordStream.addTrack(aTrack);
+        }
+
+        const formato = elegirFormatoGrabacionVOD();
+        vodMimeType = formato.mimeType || 'video/webm';
+        vodExt = formato.ext;
+
+        const opciones = {
+          videoBitsPerSecond: isMobileDevice ? 550000 : 1050000,
+          audioBitsPerSecond: isMobileDevice ? 64000 : 96000
+        };
+        if (formato.mimeType) opciones.mimeType = formato.mimeType;
+
+        try {
+          vodRecorder = new MediaRecorder(recordStream, opciones);
+        } catch (_) {
+          vodRecorder = new MediaRecorder(recordStream);
+          vodMimeType = vodRecorder.mimeType || 'video/webm';
+          vodExt = vodMimeType.includes('mp4') ? 'mp4' : 'webm';
+        }
+
+        vodRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) vodChunks.push(ev.data);
+        };
+
+        vodRecorder.start(1000);
+        recBadgeEl.classList.add('active');
+
+        if (vodThumbTimer) clearTimeout(vodThumbTimer);
+        vodThumbTimer = setTimeout(() => {
+          if (isRecordingVod) capturarMiniaturaVOD();
+        }, 2800);
+      } catch (err) {
+        console.warn("No se pudo iniciar grabación VOD:", err);
+        limpiarRecursosGrabacionVOD();
+      }
+    }
+
+    function limpiarRecursosGrabacionVOD() {
+      isRecordingVod = false;
+      recBadgeEl.classList.remove('active');
+      if (vodThumbTimer) {
+        clearTimeout(vodThumbTimer);
+        vodThumbTimer = null;
+      }
+      if (vodWorker) {
+        try { vodWorker.terminate(); } catch (_) {}
+        vodWorker = null;
+      }
+      if (vodInterval) {
+        clearInterval(vodInterval);
+        vodInterval = null;
+      }
+      if (vodAudioSource) {
+        try { vodAudioSource.disconnect(); } catch (_) {}
+        vodAudioSource = null;
+      }
+      if (vodAudioCtx) {
+        vodAudioCtx.close().catch(() => {});
+        vodAudioCtx = null;
+      }
+      vodAudioDest = null;
+      vodRecorder = null;
+    }
+
+    function detenerGrabacionVOD() {
+      return new Promise((resolve) => {
+        if (!vodRecorder || !isRecordingVod) {
+          limpiarRecursosGrabacionVOD();
+          resolve(null);
+          return;
+        }
+        if (!vodThumbDataUrl) capturarMiniaturaVOD();
+        const durationSec = Math.max(1, Math.round((Date.now() - vodStartTime) / 1000));
+        const recorderRef = vodRecorder;
+        const mime = vodMimeType || recorderRef.mimeType || 'video/webm';
+        const ext = vodExt || (mime.includes('mp4') ? 'mp4' : 'webm');
+
+        const finalizar = () => {
+          const blob = new Blob(vodChunks, { type: mime });
+          const thumb = vodThumbDataUrl;
+          vodChunks = [];
+          limpiarRecursosGrabacionVOD();
+          if (!blob || blob.size < 1024) {
+            resolve(null);
+            return;
+          }
+          resolve({
+            blob,
+            mimeType: mime,
+            ext,
+            durationSec,
+            thumbnail: thumb,
+            sizeBytes: blob.size,
+            createdAt: ahoraServidor()
+          });
+        };
+
+        if (recorderRef.state === 'inactive') {
+          finalizar();
+          return;
+        }
+        recorderRef.onstop = finalizar;
+        try {
+          recorderRef.stop();
+        } catch (_) {
+          finalizar();
+        }
+      });
+    }
+
+    function abrirModalGuardarVOD(vodData) {
+      if (!vodData) return;
+      pendingVodData = vodData;
+
+      const fecha = new Date(vodData.createdAt || Date.now());
+      const fechaTexto = fecha.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
+      document.getElementById('vodTitleInput').value = `Culto en vivo · ${fechaTexto}`;
+      document.getElementById('vodMetaDuration').textContent = `Duración: ${formatearDuracion(vodData.durationSec)}`;
+      document.getElementById('vodMetaSize').textContent = `Tamaño: ${formatearTamanoMB(vodData.sizeBytes)} (${vodData.ext.toUpperCase()})`;
+
+      const thumbEl = document.getElementById('vodThumbPreview');
+      if (vodData.thumbnail) {
+        thumbEl.src = vodData.thumbnail;
+        thumbEl.style.display = 'block';
+      } else {
+        thumbEl.style.display = 'none';
+      }
+
+      document.getElementById('vodProgressWrap').classList.remove('visible');
+      document.getElementById('vodProgressFill').style.width = '0%';
+      const statusEl = document.getElementById('vodStatusText');
+      statusEl.className = 'vod-status-text';
+      statusEl.textContent = '';
+
+      const uploadBtn = document.getElementById('vodUploadBtn');
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = 'Publicar en VOD';
+      document.getElementById('vodDiscardBtn').textContent = 'Descartar';
+
+      vodModalOverlayEl.classList.add('open');
+    }
+
+    function descargarVODPendiente() {
+      if (!pendingVodData || !pendingVodData.blob) return;
+      const tituloLimpio = (document.getElementById('vodTitleInput').value.trim() || 'culto-vod')
+        .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g, '_')
+        .slice(0, 50);
+      const url = URL.createObjectURL(pendingVodData.blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${tituloLimpio}.${pendingVodData.ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function descartarVODPendiente() {
+      if (vodUploadTask) {
+        if (!confirm('Hay una subida en curso. ¿Deseas cancelarla?')) return;
+        try { vodUploadTask.cancel(); } catch (_) {}
+        vodUploadTask = null;
+      }
+      pendingVodData = null;
+      vodModalOverlayEl.classList.remove('open');
+    }
+
+    async function subirVODPendiente() {
+      if (!pendingVodData || !db) return;
+
+      const progressWrap = document.getElementById('vodProgressWrap');
+      const progressFill = document.getElementById('vodProgressFill');
+      const statusEl = document.getElementById('vodStatusText');
+      const uploadBtn = document.getElementById('vodUploadBtn');
+
+      progressWrap.classList.add('visible');
+      statusEl.className = 'vod-status-text';
+
+      if (!storage) {
+        statusEl.className = 'vod-status-text error';
+        statusEl.textContent = 'Firebase Storage no está disponible. Usa "Descargar" para no perder el video.';
+        return;
+      }
+
+      const titulo = document.getElementById('vodTitleInput').value.trim() || 'Culto en vivo';
+      const vodId = 'vod_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+      const storagePath = `vods/${vodId}.${pendingVodData.ext}`;
+
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Subiendo VOD...';
+      statusEl.textContent = 'Iniciando subida a Firebase Storage...';
+
+      try {
+        const ref = storage.ref(storagePath);
+        vodUploadTask = ref.put(pendingVodData.blob, {
+          contentType: pendingVodData.mimeType || 'video/webm',
+          customMetadata: { title: titulo, preacher: myDisplayName }
+        });
+
+        await new Promise((resolve, reject) => {
+          vodUploadTask.on(
+            'state_changed',
+            (snap) => {
+              const pct = snap.totalBytes > 0 ? Math.round((snap.bytesTransferred / snap.totalBytes) * 100) : 0;
+              progressFill.style.width = pct + '%';
+              statusEl.textContent = `Subiendo: ${pct}% (${formatearTamanoMB(snap.bytesTransferred)} / ${formatearTamanoMB(snap.totalBytes)})`;
+            },
+            (err) => reject(err),
+            () => resolve()
+          );
+        });
+
+        const videoUrl = await ref.getDownloadURL();
+        await db.ref('vods/' + vodId).set({
+          id: vodId,
+          title: titulo,
+          preacher: myDisplayName,
+          createdAt: pendingVodData.createdAt || ahoraServidor(),
+          duration: pendingVodData.durationSec,
+          sizeBytes: pendingVodData.sizeBytes,
+          mimeType: pendingVodData.mimeType,
+          storagePath: storagePath,
+          videoUrl: videoUrl,
+          thumbnail: pendingVodData.thumbnail || ''
+        });
+
+        vodUploadTask = null;
+        progressFill.style.width = '100%';
+        statusEl.className = 'vod-status-text ok';
+        statusEl.textContent = '¡VOD publicado! Ya se puede reproducir en vod/index.html';
+        uploadBtn.textContent = 'Publicado ✓';
+        document.getElementById('vodDiscardBtn').textContent = 'Cerrar';
+      } catch (err) {
+        vodUploadTask = null;
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Reintentar subida';
+        statusEl.className = 'vod-status-text error';
+        if (err && err.code === 'storage/unauthorized') {
+          statusEl.textContent = 'Permiso denegado en Firebase Storage. Revisa las reglas de Storage o usa "Descargar".';
+        } else if (err && err.code === 'storage/canceled') {
+          statusEl.textContent = 'Subida cancelada.';
+        } else {
+          statusEl.textContent = 'Error al subir a Firebase Storage. Verifica que Storage esté activado o usa "Descargar".';
+        }
+        console.error('Error subiendo VOD:', err);
+      }
+    }
+
     function alguienCompartiendoPantalla() {
       return isSharingScreen || remoteSharingActive;
     }
@@ -1018,9 +1596,7 @@
     function obtenerBitrateOptimo() {
       const count = Object.keys(viewerConnections).length;
       if (alguienCompartiendoPantalla()) {
-        if (isMobileDevice) {
-          return count <= 2 ? 1500000 : 1100000;
-        }
+        if (isMobileDevice) return count <= 2 ? 1500000 : 1100000;
         if (count <= 3) return 2600000;
         if (count <= 6) return 2100000;
         return 1600000;
@@ -1043,9 +1619,7 @@
       if (!stream) return;
       try {
         const vTrack = stream.getVideoTracks()[0];
-        if (vTrack && 'contentHint' in vTrack) {
-          vTrack.contentHint = 'detail';
-        }
+        if (vTrack && 'contentHint' in vTrack) vTrack.contentHint = 'detail';
       } catch (_) {}
     }
 
@@ -1080,6 +1654,9 @@
         });
       }
       await Promise.all(tareas);
+      if (kind === 'audio' && isRecordingVod) {
+        actualizarAudioVOD(activeStream || localStream);
+      }
     }
 
     function localCamEstaActiva() {
@@ -1105,7 +1682,6 @@
       }
     }
 
-    // --- GENERADOR DE VIDEO "NO CAM" Y AUDIO DE RESPALDO ---
     function dibujarCuadroNoCam() {
       if (!noCamCanvas) return;
       const ctx = noCamCanvas.getContext('2d');
@@ -1122,7 +1698,6 @@
       ctx.textBaseline = 'middle';
       ctx.fillText('NO CAM', w / 2, h / 2);
 
-      // Mantiene activo el flujo de fotogramas para que los espectadores no detecten congelamiento
       noCamTick = (noCamTick + 1) % 2;
       ctx.fillStyle = noCamTick ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.04)';
       ctx.fillRect(0, 0, 2, 2);
@@ -1157,9 +1732,7 @@
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
-        if (silentAudioCtx) {
-          silentAudioCtx.close().catch(() => {});
-        }
+        if (silentAudioCtx) silentAudioCtx.close().catch(() => {});
         silentAudioCtx = new AudioCtx();
         const osc = silentAudioCtx.createOscillator();
         const gain = silentAudioCtx.createGain();
@@ -1198,7 +1771,6 @@
         localOverlay.style.display = (isSharingScreen || camActiva) ? 'none' : 'flex';
       }
 
-      // Muestra mini cámara local sobre la pantalla compartida si el propio admin la tiene activa
       const mostrarPipLocal = isSharingScreen && camActiva && activeScreenSideState.camOwner === 'local';
       localCamPipWrapEl.classList.toggle('visible', mostrarPipLocal);
 
@@ -1231,7 +1803,6 @@
       }
     }
 
-    // --- COMPOSITOR EN TIEMPO REAL: PANTALLA PRINCIPAL + CÁMARA ACTIVA AL LADO (SIN RECORTAR) ---
     function trazarRectRedondeado(ctx, x, y, w, h, r) {
       const radio = Math.min(r, w / 2, h / 2);
       ctx.beginPath();
@@ -1258,11 +1829,9 @@
       const screenW = W - (pad * 2) - gap - camW;
       const screenH = H - (pad * 2);
 
-      // Fondo oscuro vino-carbón
       ctx.fillStyle = '#0d0609';
       ctx.fillRect(0, 0, W, H);
 
-      // 1) Área principal: Pantalla compartida (contain con relleno negro)
       ctx.save();
       trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
       ctx.fillStyle = '#000000';
@@ -1285,7 +1854,6 @@
       }
       ctx.restore();
 
-      // Borde sutil del escenario principal
       ctx.save();
       trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
@@ -1293,7 +1861,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 2) Recuadro al ladito: Cámara activa completa (contain con relleno negro, sin cortar)
       const camX = screenX + screenW + gap;
       const camH = Math.min(screenH, Math.round(camW * 1.32));
       const camY = Math.round((H - camH) / 2);
@@ -1319,7 +1886,6 @@
         ctx.drawImage(cEl, dx, dy, dw, dh);
       }
 
-      // Etiqueta discreta con el nombre del hermano en la cámara lateral
       if (compositeConfig.camLabel) {
         const lbl = compositeConfig.camLabel;
         ctx.font = '600 ' + Math.round(W * 0.0135) + 'px Inter, system-ui, sans-serif';
@@ -1340,7 +1906,6 @@
       }
       ctx.restore();
 
-      // Borde vino elegante en la cámara lateral
       ctx.save();
       trazarRectRedondeado(ctx, camX, camY, camW, camH, 16);
       ctx.strokeStyle = 'rgba(251, 113, 133, 0.45)';
@@ -1385,13 +1950,9 @@
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return tracks[0];
-        if (compositeMixCtx) {
-          compositeMixCtx.close().catch(() => {});
-        }
+        if (compositeMixCtx) compositeMixCtx.close().catch(() => {});
         compositeMixCtx = new AudioCtx();
-        if (compositeMixCtx.state === 'suspended') {
-          compositeMixCtx.resume().catch(() => {});
-        }
+        if (compositeMixCtx.state === 'suspended') compositeMixCtx.resume().catch(() => {});
         const dest = compositeMixCtx.createMediaStreamDestination();
         tracks.forEach((tr) => {
           compositeMixCtx.createMediaStreamSource(new MediaStream([tr])).connect(dest);
@@ -1405,9 +1966,7 @@
     function iniciarCompositorPantalla(config) {
       if (compositeStream && compositeKey === config.key) {
         compositeConfig = config;
-        if (activeStream !== compositeStream) {
-          actualizarFuenteEnVivo(compositeStream);
-        }
+        if (activeStream !== compositeStream) actualizarFuenteEnVivo(compositeStream);
         return compositeStream;
       }
 
@@ -1415,9 +1974,7 @@
       compositeConfig = config;
       compositeKey = config.key;
 
-      if (!compositeCanvas) {
-        compositeCanvas = document.createElement('canvas');
-      }
+      if (!compositeCanvas) compositeCanvas = document.createElement('canvas');
       compositeCanvas.width = isMobileDevice ? 960 : 1280;
       compositeCanvas.height = isMobileDevice ? 540 : 720;
 
@@ -1426,7 +1983,6 @@
       const fps = isMobileDevice ? 20 : 25;
       const intervaloMs = Math.round(1000 / fps);
 
-      // Usa Web Worker para mantener los fotogramas fluidos incluso al cambiar a PowerPoint u otra ventana
       try {
         const blob = new Blob(['setInterval(function(){ postMessage(1); }, ' + intervaloMs + ');'], { type: 'application/javascript' });
         const url = URL.createObjectURL(blob);
@@ -1453,15 +2009,11 @@
       return compositeStream;
     }
 
-    // Si el celular pausó o cerró la cámara/mic al pasar a segundo plano, los reactiva sin detener la transmisión
     async function asegurarCamaraViva() {
       if (!localStream || recuperandoCamara) return;
       const localVid = document.getElementById('localVideo');
-      if (localVid && localVid.paused) {
-        localVid.play().catch(() => {});
-      }
+      if (localVid && localVid.paused) localVid.play().catch(() => {});
 
-      // Si está compartiendo pantalla o en modo NO CAM, no fuerza la cámara física
       if (isSharingScreen) {
         if (localCamHiddenEl && localCamHiddenEl.srcObject && localCamHiddenEl.paused) {
           localCamHiddenEl.play().catch(() => {});
@@ -1541,7 +2093,6 @@
 
         evaluarCamaraActiva();
       } catch (_) {
-        // Si la cámara dejó de responder en plena transmisión, pasa a NO CAM sin cortar
         const fallbackNoCam = crearPistaNoCam();
         if (fallbackNoCam) {
           hasRealCamera = false;
@@ -1574,6 +2125,7 @@
       liberarWakeLock();
       detenerLoopNoCam();
       detenerCompositorPantalla();
+      limpiarRecursosGrabacionVOD();
       if (silentAudioCtx) {
         silentAudioCtx.close().catch(() => {});
         silentAudioCtx = null;
@@ -1595,7 +2147,14 @@
     }
 
     window.addEventListener('pagehide', limpiarAlSalirAdmin);
-    window.addEventListener('beforeunload', limpiarAlSalirAdmin);
+    window.addEventListener('beforeunload', (e) => {
+      if (vodUploadTask) {
+        e.preventDefault();
+        e.returnValue = '';
+        return;
+      }
+      limpiarAlSalirAdmin();
+    });
 
     async function toggleOrientacion() {
       const btn = document.getElementById('rotateBtn');
@@ -1651,14 +2210,10 @@
       if (activeScreenSideState.screenOwner) {
         if (activeScreenSideState.screenOwner === 'local') {
           cardLocal.classList.add('broadcasting');
-          if (activeScreenSideState.camOwner === 'remote') {
-            cardRemote.classList.add('broadcasting-cam');
-          }
+          if (activeScreenSideState.camOwner === 'remote') cardRemote.classList.add('broadcasting-cam');
         } else if (activeScreenSideState.screenOwner === 'remote') {
           cardRemote.classList.add('broadcasting');
-          if (activeScreenSideState.camOwner === 'local') {
-            cardLocal.classList.add('broadcasting-cam');
-          }
+          if (activeScreenSideState.camOwner === 'local') cardLocal.classList.add('broadcasting-cam');
         }
         return;
       }
@@ -1670,7 +2225,6 @@
       }
     }
 
-    // Captura optimizada en 480p a 25 fps (más nitidez por fotograma y menos consumo de subida)
     async function obtenerStreamCamara(incluirAudio = true) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("Tu navegador bloquea los dispositivos. Abre este enlace en Chrome o Safari.");
@@ -1717,7 +2271,6 @@
       }
     }
 
-    // Intenta cámara + micro; si falta cámara usa NO CAM + micro; si falta micro permite entrar igual
     async function obtenerStreamInicialFlexible() {
       try {
         const s = await obtenerStreamCamara(true);
@@ -1727,7 +2280,6 @@
         return s;
       } catch (_) {}
 
-      // Sin cámara (o bloqueada): intenta solo micrófono + video NO CAM
       try {
         const audioOnly = await obtenerSoloMicrofono();
         const combined = new MediaStream();
@@ -1739,7 +2291,6 @@
         return combined;
       } catch (_) {}
 
-      // Sin micrófono pero con cámara
       try {
         const videoOnly = await obtenerStreamCamara(false);
         aplicarHintNitidez(videoOnly);
@@ -1750,7 +2301,6 @@
         return videoOnly;
       } catch (_) {}
 
-      // Ni cámara ni micrófono: modo NO CAM + silencio (listo para transmitir o compartir pantalla)
       const fallback = new MediaStream();
       const noCamTrack = crearPistaNoCam();
       if (noCamTrack) fallback.addTrack(noCamTrack);
@@ -1775,14 +2325,12 @@
             params.encodings[0].maxBitrate = bitrate;
             params.encodings[0].maxFramerate = targetFps;
             params.encodings[0].scaleResolutionDownBy = 1;
-            // En pantalla compartida usa 'balanced' para mantener fluidez y nitidez; en cámara prioriza resolución
             params.degradationPreference = modoPantalla ? 'balanced' : 'maintain-resolution';
           } else if (sender.track.kind === 'audio') {
             params.encodings[0].maxBitrate = targetAudioBitrate;
           }
           await sender.setParameters(params);
 
-          // Prioridad de red para audio (separado para compatibilidad con Safari)
           if (sender.track.kind === 'audio') {
             try {
               const p2 = sender.getParameters();
@@ -1915,9 +2463,7 @@
         nodeHeartbeatTimer = null;
       }
       lastPublishedViewerCount = -1;
-      if (resetear && db) {
-        db.ref('stream/viewerCount').set(0).catch(() => {});
-      }
+      if (resetear && db) db.ref('stream/viewerCount').set(0).catch(() => {});
     }
 
     function sincronizarEstadoEnVivo() {
@@ -1925,8 +2471,7 @@
       const viewerCountEl = document.getElementById('viewerCount');
 
       db.ref('stream/viewerCount').on('value', (snap) => {
-        const total = Number(snap.val()) || 0;
-        viewerCountEl.textContent = total;
+        viewerCountEl.textContent = Number(snap.val()) || 0;
       });
 
       db.ref('stream/isLive').on('value', (snap) => {
@@ -1953,6 +2498,11 @@
           badge.className = 'badge offline';
           viewerBadge.style.display = 'none';
           viewerCountEl.textContent = '0';
+          if (isRecordingVod && !togglingLive) {
+            detenerGrabacionVOD().then((vodData) => {
+              if (vodData) abrirModalGuardarVOD(vodData);
+            });
+          }
           isBroadcaster = false;
           liberarWakeLock();
           detenerPublicacionConteo(false);
@@ -2083,7 +2633,6 @@
             camAudioStream: null
           });
         } else {
-          // Nadie tiene cámara activa: se transmite la pantalla compartida en grande
           detenerCompositorPantalla();
           actualizarFuenteEnVivo(localStream);
         }
@@ -2101,7 +2650,6 @@
             camAudioStream: localStream
           });
         } else {
-          // Nadie tiene cámara activa: se transmite la pantalla remota en grande
           detenerCompositorPantalla();
           actualizarFuenteEnVivo(remoteStream);
         }
@@ -2177,6 +2725,9 @@
       if (!nuevoStream) return;
       activeStream = nuevoStream;
       actualizarBordeTransmision();
+      if (isRecordingVod) {
+        actualizarAudioVOD(activeStream);
+      }
       const newVideoTrack = activeStream.getVideoTracks()[0];
       const newAudioTrack = activeStream.getAudioTracks()[0];
 
@@ -2196,9 +2747,7 @@
     function mostrarVideoRemoto(stream) {
       remoteStream = stream;
       const dirVid = document.getElementById('dirigenteVideo');
-      if (dirVid.srcObject !== remoteStream) {
-        dirVid.srcObject = remoteStream;
-      }
+      if (dirVid.srcObject !== remoteStream) dirVid.srcObject = remoteStream;
       dirVid.style.display = 'block';
       dirVid.muted = false;
       dirVid.play().catch(() => {
@@ -2229,11 +2778,8 @@
       activeRoomPath = roomPath;
       const soyCaller = (myAdminId === idsOrdenados[0]);
 
-      if (soyCaller) {
-        iniciarLlamadaCaller(otroId, roomPath);
-      } else {
-        escucharLlamadaCallee(otroId, roomPath);
-      }
+      if (soyCaller) iniciarLlamadaCaller(otroId, roomPath);
+      else escucharLlamadaCallee(otroId, roomPath);
     }
 
     async function iniciarLlamadaCaller(otroId, roomPath) {
@@ -2275,9 +2821,7 @@
         meetRetryTimer = setTimeout(() => {
           if (activePeerId === otroId && activeRoomPath === roomPath && currentCallerOfferId === offerId) {
             const st = pcMeet ? pcMeet.iceConnectionState : 'closed';
-            if (st !== 'connected' && st !== 'completed') {
-              iniciarLlamadaCaller(otroId, roomPath);
-            }
+            if (st !== 'connected' && st !== 'completed') iniciarLlamadaCaller(otroId, roomPath);
           }
         }, espera);
       };
@@ -2301,11 +2845,7 @@
 
         const offer = await pcMeet.createOffer();
         await pcMeet.setLocalDescription(offer);
-        await db.ref(roomPath + '/offer').set({
-          offerId: offerId,
-          type: offer.type,
-          sdp: offer.sdp
-        });
+        await db.ref(roomPath + '/offer').set({ offerId: offerId, type: offer.type, sdp: offer.sdp });
 
         programarReintento(10000);
 
@@ -2314,9 +2854,7 @@
           if (!data || data.offerId !== offerId || !pcMeet || pcMeet.currentRemoteDescription) return;
           try {
             await pcMeet.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
-            while (iceQueue.length > 0) {
-              await pcMeet.addIceCandidate(iceQueue.shift()).catch(() => {});
-            }
+            while (iceQueue.length > 0) await pcMeet.addIceCandidate(iceQueue.shift()).catch(() => {});
           } catch (_) {}
         });
 
@@ -2356,10 +2894,7 @@
 
         pcMeet.onicecandidate = (e) => {
           if (e.candidate && activeRoomPath === roomPath && lastAnsweredOfferId === offerId) {
-            db.ref(roomPath + '/calleeCandidates').push({
-              offerId: offerId,
-              candidate: e.candidate.toJSON()
-            });
+            db.ref(roomPath + '/calleeCandidates').push({ offerId: offerId, candidate: e.candidate.toJSON() });
           }
         };
 
@@ -2384,11 +2919,7 @@
           await pcMeet.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
           const answer = await pcMeet.createAnswer();
           await pcMeet.setLocalDescription(answer);
-          await db.ref(roomPath + '/answer').set({
-            offerId: offerId,
-            type: answer.type,
-            sdp: answer.sdp
-          });
+          await db.ref(roomPath + '/answer').set({ offerId: offerId, type: answer.type, sdp: answer.sdp });
 
           db.ref(roomPath + '/callerCandidates').on('child_added', async (candSnap) => {
             const item = candSnap.val();
@@ -2400,9 +2931,7 @@
             } catch (_) {}
           });
 
-          while (iceQueue.length > 0) {
-            await pcMeet.addIceCandidate(iceQueue.shift()).catch(() => {});
-          }
+          while (iceQueue.length > 0) await pcMeet.addIceCandidate(iceQueue.shift()).catch(() => {});
         } catch (_) {}
       });
     }
@@ -2449,7 +2978,6 @@
     async function toggleCam() {
       if (!localStream) return;
 
-      // Mientras se comparte pantalla, este botón enciende o apaga tu cámara al ladito sin cortar la pantalla
       if (isSharingScreen) {
         if (!hasRealCamera || !savedCamTrack || savedCamTrack.readyState === 'ended') {
           try {
@@ -2513,7 +3041,6 @@
       evaluarCamaraActiva();
     }
 
-    // Cambia solo la pista de video sin tocar ni cortar el micrófono activo
     async function cambiarCamara() {
       if (!localStream) return;
       if (isSharingScreen) {
@@ -2570,7 +3097,6 @@
       }
     }
 
-    // --- COMPARTIR PANTALLA (OPTIMIZADO EN PC A 720p/30fps FLUIDO Y NÍTIDO) ---
     async function solicitarCapturaPantalla() {
       const intentos = isMobileDevice
         ? [
@@ -2592,14 +3118,7 @@
                 autoGainControl: false
               }
             },
-            {
-              video: {
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
-                frameRate: { ideal: 30 }
-              },
-              audio: true
-            },
+            { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: true },
             { video: true, audio: true },
             { video: true, audio: false }
           ];
@@ -2638,7 +3157,6 @@
 
       try {
         const captura = await solicitarCapturaPantalla();
-
         const screenVideoTrack = captura.getVideoTracks()[0];
         if (!screenVideoTrack) {
           captura.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
@@ -2648,23 +3166,18 @@
         screenStream = captura;
         isSharingScreen = true;
 
-        // Guarda la pista actual de video (cámara real o NO CAM) para mantenerla viva al ladito o restaurarla
         const currentVideoTrack = localStream.getVideoTracks()[0];
         if (currentVideoTrack) {
           savedCamTrack = currentVideoTrack;
           savedCamWasEnabled = hasRealCamera ? currentVideoTrack.enabled : false;
           localStream.removeTrack(currentVideoTrack);
         }
-        if (!hasRealCamera) {
-          detenerLoopNoCam();
-        } else {
-          vincularPreviewCamaraGuardada();
-        }
+        if (!hasRealCamera) detenerLoopNoCam();
+        else vincularPreviewCamaraGuardada();
 
         localStream.addTrack(screenVideoTrack);
         await reemplazarPistaEnConexiones('video', screenVideoTrack);
 
-        // Si se compartió audio de pestaña/pantalla, lo mezcla con el micro (o lo envía directo si no hay micro)
         const screenAudioTrack = captura.getAudioTracks()[0];
         if (screenAudioTrack) {
           const currentAudioTrack = localStream.getAudioTracks()[0];
@@ -2678,9 +3191,7 @@
               const AudioCtx = window.AudioContext || window.webkitAudioContext;
               if (AudioCtx && currentAudioTrack) {
                 screenMixCtx = new AudioCtx();
-                if (screenMixCtx.state === 'suspended') {
-                  await screenMixCtx.resume().catch(() => {});
-                }
+                if (screenMixCtx.state === 'suspended') await screenMixCtx.resume().catch(() => {});
                 const dest = screenMixCtx.createMediaStreamDestination();
                 screenMixCtx.createMediaStreamSource(new MediaStream([currentAudioTrack])).connect(dest);
                 screenMixCtx.createMediaStreamSource(new MediaStream([screenAudioTrack])).connect(dest);
@@ -2715,7 +3226,6 @@
         await registrarPresenciaYCamara(localCamEstaActiva(), true);
         evaluarCamaraActiva();
 
-        // Aplica inmediatamente el mayor bitrate/FPS y ajusta cupos directos para evitar lentitud en PC
         reajustarBitrateTodasLasConexiones();
         setTimeout(reajustarBitrateTodasLasConexiones, 350);
         if (db && isLive && isBroadcaster) {
@@ -2752,16 +3262,13 @@
         screenStream = null;
       }
 
-      // Restaura micrófono original (o silencio) si se había mezclado/reemplazado con audio de pantalla
       if (savedMicTrack && localStream) {
         const currentAudio = localStream.getAudioTracks()[0];
         if (currentAudio && currentAudio !== savedMicTrack) {
           localStream.removeTrack(currentAudio);
           try { currentAudio.stop(); } catch (_) {}
         }
-        if (!localStream.getAudioTracks().includes(savedMicTrack)) {
-          localStream.addTrack(savedMicTrack);
-        }
+        if (!localStream.getAudioTracks().includes(savedMicTrack)) localStream.addTrack(savedMicTrack);
         await reemplazarPistaEnConexiones('audio', savedMicTrack);
         savedMicTrack = null;
       }
@@ -2770,15 +3277,12 @@
         screenMixCtx = null;
       }
 
-      // Restaura cámara real o vuelve a NO CAM
       let videoTrackRestaurado = savedCamTrack;
       savedCamTrack = null;
       let camActivaParaPresencia = false;
 
       if (!hasRealCamera) {
-        if (videoTrackRestaurado) {
-          try { videoTrackRestaurado.stop(); } catch (_) {}
-        }
+        if (videoTrackRestaurado) { try { videoTrackRestaurado.stop(); } catch (_) {} }
         videoTrackRestaurado = crearPistaNoCam();
         camActivaParaPresencia = false;
       } else {
@@ -2812,7 +3316,6 @@
       await registrarPresenciaYCamara(camActivaParaPresencia, false);
       evaluarCamaraActiva();
 
-      // Vuelve al perfil eficiente de cámara y restaura cupos normales
       reajustarBitrateTodasLasConexiones();
       if (db && isLive && isBroadcaster) {
         db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
@@ -2898,8 +3401,10 @@
           activarWakeLock();
           iniciarPublicacionConteo();
           escucharEspectadores();
+          iniciarGrabacionVOD();
           setTimeout(() => { loader.style.display = 'none'; }, 1000);
         } else {
+          const vodData = await detenerGrabacionVOD();
           isBroadcaster = false;
           liberarWakeLock();
           detenerPublicacionConteo(true);
@@ -2910,6 +3415,7 @@
             db.ref('stream/links').remove(),
             db.ref('stream/presence').remove()
           ]).catch(() => {});
+          if (vodData) abrirModalGuardarVOD(vodData);
         }
       } finally {
         togglingLive = false;
@@ -2942,13 +3448,10 @@
           viewerConnections[viewerId] = entry;
           actualizarHijosDirectosAdmin();
 
-          // Libera el cupo automáticamente si un espectador nunca termina de conectar en 15s
           entry.handshakeTimer = setTimeout(() => {
             if (viewerConnections[viewerId] === entry) {
               const st = pc.iceConnectionState;
-              if (st !== 'connected' && st !== 'completed') {
-                limpiarViewer(viewerId, true);
-              }
+              if (st !== 'connected' && st !== 'completed') limpiarViewer(viewerId, true);
             }
           }, 15000);
 
@@ -2969,14 +3472,8 @@
             const st = pc.iceConnectionState;
             const cst = pc.connectionState || '';
             if (st === 'connected' || st === 'completed' || cst === 'connected') {
-              if (entry.handshakeTimer) {
-                clearTimeout(entry.handshakeTimer);
-                entry.handshakeTimer = null;
-              }
-              if (entry.disconnectTimer) {
-                clearTimeout(entry.disconnectTimer);
-                entry.disconnectTimer = null;
-              }
+              if (entry.handshakeTimer) { clearTimeout(entry.handshakeTimer); entry.handshakeTimer = null; }
+              if (entry.disconnectTimer) { clearTimeout(entry.disconnectTimer); entry.disconnectTimer = null; }
               optimizarCalidadVideo(pc, obtenerBitrateOptimo());
               if (netMeterRunning) ejecutarCicloMedidor();
             } else if (st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed') {
@@ -3009,9 +3506,7 @@
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             await viewerRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
-            while (iceQueue.length > 0) {
-              await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
-            }
+            while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
           } catch (_) {
             limpiarViewer(viewerId, true);
           }
@@ -3060,8 +3555,7 @@
       btn.disabled = true;
       try {
         await db.ref('chat').remove();
-        const chatArea = document.getElementById('chatArea');
-        chatArea.innerHTML = '';
+        document.getElementById('chatArea').innerHTML = '';
         Object.keys(chatMsgElements).forEach((k) => delete chatMsgElements[k]);
       } catch (err) {
         console.error('Error borrando chat:', err);
@@ -3080,7 +3574,6 @@
       document.getElementById('msgInput').value = '';
     }
 
-    // --- MEDIDOR SUTIL DE SUBIDA Y ESTABILIDAD ---
     function formatearSubida(kbps) {
       if (!isFinite(kbps) || kbps <= 0) return '0 kbps';
       if (kbps >= 1000) return (kbps / 1000).toFixed(1) + ' Mbps';
@@ -3105,7 +3598,6 @@
         if (!res.ok) throw new Error('HTTP');
         const rtt = Math.round(performance.now() - t0);
 
-        // Descarta la primera lectura fría (saludo HTTPS) para no distorsionar la estabilidad
         if (primeraMedicionBase) {
           primeraMedicionBase = false;
         } else {
@@ -3117,13 +3609,9 @@
           ? (Math.max(...idleRttHistory) - Math.min(...idleRttHistory))
           : 0;
 
-        if (rtt > 650 || jitter > 400) {
-          pintarMedidorRed('bad', 'Red lenta', rtt + ' ms');
-        } else if (rtt > 380 || jitter > 200) {
-          pintarMedidorRed('warn', 'Regular', rtt + ' ms');
-        } else {
-          pintarMedidorRed('good', 'Estable', rtt + ' ms');
-        }
+        if (rtt > 650 || jitter > 400) pintarMedidorRed('bad', 'Red lenta', rtt + ' ms');
+        else if (rtt > 380 || jitter > 200) pintarMedidorRed('warn', 'Regular', rtt + ' ms');
+        else pintarMedidorRed('good', 'Estable', rtt + ' ms');
       } catch (_) {
         pintarMedidorRed('bad', 'Inestable', 'Sin respuesta');
       }
@@ -3132,7 +3620,6 @@
     async function actualizarMedidorRed() {
       if (netMeterBusy || document.hidden) return false;
       netMeterBusy = true;
-      let hayStreamActivo = false;
 
       try {
         if (!navigator.onLine) {
@@ -3158,22 +3645,14 @@
           return false;
         }
 
-        hayStreamActivo = true;
         const now = performance.now();
         const dtSec = prevNetTime > 0 ? Math.max(0.5, (now - prevNetTime) / 1000) : 0;
         prevNetTime = now;
 
         const nextSamples = {};
-        let totalVideoKbps = 0;
-        let totalAudioKbps = 0;
-        let medidos = 0;
-        let maxHeight = 0;
-        let minFps = 999;
-        let hasFps = false;
-        let maxRtt = 0;
-        let deltaSent = 0;
-        let deltaLost = 0;
-        let limitReason = 'none';
+        let totalVideoKbps = 0, totalAudioKbps = 0, medidos = 0;
+        let maxHeight = 0, minFps = 999, hasFps = false, maxRtt = 0;
+        let deltaSent = 0, deltaLost = 0, limitReason = 'none';
 
         for (const [key, pc] of activos) {
           try {
@@ -3190,9 +3669,7 @@
                   hasFps = true;
                   if (r.framesPerSecond < minFps) minFps = r.framesPerSecond;
                 }
-                if (r.qualityLimitationReason && r.qualityLimitationReason !== 'none') {
-                  limitReason = r.qualityLimitationReason;
-                }
+                if (r.qualityLimitationReason && r.qualityLimitationReason !== 'none') limitReason = r.qualityLimitationReason;
               } else if (r.type === 'outbound-rtp' && kind === 'audio') {
                 if (typeof r.bytesSent === 'number') aBytes = r.bytesSent;
               } else if (r.type === 'remote-inbound-rtp' && kind === 'video') {
@@ -3253,13 +3730,8 @@
           || (hasFps && fps < 16)
         );
 
-        if (esBorroso) {
-          nivel = 'bad';
-          estado = 'Borroso';
-        } else if (esRegular) {
-          nivel = 'warn';
-          estado = 'Regular';
-        }
+        if (esBorroso) { nivel = 'bad'; estado = 'Borroso'; }
+        else if (esRegular) { nivel = 'warn'; estado = 'Regular'; }
 
         const partesDetalle = [];
         if (maxHeight > 0) partesDetalle.push(maxHeight + 'p');
@@ -3276,13 +3748,9 @@
 
     async function ejecutarCicloMedidor() {
       if (!netMeterRunning) return;
-      if (netMeterTimer) {
-        clearTimeout(netMeterTimer);
-        netMeterTimer = null;
-      }
+      if (netMeterTimer) { clearTimeout(netMeterTimer); netMeterTimer = null; }
       const activo = await actualizarMedidorRed();
       if (!netMeterRunning) return;
-      // 2s cuando está enviando video en tiempo real; 4s en espera para no recargar la red
       netMeterTimer = setTimeout(ejecutarCicloMedidor, activo ? 2000 : 4000);
     }
 
@@ -3292,9 +3760,7 @@
     }
 
     window.addEventListener('online', () => {
-      if (db && isBroadcaster && isLive) {
-        registrarNodoRaizAdmin().catch(() => {});
-      }
+      if (db && isBroadcaster && isLive) registrarNodoRaizAdmin().catch(() => {});
       if (netMeterRunning) ejecutarCicloMedidor();
     });
     window.addEventListener('offline', () => {
