@@ -9,7 +9,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <style>
     html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -807,27 +806,23 @@
     </div>
   </div>
 
-  <!-- Modal para guardar la transmisión grabada como VOD -->
+  <!-- Modal para guardar o descartar la transmisión grabada -->
   <div id="vodModalOverlay" class="vod-modal-overlay">
     <div class="vod-modal-card">
-      <h3 class="vod-modal-title">Guardar Grabación (VOD)</h3>
+      <h3 class="vod-modal-title">Grabación Finalizada</h3>
       <div class="vod-meta-row">
         <img id="vodThumbPreview" class="vod-thumb-preview" alt="Vista previa del VOD">
         <div class="vod-meta-info">
           <strong id="vodMetaDuration">Duración: 00:00</strong>
-          <span id="vodMetaSize">Tamaño: 0 MB</span>
+          <span id="vodMetaSize">Peso comprimido: 0 MB</span>
         </div>
       </div>
-      <label class="vod-field-label" for="vodTitleInput">Título de la transmisión</label>
+      <label class="vod-field-label" for="vodTitleInput">Nombre del archivo</label>
       <input type="text" id="vodTitleInput" class="vod-title-input" maxlength="90" placeholder="Ej. Culto Dominical - La Fe">
-      <div id="vodProgressWrap" class="vod-progress-wrap">
-        <div class="vod-progress-bar"><div id="vodProgressFill" class="vod-progress-fill"></div></div>
-        <div id="vodStatusText" class="vod-status-text">Preparando subida...</div>
-      </div>
+      <div id="vodStatusText" class="vod-status-text">Video comprimido en 720p ligero listo para guardar o descartar.</div>
       <div class="vod-modal-actions">
-        <button type="button" id="vodUploadBtn" class="vod-btn-primary" onclick="subirVODPendiente()">Publicar en VOD</button>
+        <button type="button" id="vodDownloadBtn" class="vod-btn-primary" onclick="guardarVODComprimido()">Guardar video</button>
         <div class="vod-actions-secondary">
-          <button type="button" id="vodDownloadBtn" class="vod-btn-sec" onclick="descargarVODPendiente()">Descargar</button>
           <button type="button" id="vodDiscardBtn" class="vod-btn-sec danger" onclick="descartarVODPendiente()">Descartar</button>
         </div>
       </div>
@@ -1170,7 +1165,17 @@
       }
     });
 
-    // --- GRABACIÓN Y PUBLICACIÓN DE VOD ---
+    // --- GRABACIÓN COMPRIMIDA (720p HD LIGERO, ~300 MB/h): SOLO GUARDAR O DESCARTAR ---
+    // 600 kbps video + 64 kbps audio = 664 kbps (~298.8 MB/h decimales, ~285 MiB/h en binario).
+    const VOD_PERFIL = {
+      width: 1280,
+      height: 720,
+      fps: 24,
+      videoBitsPerSecond: 600000,
+      audioBitsPerSecond: 64000
+    };
+    let vodGuardadoLocal = false;
+
     function formatearDuracion(seg) {
       const s = Math.max(0, Math.floor(seg || 0));
       const h = Math.floor(s / 3600);
@@ -1182,7 +1187,7 @@
 
     function formatearTamanoMB(bytes) {
       if (!bytes || bytes <= 0) return '0 MB';
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
     function elegirFormatoGrabacionVOD() {
@@ -1190,10 +1195,10 @@
         return { mimeType: '', ext: 'webm' };
       }
       const candidatos = [
-        { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
-        { mimeType: 'video/mp4', ext: 'mp4' },
-        { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm' },
         { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+        { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mimeType: 'video/mp4', ext: 'mp4' },
         { mimeType: 'video/webm', ext: 'webm' }
       ];
       for (const c of candidatos) {
@@ -1264,7 +1269,7 @@
         tctx.fillStyle = '#000000';
         tctx.fillRect(0, 0, 320, 180);
         tctx.drawImage(vodCanvas, 0, 0, 320, 180);
-        vodThumbDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.68);
+        vodThumbDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.65);
       } catch (_) {}
     }
 
@@ -1290,8 +1295,8 @@
       if (isRecordingVod || typeof MediaRecorder === 'undefined') return;
       try {
         if (!vodCanvas) vodCanvas = document.createElement('canvas');
-        vodCanvas.width = isMobileDevice ? 854 : 1280;
-        vodCanvas.height = isMobileDevice ? 480 : 720;
+        vodCanvas.width = VOD_PERFIL.width;
+        vodCanvas.height = VOD_PERFIL.height;
 
         isRecordingVod = true;
         vodChunks = [];
@@ -1299,8 +1304,7 @@
         vodStartTime = Date.now();
         dibujarCuadroVOD();
 
-        const fps = isMobileDevice ? 20 : 24;
-        const ms = Math.round(1000 / fps);
+        const ms = Math.round(1000 / VOD_PERFIL.fps);
         try {
           const blob = new Blob(['setInterval(function(){ postMessage(1); }, ' + ms + ');'], { type: 'application/javascript' });
           const url = URL.createObjectURL(blob);
@@ -1312,7 +1316,7 @@
         }
 
         const recordStream = new MediaStream();
-        const canvasStream = vodCanvas.captureStream ? vodCanvas.captureStream(fps) : null;
+        const canvasStream = vodCanvas.captureStream ? vodCanvas.captureStream(VOD_PERFIL.fps) : null;
         const vTrack = canvasStream ? canvasStream.getVideoTracks()[0] : null;
         if (vTrack) recordStream.addTrack(vTrack);
 
@@ -1334,11 +1338,11 @@
 
         const formato = elegirFormatoGrabacionVOD();
         vodMimeType = formato.mimeType || 'video/webm';
-        vodExt = formato.ext;
+        vodExt = formato.ext || 'webm';
 
         const opciones = {
-          videoBitsPerSecond: isMobileDevice ? 550000 : 1050000,
-          audioBitsPerSecond: isMobileDevice ? 64000 : 96000
+          videoBitsPerSecond: VOD_PERFIL.videoBitsPerSecond,
+          audioBitsPerSecond: VOD_PERFIL.audioBitsPerSecond
         };
         if (formato.mimeType) opciones.mimeType = formato.mimeType;
 
@@ -1360,7 +1364,7 @@
         if (vodThumbTimer) clearTimeout(vodThumbTimer);
         vodThumbTimer = setTimeout(() => {
           if (isRecordingVod) capturarMiniaturaVOD();
-        }, 2800);
+        }, 2500);
       } catch (err) {
         console.warn("No se pudo iniciar grabación VOD:", err);
         limpiarRecursosGrabacionVOD();
@@ -1441,14 +1445,15 @@
     }
 
     function abrirModalGuardarVOD(vodData) {
-      if (!vodData) return;
+      if (!vodData || !vodData.blob) return;
       pendingVodData = vodData;
+      vodGuardadoLocal = false;
 
       const fecha = new Date(vodData.createdAt || Date.now());
       const fechaTexto = fecha.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
       document.getElementById('vodTitleInput').value = `Culto en vivo · ${fechaTexto}`;
       document.getElementById('vodMetaDuration').textContent = `Duración: ${formatearDuracion(vodData.durationSec)}`;
-      document.getElementById('vodMetaSize').textContent = `Tamaño: ${formatearTamanoMB(vodData.sizeBytes)} (${vodData.ext.toUpperCase()})`;
+      document.getElementById('vodMetaSize').textContent = `Peso comprimido: ${formatearTamanoMB(vodData.sizeBytes)} (.${vodData.ext})`;
 
       const thumbEl = document.getElementById('vodThumbPreview');
       if (vodData.thumbnail) {
@@ -1458,124 +1463,44 @@
         thumbEl.style.display = 'none';
       }
 
-      document.getElementById('vodProgressWrap').classList.remove('visible');
-      document.getElementById('vodProgressFill').style.width = '0%';
       const statusEl = document.getElementById('vodStatusText');
       statusEl.className = 'vod-status-text';
-      statusEl.textContent = '';
-
-      const uploadBtn = document.getElementById('vodUploadBtn');
-      uploadBtn.disabled = false;
-      uploadBtn.textContent = 'Publicar en VOD';
+      statusEl.textContent = 'Video comprimido en 720p ligero listo para guardar o descartar.';
       document.getElementById('vodDiscardBtn').textContent = 'Descartar';
 
       vodModalOverlayEl.classList.add('open');
     }
 
-    function descargarVODPendiente() {
+    function guardarVODComprimido() {
       if (!pendingVodData || !pendingVodData.blob) return;
-      const tituloLimpio = (document.getElementById('vodTitleInput').value.trim() || 'culto-vod')
-        .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g, '_')
-        .slice(0, 50);
+      const tituloLimpio = (document.getElementById('vodTitleInput').value.trim() || 'culto')
+        .toLowerCase()
+        .replace(/[^a-z0-9áéíóúñ]+/gi, '_')
+        .replace(/^_|_$/g, '');
+      const ext = pendingVodData.ext || 'webm';
       const url = URL.createObjectURL(pendingVodData.blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${tituloLimpio}.${pendingVodData.ext}`;
+      a.download = `${tituloLimpio || 'culto'}_${Date.now()}.${ext}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      vodGuardadoLocal = true;
+      const statusEl = document.getElementById('vodStatusText');
+      statusEl.className = 'vod-status-text ok';
+      statusEl.textContent = 'Video guardado en tus descargas. Ya puedes subirlo a YouTube y pegar el enlace en vod/index.html.';
+      document.getElementById('vodDiscardBtn').textContent = 'Cerrar';
     }
 
     function descartarVODPendiente() {
-      if (vodUploadTask) {
-        if (!confirm('Hay una subida en curso. ¿Deseas cancelarla?')) return;
-        try { vodUploadTask.cancel(); } catch (_) {}
-        vodUploadTask = null;
+      if (pendingVodData && !vodGuardadoLocal) {
+        if (!confirm('¿Seguro que deseas descartar esta grabación sin guardarla?')) return;
       }
       pendingVodData = null;
+      vodGuardadoLocal = false;
       vodModalOverlayEl.classList.remove('open');
-    }
-
-    async function subirVODPendiente() {
-      if (!pendingVodData || !db) return;
-
-      const progressWrap = document.getElementById('vodProgressWrap');
-      const progressFill = document.getElementById('vodProgressFill');
-      const statusEl = document.getElementById('vodStatusText');
-      const uploadBtn = document.getElementById('vodUploadBtn');
-
-      progressWrap.classList.add('visible');
-      statusEl.className = 'vod-status-text';
-
-      if (!storage) {
-        statusEl.className = 'vod-status-text error';
-        statusEl.textContent = 'Firebase Storage no está disponible. Usa "Descargar" para no perder el video.';
-        return;
-      }
-
-      const titulo = document.getElementById('vodTitleInput').value.trim() || 'Culto en vivo';
-      const vodId = 'vod_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
-      const storagePath = `vods/${vodId}.${pendingVodData.ext}`;
-
-      uploadBtn.disabled = true;
-      uploadBtn.textContent = 'Subiendo VOD...';
-      statusEl.textContent = 'Iniciando subida a Firebase Storage...';
-
-      try {
-        const ref = storage.ref(storagePath);
-        vodUploadTask = ref.put(pendingVodData.blob, {
-          contentType: pendingVodData.mimeType || 'video/webm',
-          customMetadata: { title: titulo, preacher: myDisplayName }
-        });
-
-        await new Promise((resolve, reject) => {
-          vodUploadTask.on(
-            'state_changed',
-            (snap) => {
-              const pct = snap.totalBytes > 0 ? Math.round((snap.bytesTransferred / snap.totalBytes) * 100) : 0;
-              progressFill.style.width = pct + '%';
-              statusEl.textContent = `Subiendo: ${pct}% (${formatearTamanoMB(snap.bytesTransferred)} / ${formatearTamanoMB(snap.totalBytes)})`;
-            },
-            (err) => reject(err),
-            () => resolve()
-          );
-        });
-
-        const videoUrl = await ref.getDownloadURL();
-        await db.ref('vods/' + vodId).set({
-          id: vodId,
-          title: titulo,
-          preacher: myDisplayName,
-          createdAt: pendingVodData.createdAt || ahoraServidor(),
-          duration: pendingVodData.durationSec,
-          sizeBytes: pendingVodData.sizeBytes,
-          mimeType: pendingVodData.mimeType,
-          storagePath: storagePath,
-          videoUrl: videoUrl,
-          thumbnail: pendingVodData.thumbnail || ''
-        });
-
-        vodUploadTask = null;
-        progressFill.style.width = '100%';
-        statusEl.className = 'vod-status-text ok';
-        statusEl.textContent = '¡VOD publicado! Ya se puede reproducir en vod/index.html';
-        uploadBtn.textContent = 'Publicado ✓';
-        document.getElementById('vodDiscardBtn').textContent = 'Cerrar';
-      } catch (err) {
-        vodUploadTask = null;
-        uploadBtn.disabled = false;
-        uploadBtn.textContent = 'Reintentar subida';
-        statusEl.className = 'vod-status-text error';
-        if (err && err.code === 'storage/unauthorized') {
-          statusEl.textContent = 'Permiso denegado en Firebase Storage. Revisa las reglas de Storage o usa "Descargar".';
-        } else if (err && err.code === 'storage/canceled') {
-          statusEl.textContent = 'Subida cancelada.';
-        } else {
-          statusEl.textContent = 'Error al subir a Firebase Storage. Verifica que Storage esté activado o usa "Descargar".';
-        }
-        console.error('Error subiendo VOD:', err);
-      }
     }
 
     function alguienCompartiendoPantalla() {
