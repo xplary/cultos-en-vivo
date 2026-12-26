@@ -801,6 +801,20 @@
       justify-content: center;
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
+    .admin-brothers-panel .hermano-tile video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      display: block;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s ease;
+    }
+    .admin-brothers-panel .hermano-tile.cam-live video { opacity: 1; }
+    .admin-brothers-panel .hermano-tile.cam-live .hermano-avatar { display: none; }
     .admin-brothers-panel .hermano-tile.mic-active {
       border-color: rgba(74, 222, 128, 0.55);
       box-shadow: 0 0 10px rgba(34, 197, 94, 0.18);
@@ -4868,6 +4882,14 @@
       tile.dataset.uid = uid;
       tile.title = data.name || 'Hermano';
 
+      const videoEl = document.createElement('video');
+      videoEl.autoplay = true;
+      videoEl.playsInline = true;
+      videoEl.muted = true;
+      videoEl.setAttribute('playsinline', '');
+      videoEl.setAttribute('webkit-playsinline', '');
+      videoEl.preload = 'auto';
+
       const avatar = document.createElement('div');
       avatar.className = 'hermano-avatar';
       avatar.textContent = obtenerInicialesSala(data.name);
@@ -4879,12 +4901,57 @@
       const micBadge = document.createElement('span');
       micBadge.className = 'hermano-mic-badge off';
 
+      tile.appendChild(videoEl);
       tile.appendChild(avatar);
       tile.appendChild(nameEl);
       tile.appendChild(micBadge);
-      const obj = { tile, avatar, nameEl, micBadge };
+      const obj = { tile, videoEl, avatar, nameEl, micBadge };
       salaAdminTileElements[uid] = obj;
       return obj;
+    }
+
+    function actualizarVideoTileHermanoSala(uid, entry) {
+      const obj = salaAdminTileElements[uid];
+      if (!obj || !entry || !obj.videoEl) return;
+      const participante = salaParticipantsMap[uid];
+      const track = entry.remoteVideoTrack;
+      const mostrar = !!(participante && participante.camOn && track
+        && track.readyState === 'live' && !track.muted && entry.videoReady);
+      obj.tile.classList.toggle('cam-live', mostrar);
+      if (!mostrar && !participante?.camOn) entry.videoReady = false;
+    }
+
+    function adjuntarVideoHermanoSala(uid, entry, track) {
+      if (!entry || !track || !entry.videoEl) return;
+      entry.remoteVideoTrack = track;
+      entry.videoReady = false;
+      const stream = new MediaStream([track]);
+      entry.videoStream = stream;
+      if (entry.videoEl.srcObject !== stream) entry.videoEl.srcObject = stream;
+      const refrescar = () => {
+        if (salaVoiceConnections[uid] !== entry) return;
+        entry.videoReady = !!(track.readyState === 'live' && !track.muted && entry.videoEl.videoWidth > 0);
+        actualizarVideoTileHermanoSala(uid, entry);
+      };
+      track.onunmute = () => {
+        if (salaVoiceConnections[uid] !== entry) return;
+        entry.videoEl.play().catch(() => {});
+        requestAnimationFrame(refrescar);
+      };
+      track.onmute = () => {
+        if (salaVoiceConnections[uid] !== entry) return;
+        entry.videoReady = false;
+        actualizarVideoTileHermanoSala(uid, entry);
+      };
+      track.onended = () => {
+        if (salaVoiceConnections[uid] !== entry) return;
+        entry.videoReady = false;
+        actualizarVideoTileHermanoSala(uid, entry);
+      };
+      entry.videoEl.onloadeddata = refrescar;
+      entry.videoEl.onplaying = refrescar;
+      entry.videoEl.play().then(refrescar).catch(() => {});
+      actualizarVideoTileHermanoSala(uid, entry);
     }
 
     function pintarMicTileAdmin(micBadge, activo, hablando = false) {
@@ -4934,6 +5001,7 @@
         obj.tile.classList.toggle('mic-active', micOn);
         obj.tile.classList.toggle('speaking', speaking);
         pintarMicTileAdmin(obj.micBadge, micOn, speaking);
+        actualizarVideoTileHermanoSala(uid, voiceEntry);
         listEl.appendChild(obj.tile);
       });
     }
@@ -5016,6 +5084,7 @@
       const tileObj = salaAdminTileElements[uid];
       if (tileObj) {
         tileObj.tile.classList.remove('speaking');
+        tileObj.tile.classList.remove('cam-live');
         tileObj.micBadge.classList.remove('speaking');
       }
       if (entry.audioEl) {
@@ -5024,6 +5093,21 @@
           entry.audioEl.srcObject = null;
           entry.audioEl.remove();
         } catch (_) {}
+      }
+      if (entry.videoEl) {
+        try {
+          entry.videoEl.pause();
+          entry.videoEl.srcObject = null;
+          entry.videoEl.onloadeddata = null;
+          entry.videoEl.onplaying = null;
+          // El elemento pertenece al cuadradito persistente. Se conserva en
+          // el DOM para que una reconexión futura pueda reutilizarlo.
+        } catch (_) {}
+      }
+      if (entry.remoteVideoTrack) {
+        entry.remoteVideoTrack.onmute = null;
+        entry.remoteVideoTrack.onunmute = null;
+        entry.remoteVideoTrack.onended = null;
       }
       delete salaVoiceConnections[uid];
     }
@@ -5070,25 +5154,33 @@
           prepararSalidaAudioSala(audioEl);
           document.body.appendChild(audioEl);
 
-          const entry = { pc, ref, audioEl, offerId: offerData.offerId || '' };
+          const tileObj = salaAdminTileElements[uid] || crearTileHermanoAdmin(uid, salaParticipantsMap[uid] || { name: 'Hermano' });
+          const entry = { pc, ref, audioEl, videoEl: tileObj.videoEl, offerId: offerData.offerId || '', remoteVideoTrack: null, videoStream: null, videoReady: false };
           salaVoiceConnections[uid] = entry;
 
           pc.ontrack = (ev) => {
-            if (salaVoiceConnections[uid] !== entry) return;
-            const st = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
-            audioEl.srcObject = st;
-            prepararSalidaAudioSala(audioEl);
-            iniciarDetectorVozHermanoSala(uid, entry, st);
-            audioEl.play().catch(() => {
-              const unlock = () => {
-                if (salaVoiceConnections[uid] === entry) {
-                  audioEl.muted = !salaAudioEnabled;
-                  audioEl.play().catch(() => {});
-                }
-              };
-              document.addEventListener('click', unlock, { once: true });
-              document.addEventListener('touchstart', unlock, { once: true });
-            });
+            if (salaVoiceConnections[uid] !== entry || !ev.track) return;
+            if (ev.track.kind === 'video') {
+              adjuntarVideoHermanoSala(uid, entry, ev.track);
+              return;
+            }
+            if (ev.track.kind === 'audio') {
+              const audioStream = new MediaStream([ev.track]);
+              entry.audioStream = audioStream;
+              audioEl.srcObject = audioStream;
+              prepararSalidaAudioSala(audioEl);
+              iniciarDetectorVozHermanoSala(uid, entry, audioStream);
+              audioEl.play().catch(() => {
+                const unlock = () => {
+                  if (salaVoiceConnections[uid] === entry) {
+                    audioEl.muted = !salaAudioEnabled;
+                    audioEl.play().catch(() => {});
+                  }
+                };
+                document.addEventListener('click', unlock, { once: true });
+                document.addEventListener('touchstart', unlock, { once: true });
+              });
+            }
           };
 
           pc.onicecandidate = (e) => {
