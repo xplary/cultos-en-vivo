@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sala de Hermanos - I.E.B Cuerpo de Cristo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <style>
+    html { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    body {
+      background: #0e070a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Pantallas de ingreso y espera en identidad vino */
+    .full-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, #440b1b 0%, #17070c 62%, #0a0406 100%);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .full-overlay.visible { display: flex; }
+
+    .card-box {
+      position: relative;
+      background: #ffffff;
+      color: #1c1014;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 18px;
+      padding: 26px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      text-align: center;
+    }
+    .card-box::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #3b0816 0%, #7a142d 45%, #a61c3c 75%, #520d20 100%);
+    }
+    .brand-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 18px !important;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #3b0816 0%, #7a142d 45%, #a61c3c 75%, #520d20 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: #6b1227;
+    }
+    .card-subtitle {
+      font-size: 12px !important;
+      font-weight: 600;
+      color: #7c626a;
+      margin-top: -7px;
+      letter-spacing: 0.02em;
+    }
+    .card-box input {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      background: #faf6f7;
+      color: #1c1014;
+      border: 1.5px solid #e5d5da;
+      border-radius: 11px;
+      font-size: 15px !important;
+      outline: none;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .card-box input::placeholder { color: #a18b93; }
+    .card-box input:focus {
+      background: #ffffff;
+      border-color: #8a1632;
+      box-shadow: 0 0 0 3px rgba(138, 22, 50, 0.12);
+    }
+    .primary-btn {
+      height: 46px;
+      width: 100%;
+      background: linear-gradient(135deg, #420a19 0%, #7a142d 50%, #a61c3c 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      font-size: 15px !important;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(122, 20, 45, 0.3);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .primary-btn:active {
+      transform: scale(0.98);
+      filter: brightness(0.94);
+    }
+    .secondary-link-btn {
+      background: transparent;
+      border: none;
+      color: #7a142d;
+      font-size: 12.5px !important;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      align-self: center;
+    }
+    .secondary-link-btn:hover { background: #faf1f4; }
+    .error-msg {
+      color: #b91c1c;
+      font-size: 13px !important;
+      font-weight: 600;
+      display: none;
+    }
+
+    /* Animación de sala en espera */
+    .wait-indicator {
+      width: 62px;
+      height: 62px;
+      margin: 4px auto 2px;
+      border-radius: 50%;
+      background: #fdf2f5;
+      border: 1.5px solid #f2cfd9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: #7a142d;
+    }
+    .wait-indicator::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid rgba(138, 22, 50, 0.28);
+      animation: pulseRing 2.1s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      75% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .wait-indicator svg { width: 28px; height: 28px; }
+    .wait-heading {
+      font-size: 19px !important;
+      font-weight: 800;
+      color: #261018;
+      letter-spacing: -0.01em;
+    }
+    .wait-desc {
+      font-size: 13px !important;
+      color: #6b525a;
+      line-height: 1.45;
+      margin-top: -4px;
+    }
+    .saved-user-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #faf4f6;
+      border: 1px solid #ecd8df;
+      color: #521426;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12.5px !important;
+      font-weight: 700;
+      align-self: center;
+      max-width: 100%;
+    }
+    .saved-user-chip span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .status-note {
+      display: none;
+      background: #fff4f6;
+      border: 1px solid #f5ccd6;
+      color: #9f1239;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px !important;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .status-note.visible { display: block; }
+
+    /* Barra superior estilo Meet */
+    header {
+      background: linear-gradient(180deg, #1b0b11 0%, #12080c 100%);
+      height: 48px;
+      padding: 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(244, 198, 212, 0.1);
+      flex-shrink: 0;
+    }
+    h1 {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 14.5px !important;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #fff1f4 0%, #f9b4c4 48%, #e11d48 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: #f9b4c4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(138, 22, 50, 0.28);
+      color: #ffdce5;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px !important;
+      font-weight: 700;
+      border: 1px solid rgba(251, 182, 206, 0.24);
+    }
+    .count-pill svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .badge-sala {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 10.5px !important;
+      letter-spacing: 0.03em;
+      background: rgba(22, 163, 74, 0.2);
+      color: #dcfce7;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+    }
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.9);
+    }
+
+    /* Área principal del Meet */
+    .meet-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 0%, #1c0c12 0%, #0e070a 65%, #090406 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Banner flotante para desbloquear audio si el navegador bloqueó autoplay */
+    .audio-unlock-btn {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 164, 175, 0.55);
+      background: linear-gradient(135deg, #520d20 0%, #9f1239 100%);
+      color: #ffffff;
+      font-size: 12px !important;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .audio-unlock-btn.visible { display: inline-flex; }
+    .audio-unlock-btn svg { width: 15px; height: 15px; }
+
+    /* Toast flotante para avisos de permisos */
+    .toast-banner {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 40;
+      background: rgba(24, 10, 15, 0.95);
+      color: #fff1f4;
+      border: 1px solid rgba(251, 182, 206, 0.28);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px !important;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      max-width: calc(100vw - 28px);
+      text-align: center;
+    }
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Grilla adaptable estilo Google Meet */
+    .meet-grid-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 12px 6px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .meet-grid {
+      flex: 1;
+      min-height: 100%;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr;
+      grid-auto-rows: minmax(0, 1fr);
+    }
+    .meet-grid.count-1 {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr;
+    }
+    .meet-grid.count-2 {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .meet-grid.count-3,
+    .meet-grid.count-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .meet-grid.count-5,
+    .meet-grid.count-6 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+    .meet-grid.count-many {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: minmax(165px, 1fr);
+    }
+
+    /* Modo fijado (spotlight) al tocar un participante */
+    .meet-grid.has-pinned {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      grid-template-rows: minmax(0, 2.35fr) minmax(110px, 0.9fr) !important;
+      grid-auto-rows: minmax(110px, 0.9fr) !important;
+    }
+    .meet-grid.has-pinned .participant-tile.is-pinned {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      border-color: rgba(251, 113, 133, 0.72);
+    }
+
+    /* Tarjeta de cada participante */
+    .participant-tile {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      background: radial-gradient(circle at 50% 42%, #29121b 0%, #14080d 72%, #0b0407 100%);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .participant-tile.local-tile {
+      border-color: rgba(244, 198, 212, 0.22);
+    }
+    .participant-tile video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000000;
+      display: none;
+    }
+    .participant-tile.video-active video {
+      display: block;
+    }
+    .participant-tile.mirrored video {
+      transform: scaleX(-1);
+    }
+
+    .tile-avatar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      z-index: 1;
+    }
+    .participant-tile.video-active .tile-avatar-wrap {
+      display: none;
+    }
+    .tile-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4b0c1e 0%, #8a1632 55%, #be185d 100%);
+      border: 2px solid rgba(253, 164, 175, 0.36);
+      color: #ffffff;
+      font-size: 22px !important;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+    }
+    .tile-status-sub {
+      font-size: 11px !important;
+      font-weight: 600;
+      color: #bfa6af;
+    }
+
+    .tile-footer {
+      position: absolute;
+      left: 9px;
+      right: 9px;
+      bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .tile-name {
+      background: rgba(16, 6, 10, 0.74);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11.5px !important;
+      font-weight: 600;
+      max-width: calc(100% - 36px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tile-mic-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(16, 6, 10, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #86efac;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tile-mic-badge.muted {
+      background: rgba(153, 27, 27, 0.85);
+      border-color: rgba(254, 202, 202, 0.3);
+      color: #fecaca;
+    }
+    .tile-mic-badge svg { width: 13px; height: 13px; }
+
+    .tile-pin-tag {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      z-index: 3;
+      display: none;
+      background: rgba(138, 22, 50, 0.86);
+      color: #fff1f4;
+      border: 1px solid rgba(253, 164, 175, 0.4);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10px !important;
+      font-weight: 700;
+    }
+    .participant-tile.is-pinned .tile-pin-tag { display: inline-flex; }
+
+    /* Barra inferior flotante estilo Google Meet (solo controles de participante) */
+    .controls-wrap {
+      padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .perm-hint-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(34, 14, 21, 0.9);
+      border: 1px solid rgba(244, 198, 212, 0.16);
+      color: #d9bfc7;
+      font-size: 11px !important;
+      font-weight: 600;
+    }
+    .perm-hint-bar.visible { display: inline-flex; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: rgba(27, 12, 18, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(244, 198, 212, 0.14);
+      border-radius: 32px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+    .ctrl-btn {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #2c1920;
+      color: #f8edf0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+    .ctrl-btn svg { width: 21px; height: 21px; }
+    .ctrl-btn:active { transform: scale(0.92); }
+    .ctrl-btn.off {
+      background: #f8d7df;
+      color: #7a142d;
+      border-color: #f3b8c6;
+    }
+    .ctrl-btn.on {
+      background: linear-gradient(135deg, #520d20 0%, #8a1632 60%, #b51f43 100%);
+      color: #ffffff;
+      border-color: rgba(253, 164, 175, 0.45);
+      box-shadow: 0 3px 12px rgba(138, 22, 50, 0.45);
+    }
+    .ctrl-btn.locked {
+      background: #1d1116;
+      color: #846a73;
+      border-color: rgba(255, 255, 255, 0.07);
+      opacity: 0.72;
+    }
+    .ctrl-lock-badge {
+      position: absolute;
+      right: -2px;
+      top: -2px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #991b1b;
+      color: #ffffff;
+      border: 1.5px solid #1b0c12;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .ctrl-lock-badge svg { width: 9px; height: 9px; }
+    .ctrl-btn.locked .ctrl-lock-badge { display: flex; }
+
+    .ctrl-btn.leave-btn {
+      width: 58px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+      border-color: rgba(254, 202, 202, 0.35);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+    }
+    .ctrl-btn.hidden-btn { display: none; }
+
+    /* Adaptación horizontal y escritorio */
+    @media (orientation: landscape), (min-width: 768px) {
+      header { height: 46px; }
+      .meet-grid.count-1 {
+        max-width: 980px;
+      }
+      .meet-grid.count-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 1fr;
+      }
+      .meet-grid.count-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: 1fr;
+      }
+      .meet-grid.count-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+      }
+      .meet-grid.count-5,
+      .meet-grid.count-6 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+      }
+      .meet-grid.count-many {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        grid-auto-rows: minmax(195px, 1fr);
+      }
+      .meet-grid.has-pinned {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-rows: minmax(0, 2.7fr) minmax(120px, 0.9fr) !important;
+      }
+      .tile-avatar { width: 76px; height: 76px; font-size: 25px !important; }
+    }
+
+    @media (max-width: 400px) {
+      .tile-avatar { width: 54px; height: 54px; font-size: 18px !important; }
+      .controls { gap: 9px; padding: 7px 11px; }
+      .ctrl-btn { width: 44px; height: 44px; }
+      .ctrl-btn.leave-btn { width: 54px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla 1: Ingreso de nombre (solo si no está guardado en caché) -->
+  <div id="loginOverlay" class="full-overlay">
+    <div class="card-box">
+      <h2 class="brand-title">CUERPO DE CRISTO</h2>
+      <p class="card-subtitle">Sala de Hermanos</p>
+      <input type="text" id="memberNameInput" maxlength="40" placeholder="Tu nombre (ej. Juan Pérez)" autocomplete="name">
+      <div id="loginError" class="error-msg"></div>
+      <button type="button" id="btnGuardarNombre" class="primary-btn" onclick="guardarNombreYContinuar()">Ingresar</button>
+    </div>
+  </div>
+
+  <!-- Pantalla 2: Esperando al culto (cuando aún no hay sala creada desde /admin) -->
+  <div id="waitingOverlay" class="full-overlay">
+    <div class="card-box">
+      <h2 class="brand-title">CUERPO DE CRISTO</h2>
+      <div class="wait-indicator" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+      <h3 id="waitHeading" class="wait-heading">Esperando al culto</h3>
+      <p id="waitDesc" class="wait-desc">Aún no hay una sala abierta. Ingresarás automáticamente en cuanto inicie el culto.</p>
+      <div id="waitStatusNote" class="status-note"></div>
+      <div class="saved-user-chip">
+        <span id="waitSavedName">Hermano</span>
+      </div>
+      <button type="button" id="btnReingresarManual" class="primary-btn" style="display:none;" onclick="reingresarManual()">Volver a entrar a la sala</button>
+      <button type="button" class="secondary-link-btn" onclick="cambiarNombreGuardado()">Cambiar nombre</button>
+    </div>
+  </div>
+
+  <!-- Interfaz principal Meet -->
+  <header>
+    <h1>CUERPO DE CRISTO</h1>
+    <div class="header-right">
+      <span class="count-pill" title="Hermanos en sala">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span id="participantsCount">1</span>
+      </span>
+      <span class="badge-sala">
+        <span class="badge-dot"></span>
+        <span>EN SALA</span>
+      </span>
+    </div>
+  </header>
+
+  <div class="meet-stage">
+    <button type="button" id="audioUnlockBtn" class="audio-unlock-btn" onclick="desbloquearAudioRemoto()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      </svg>
+      <span>Toca para activar el audio de la sala</span>
+    </button>
+
+    <div class="meet-grid-wrap">
+      <div id="meetGrid" class="meet-grid count-1"></div>
+    </div>
+
+    <div class="controls-wrap">
+      <div id="permHintBar" class="perm-hint-bar"></div>
+      <div class="controls">
+        <button type="button" id="micBtn" class="ctrl-btn off" onclick="toggleMic()" title="Activar o silenciar micrófono" aria-label="Micrófono">
+          <svg id="iconMicOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <svg id="iconMicOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+            <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+            <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <span class="ctrl-lock-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </span>
+        </button>
+
+        <button type="button" id="camBtn" class="ctrl-btn off" onclick="toggleCam()" title="Activar o apagar cámara" aria-label="Cámara">
+          <svg id="iconCamOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polygon points="23 7 16 12 23 17 23 7"></polygon>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+          <svg id="iconCamOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+          </svg>
+          <span class="ctrl-lock-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </span>
+        </button>
+
+        <button type="button" id="flipBtn" class="ctrl-btn hidden-btn" onclick="voltearCamara()" title="Cambiar cámara frontal o trasera" aria-label="Voltear cámara">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 4v6h-6"></path>
+            <path d="M1 20v-6h6"></path>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+
+        <button type="button" id="leaveBtn" class="ctrl-btn leave-btn" onclick="salirVoluntariamente()" title="Salir de la sala" aria-label="Salir de la sala">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 2.59 3.4z" transform="rotate(135 12 12)"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
+      authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
+      databaseURL: "https://ieb-cuerpo-de-cristo-default-rtdb.firebaseio.com",
+      projectId: "ieb-cuerpo-de-cristo",
+      storageBucket: "ieb-cuerpo-de-cristo.firebasestorage.app",
+      messagingSenderId: "646069016767",
+      appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
+      measurementId: "G-PC8VKZ9DKG"
+    };
+
+    const servers = {
+      iceServers: [
+        {
+          urls: [
+            'stun:stun.l.google.com:19302',
+            'stun:stun1.l.google.com:19302',
+            'stun:stun2.l.google.com:19302',
+            'stun:stun3.l.google.com:19302',
+            'stun:stun4.l.google.com:19302',
+            'stun:stun.cloudflare.com:3478'
+          ]
+        }
+      ],
+      iceCandidatePoolSize: 6
+    };
+
+    const STORAGE_NAME_KEY = 'ieb_sala_name';
+    const STORAGE_PREV_UID_KEY = 'ieb_prev_sala_uid';
+
+    // Referencias DOM
+    const loginOverlay = document.getElementById('loginOverlay');
+    const waitingOverlay = document.getElementById('waitingOverlay');
+    const memberNameInput = document.getElementById('memberNameInput');
+    const loginError = document.getElementById('loginError');
+    const waitHeading = document.getElementById('waitHeading');
+    const waitDesc = document.getElementById('waitDesc');
+    const waitStatusNote = document.getElementById('waitStatusNote');
+    const waitSavedName = document.getElementById('waitSavedName');
+    const btnReingresarManual = document.getElementById('btnReingresarManual');
+    const meetGrid = document.getElementById('meetGrid');
+    const participantsCountEl = document.getElementById('participantsCount');
+    const audioUnlockBtn = document.getElementById('audioUnlockBtn');
+    const permHintBar = document.getElementById('permHintBar');
+    const toastBanner = document.getElementById('toastBanner');
+    const micBtn = document.getElementById('micBtn');
+    const camBtn = document.getElementById('camBtn');
+    const flipBtn = document.getElementById('flipBtn');
+    const iconMicOn = document.getElementById('iconMicOn');
+    const iconMicOff = document.getElementById('iconMicOff');
+    const iconCamOn = document.getElementById('iconCamOn');
+    const iconCamOff = document.getElementById('iconCamOff');
+
+    // Estado global
+    let db = null;
+    let serverOffset = 0;
+    let myUserId = crearNuevoUserId();
+    let myName = '';
+    let inRoom = false;
+    let joiningRoom = false;
+    let leftManually = false;
+    let wasKicked = false;
+    let configLoaded = false;
+
+    let salaConfig = { open: false, allowMic: true, allowCam: true };
+    let myOverrideAllowMic = null;
+    let myOverrideAllowCam = null;
+    let prevEffectiveAllowMic = null;
+    let prevEffectiveAllowCam = null;
+
+    let localMicTrack = null;
+    let localCamTrack = null;
+    let micActive = false;
+    let camActive = false;
+    let facingMode = 'user';
+    let busyMic = false;
+    let busyCam = false;
+
+    let heartbeatTimer = null;
+    let wakeLock = null;
+    let toastTimer = null;
+    let pinnedTileId = null;
+
+    let participantsListenerRef = null;
+    let mySelfListenerRef = null;
+    let activeParticipantsMap = {};
+    const peers = {}; // peerId -> { pc, isCaller, roomPath, offerId, lastAnsweredOfferId, retryTimer, disconnectTimer, remoteStream, tileEl, videoEl, nameEl, micBadgeEl, statusEl }
+    let localTileRefs = null;
+
+    function crearNuevoUserId() {
+      return 'hno_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function ahoraServidor() {
+      return Date.now() + serverOffset;
+    }
+
+    function mostrarToast(texto) {
+      if (!texto) return;
+      toastBanner.textContent = texto;
+      toastBanner.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBanner.classList.remove('visible');
+      }, 3200);
+    }
+
+    function obtenerIniciales(nombre) {
+      const limpio = (nombre || 'H').replace(/^hn[oa]\.?\s*/i, '').trim() || 'H';
+      const partes = limpio.split(/\s+/).filter(Boolean);
+      if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase();
+      return limpio.slice(0, 2).toUpperCase();
+    }
+
+    function inicializarFirebase() {
+      if (db) return true;
+      try {
+        if (typeof firebase !== 'undefined') {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          db = firebase.database();
+          db.ref('.info/serverTimeOffset').on('value', (snap) => {
+            serverOffset = snap.val() || 0;
+          });
+          db.ref('.info/connected').on('value', (snap) => {
+            if (snap.val() === true && inRoom && !wasKicked && salaConfig.open) {
+              reafirmarPresencia();
+            }
+          });
+          return true;
+        }
+      } catch (e) {
+        console.error('Error iniciando Firebase:', e);
+      }
+      return false;
+    }
+
+    function cargarNombreEnCache() {
+      try {
+        const guardado = (localStorage.getItem(STORAGE_NAME_KEY) || '').trim();
+        return guardado;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function guardarNombreEnCache(nombre) {
+      try {
+        localStorage.setItem(STORAGE_NAME_KEY, nombre);
+      } catch (_) {}
+    }
+
+    function puedeUsarMic() {
+      return (typeof myOverrideAllowMic === 'boolean') ? myOverrideAllowMic : !!salaConfig.allowMic;
+    }
+
+    function puedeUsarCam() {
+      return (typeof myOverrideAllowCam === 'boolean') ? myOverrideAllowCam : !!salaConfig.allowCam;
+    }
+
+    function obtenerBitrateVideoMesh() {
+      const n = Object.keys(peers).length;
+      if (n <= 1) return 650000;
+      if (n <= 3) return 450000;
+      if (n <= 5) return 300000;
+      return 220000;
+    }
+
+    async function optimizarCalidadPeer(pc) {
+      if (!pc) return;
+      const vBitrate = obtenerBitrateVideoMesh();
+      for (const sender of pc.getSenders()) {
+        if (!sender.track) continue;
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+          if (sender.track.kind === 'video') {
+            params.encodings[0].maxBitrate = vBitrate;
+            params.encodings[0].maxFramerate = 24;
+          } else if (sender.track.kind === 'audio') {
+            params.encodings[0].maxBitrate = 40000;
+          }
+          await sender.setParameters(params);
+        } catch (_) {}
+      }
+    }
+
+    function reajustarBitrateTodosPeers() {
+      Object.values(peers).forEach((p) => {
+        if (p && p.pc && (p.pc.iceConnectionState === 'connected' || p.pc.iceConnectionState === 'completed')) {
+          optimizarCalidadPeer(p.pc);
+        }
+      });
+    }
+
+    async function activarWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+
+    function liberarWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    function mostrarPantallaIngreso() {
+      waitingOverlay.classList.remove('visible');
+      loginOverlay.classList.add('visible');
+      memberNameInput.value = myName || '';
+      loginError.style.display = 'none';
+      setTimeout(() => {
+        try { memberNameInput.focus(); } catch (_) {}
+      }, 60);
+    }
+
+    function mostrarPantallaEspera(nota = '', mostrarBotonVolver = false) {
+      loginOverlay.classList.remove('visible');
+      waitingOverlay.classList.add('visible');
+      waitSavedName.textContent = myName || 'Hermano';
+
+      if (mostrarBotonVolver && salaConfig.open) {
+        waitHeading.textContent = wasKicked ? 'Retirado de la sala' : 'Saliste de la sala';
+        waitDesc.textContent = wasKicked
+          ? 'El administrador te retiró de la reunión.'
+          : 'La sala del culto sigue abierta por si deseas volver a unirte.';
+        btnReingresarManual.style.display = 'block';
+      } else {
+        waitHeading.textContent = 'Esperando al culto';
+        waitDesc.textContent = 'Aún no hay una sala abierta. Ingresarás automáticamente en cuanto inicie el culto.';
+        btnReingresarManual.style.display = 'none';
+      }
+
+      if (nota) {
+        waitStatusNote.textContent = nota;
+        waitStatusNote.classList.add('visible');
+      } else {
+        waitStatusNote.textContent = '';
+        waitStatusNote.classList.remove('visible');
+      }
+    }
+
+    function ocultarOverlays() {
+      loginOverlay.classList.remove('visible');
+      waitingOverlay.classList.remove('visible');
+    }
+
+    function guardarNombreYContinuar() {
+      const raw = memberNameInput.value.trim();
+      loginError.style.display = 'none';
+      if (!raw) {
+        loginError.textContent = 'Por favor escribe tu nombre.';
+        loginError.style.display = 'block';
+        return;
+      }
+      if (!inicializarFirebase()) {
+        loginError.textContent = 'Sin conexión. Verifica tu internet y recarga.';
+        loginError.style.display = 'block';
+        return;
+      }
+      myName = raw;
+      guardarNombreEnCache(myName);
+      leftManually = false;
+      wasKicked = false;
+      evaluarAccesoSala();
+    }
+
+    function cambiarNombreGuardado() {
+      if (inRoom) return;
+      mostrarPantallaIngreso();
+    }
+
+    function reingresarManual() {
+      leftManually = false;
+      wasKicked = false;
+      myUserId = crearNuevoUserId();
+      evaluarAccesoSala();
+    }
+
+    memberNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        guardarNombreYContinuar();
+      }
+    });
+
+    function escucharConfigSala() {
+      if (!inicializarFirebase()) return;
+      db.ref('sala/config').on('value', (snap) => {
+        const val = snap.val();
+        configLoaded = true;
+        if (val && typeof val === 'object') {
+          salaConfig = {
+            open: !!val.open,
+            allowMic: val.allowMic !== undefined ? !!val.allowMic : true,
+            allowCam: val.allowCam !== undefined ? !!val.allowCam : true
+          };
+        } else {
+          salaConfig = { open: false, allowMic: true, allowCam: true };
+        }
+
+        if (!salaConfig.open) {
+          leftManually = false;
+          wasKicked = false;
+          if (inRoom || joiningRoom) {
+            salirDeSalaInterno('La sala fue cerrada por administración.', false);
+          } else if (myName) {
+            mostrarPantallaEspera('', false);
+          }
+          return;
+        }
+
+        if (inRoom) {
+          aplicarPermisosEfectivos(true);
+        } else {
+          evaluarAccesoSala();
+        }
+      });
+    }
+
+    function evaluarAccesoSala() {
+      if (!myName) {
+        mostrarPantallaIngreso();
+        return;
+      }
+      if (!configLoaded) {
+        mostrarPantallaEspera('', false);
+        return;
+      }
+      if (!salaConfig.open) {
+        mostrarPantallaEspera('', false);
+        return;
+      }
+      if (leftManually || wasKicked) {
+        mostrarPantallaEspera('', true);
+        return;
+      }
+      if (!inRoom && !joiningRoom) {
+        entrarEnSalaMeet();
+      }
+    }
+
+    async function reafirmarPresencia() {
+      if (!db || !inRoom) return;
+      try {
+        const myRef = db.ref('sala/participants/' + myUserId);
+        myRef.onDisconnect().remove();
+        await myRef.update({
+          name: myName,
+          micOn: !!micActive,
+          camOn: !!camActive,
+          lastSeen: ahoraServidor()
+        });
+      } catch (_) {}
+    }
+
+    async function entrarEnSalaMeet() {
+      if (inRoom || joiningRoom || !db || !myName || !salaConfig.open) return;
+      joiningRoom = true;
+
+      try {
+        myUserId = crearNuevoUserId();
+        try {
+          const prevId = localStorage.getItem(STORAGE_PREV_UID_KEY);
+          if (prevId && prevId !== myUserId) {
+            db.ref('sala/participants/' + prevId).remove().catch(() => {});
+          }
+          localStorage.setItem(STORAGE_PREV_UID_KEY, myUserId);
+        } catch (_) {}
+
+        myOverrideAllowMic = null;
+        myOverrideAllowCam = null;
+        prevEffectiveAllowMic = puedeUsarMic();
+        prevEffectiveAllowCam = puedeUsarCam();
+        pinnedTileId = null;
+
+        const myRef = db.ref('sala/participants/' + myUserId);
+        myRef.onDisconnect().remove();
+        const ahora = ahoraServidor();
+        await myRef.set({
+          name: myName,
+          micOn: false,
+          camOn: false,
+          joinedAt: ahora,
+          lastSeen: ahora
+        });
+
+        inRoom = true;
+        joiningRoom = false;
+
+        ocultarOverlays();
+        crearTarjetaLocal();
+        actualizarBotonesControl();
+        actualizarLayoutGrid();
+        activarWakeLock();
+
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          if (!db || !inRoom) return;
+          db.ref('sala/participants/' + myUserId + '/lastSeen').set(ahoraServidor()).catch(() => {});
+        }, 8000);
+
+        escucharMiNodoPropio();
+        escucharParticipantesSala();
+      } catch (err) {
+        console.error('Error al ingresar a la sala:', err);
+        joiningRoom = false;
+        inRoom = false;
+        mostrarPantallaEspera('No se pudo conectar a la sala. Reintentando...', false);
+      }
+    }
+
+    function escucharMiNodoPropio() {
+      if (mySelfListenerRef) mySelfListenerRef.off();
+      mySelfListenerRef = db.ref('sala/participants/' + myUserId);
+      mySelfListenerRef.on('value', (snap) => {
+        if (!inRoom) return;
+        const data = snap.val();
+        if (!data) return;
+
+        if (data.kicked === true) {
+          wasKicked = true;
+          salirDeSalaInterno('Has sido retirado de la sala por administración.', true);
+          return;
+        }
+
+        myOverrideAllowMic = (typeof data.allowMic === 'boolean') ? data.allowMic : null;
+        myOverrideAllowCam = (typeof data.allowCam === 'boolean') ? data.allowCam : null;
+        aplicarPermisosEfectivos(true);
+      });
+    }
+
+    function aplicarPermisosEfectivos(notificar) {
+      const canMic = puedeUsarMic();
+      const canCam = puedeUsarCam();
+
+      if (!canMic && micActive) {
+        desactivarMicInterno(false);
+        if (notificar) mostrarToast('El administrador desactivó tu micrófono');
+      } else if (notificar && prevEffectiveAllowMic !== null && prevEffectiveAllowMic !== canMic) {
+        mostrarToast(canMic ? 'Ya puedes activar tu micrófono' : 'El administrador bloqueó el micrófono');
+      }
+
+      if (!canCam && camActive) {
+        desactivarCamInterno(false);
+        if (notificar) mostrarToast('El administrador desactivó tu cámara');
+      } else if (notificar && prevEffectiveAllowCam !== null && prevEffectiveAllowCam !== canCam) {
+        mostrarToast(canCam ? 'Ya puedes activar tu cámara' : 'El administrador bloqueó la cámara');
+      }
+
+      prevEffectiveAllowMic = canMic;
+      prevEffectiveAllowCam = canCam;
+      actualizarBotonesControl();
+    }
+
+    function actualizarBotonesControl() {
+      const canMic = puedeUsarMic();
+      const canCam = puedeUsarCam();
+
+      // Micrófono
+      micBtn.classList.remove('on', 'off', 'locked');
+      if (!canMic) {
+        micBtn.classList.add('locked');
+        iconMicOn.style.display = 'none';
+        iconMicOff.style.display = 'block';
+        micBtn.title = 'Micrófono bloqueado por administración';
+      } else if (micActive) {
+        micBtn.classList.add('on');
+        iconMicOn.style.display = 'block';
+        iconMicOff.style.display = 'none';
+        micBtn.title = 'Silenciar micrófono';
+      } else {
+        micBtn.classList.add('off');
+        iconMicOn.style.display = 'none';
+        iconMicOff.style.display = 'block';
+        micBtn.title = 'Activar micrófono';
+      }
+
+      // Cámara
+      camBtn.classList.remove('on', 'off', 'locked');
+      if (!canCam) {
+        camBtn.classList.add('locked');
+        iconCamOn.style.display = 'none';
+        iconCamOff.style.display = 'block';
+        camBtn.title = 'Cámara bloqueada por administración';
+      } else if (camActive) {
+        camBtn.classList.add('on');
+        iconCamOn.style.display = 'block';
+        iconCamOff.style.display = 'none';
+        camBtn.title = 'Apagar cámara';
+      } else {
+        camBtn.classList.add('off');
+        iconCamOn.style.display = 'none';
+        iconCamOff.style.display = 'block';
+        camBtn.title = 'Activar cámara';
+      }
+
+      // Botón voltear cámara (visible solo si la cámara está encendida)
+      flipBtn.classList.toggle('hidden-btn', !camActive);
+
+      // Aviso sutil de restricciones si están bloqueadas
+      const bloqueados = [];
+      if (!canMic) bloqueados.push('micrófono');
+      if (!canCam) bloqueados.push('cámara');
+      if (bloqueados.length > 0) {
+        permHintBar.textContent = 'Deshabilitado por administración: ' + bloqueados.join(' y ');
+        permHintBar.classList.add('visible');
+      } else {
+        permHintBar.classList.remove('visible');
+      }
+
+      actualizarTarjetaLocalUI();
+    }
+
+    function crearIconoMicSVG(activo) {
+      if (activo) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>';
+      }
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path></svg>';
+    }
+
+    function construirElementoTarjeta(tileId, nombre, esLocal) {
+      const tile = document.createElement('div');
+      tile.className = 'participant-tile' + (esLocal ? ' local-tile' : '');
+      tile.dataset.uid = tileId;
+
+      const video = document.createElement('video');
+      video.autoplay = true;
+      video.playsInline = true;
+      if (esLocal) video.muted = true;
+
+      const avatarWrap = document.createElement('div');
+      avatarWrap.className = 'tile-avatar-wrap';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'tile-avatar';
+      avatar.textContent = obtenerIniciales(nombre);
+
+      const statusSub = document.createElement('div');
+      statusSub.className = 'tile-status-sub';
+      statusSub.textContent = esLocal ? 'Cámara apagada' : 'Conectando...';
+
+      avatarWrap.appendChild(avatar);
+      avatarWrap.appendChild(statusSub);
+
+      const pinTag = document.createElement('span');
+      pinTag.className = 'tile-pin-tag';
+      pinTag.textContent = 'Fijado';
+
+      const footer = document.createElement('div');
+      footer.className = 'tile-footer';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'tile-name';
+      nameEl.textContent = esLocal ? (nombre + ' (Tú)') : nombre;
+
+      const micBadge = document.createElement('span');
+      micBadge.className = 'tile-mic-badge muted';
+      micBadge.innerHTML = crearIconoMicSVG(false);
+
+      footer.appendChild(nameEl);
+      footer.appendChild(micBadge);
+
+      tile.appendChild(video);
+      tile.appendChild(avatarWrap);
+      tile.appendChild(pinTag);
+      tile.appendChild(footer);
+
+      tile.addEventListener('click', () => {
+        const total = meetGrid.children.length;
+        if (total <= 1) return;
+        if (pinnedTileId === tileId) pinnedTileId = null;
+        else pinnedTileId = tileId;
+        actualizarLayoutGrid();
+      });
+
+      return { tile, video, avatar, statusSub, nameEl, micBadge };
+    }
+
+    function crearTarjetaLocal() {
+      meetGrid.innerHTML = '';
+      localTileRefs = construirElementoTarjeta(myUserId, myName, true);
+      meetGrid.appendChild(localTileRefs.tile);
+      actualizarTarjetaLocalUI();
+    }
+
+    function actualizarTarjetaLocalUI() {
+      if (!localTileRefs) return;
+      localTileRefs.nameEl.textContent = myName + ' (Tú)';
+      localTileRefs.avatar.textContent = obtenerIniciales(myName);
+      localTileRefs.tile.classList.toggle('video-active', !!camActive);
+      localTileRefs.tile.classList.toggle('mirrored', !!camActive && facingMode === 'user');
+      localTileRefs.statusSub.textContent = camActive ? '' : 'Cámara apagada';
+
+      localTileRefs.micBadge.classList.toggle('muted', !micActive);
+      localTileRefs.micBadge.innerHTML = crearIconoMicSVG(!!micActive);
+    }
+
+    function actualizarLayoutGrid() {
+      const tiles = Array.from(meetGrid.children);
+      const count = tiles.length;
+      participantsCountEl.textContent = count;
+
+      meetGrid.classList.remove('count-1', 'count-2', 'count-3', 'count-4', 'count-5', 'count-6', 'count-many', 'has-pinned');
+
+      if (pinnedTileId && !tiles.some(t => t.dataset.uid === pinnedTileId)) {
+        pinnedTileId = null;
+      }
+      if (count <= 1) pinnedTileId = null;
+
+      tiles.forEach((t) => {
+        t.classList.toggle('is-pinned', pinnedTileId !== null && t.dataset.uid === pinnedTileId);
+      });
+
+      if (pinnedTileId) {
+        meetGrid.classList.add('has-pinned');
+      } else if (count <= 6) {
+        meetGrid.classList.add('count-' + Math.max(1, count));
+      } else {
+        meetGrid.classList.add('count-many');
+      }
+    }
+
+    // --- CONTROLES DE MICRÓFONO Y CÁMARA ---
+    async function reemplazarPistaEnTodosPeers(kind, newTrack) {
+      const tareas = [];
+      Object.values(peers).forEach((p) => {
+        if (!p || !p.pc) return;
+        const trans = p.pc.getTransceivers().find(t => {
+          const rKind = t.receiver && t.receiver.track ? t.receiver.track.kind : null;
+          const sKind = t.sender && t.sender.track ? t.sender.track.kind : null;
+          return rKind === kind || sKind === kind;
+        });
+        if (trans && trans.sender) {
+          tareas.push(
+            trans.sender.replaceTrack(newTrack).then(() => {
+              if (newTrack) return optimizarCalidadPeer(p.pc);
+            }).catch(() => {})
+          );
+        }
+      });
+      await Promise.all(tareas);
+    }
+
+    async function toggleMic() {
+      if (!inRoom || busyMic) return;
+      if (!puedeUsarMic()) {
+        mostrarToast('El administrador no permite activar el micrófono en este momento');
+        return;
+      }
+
+      busyMic = true;
+      try {
+        if (micActive) {
+          await desactivarMicInterno(true);
+        } else {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            mostrarToast('Tu navegador bloquea el micrófono. Abre este enlace en Chrome o Safari.');
+            return;
+          }
+          let stream;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: false,
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+            });
+          } catch (_) {
+            stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+          }
+
+          if (!inRoom || !puedeUsarMic()) {
+            stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+            return;
+          }
+
+          const track = stream.getAudioTracks()[0];
+          if (!track) throw new Error('No se detectó micrófono');
+
+          localMicTrack = track;
+          micActive = true;
+          track.onended = () => {
+            if (localMicTrack === track) desactivarMicInterno(true);
+          };
+
+          await reemplazarPistaEnTodosPeers('audio', localMicTrack);
+          db.ref('sala/participants/' + myUserId + '/micOn').set(true).catch(() => {});
+          actualizarBotonesControl();
+        }
+      } catch (err) {
+        console.warn('Error activando micrófono:', err);
+        mostrarToast('No se pudo activar el micrófono. Verifica los permisos del navegador.');
+      } finally {
+        busyMic = false;
+      }
+    }
+
+    async function desactivarMicInterno(actualizarUI = true) {
+      micActive = false;
+      if (localMicTrack) {
+        localMicTrack.onended = null;
+        try { localMicTrack.stop(); } catch (_) {}
+        localMicTrack = null;
+      }
+      await reemplazarPistaEnTodosPeers('audio', null);
+      if (db && inRoom) {
+        db.ref('sala/participants/' + myUserId + '/micOn').set(false).catch(() => {});
+      }
+      if (actualizarUI) actualizarBotonesControl();
+    }
+
+    async function solicitarPistaCamara() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Navegador sin soporte de cámara');
+      }
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            frameRate: { ideal: 24, max: 24 }
+          },
+          audio: false
+        });
+      } catch (_) {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode },
+          audio: false
+        });
+      }
+    }
+
+    async function toggleCam() {
+      if (!inRoom || busyCam) return;
+      if (!puedeUsarCam()) {
+        mostrarToast('El administrador no permite activar la cámara en este momento');
+        return;
+      }
+
+      busyCam = true;
+      try {
+        if (camActive) {
+          await desactivarCamInterno(true);
+        } else {
+          const stream = await solicitarPistaCamara();
+          if (!inRoom || !puedeUsarCam()) {
+            stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+            return;
+          }
+
+          const track = stream.getVideoTracks()[0];
+          if (!track) throw new Error('No se detectó cámara');
+
+          localCamTrack = track;
+          camActive = true;
+          track.onended = () => {
+            if (localCamTrack === track) desactivarCamInterno(true);
+          };
+
+          if (localTileRefs) {
+            localTileRefs.video.srcObject = new MediaStream([localCamTrack]);
+            localTileRefs.video.play().catch(() => {});
+          }
+
+          await reemplazarPistaEnTodosPeers('video', localCamTrack);
+          db.ref('sala/participants/' + myUserId + '/camOn').set(true).catch(() => {});
+          actualizarBotonesControl();
+        }
+      } catch (err) {
+        console.warn('Error activando cámara:', err);
+        mostrarToast('No se pudo activar la cámara. Verifica los permisos del navegador.');
+      } finally {
+        busyCam = false;
+      }
+    }
+
+    async function desactivarCamInterno(actualizarUI = true) {
+      camActive = false;
+      if (localCamTrack) {
+        localCamTrack.onended = null;
+        try { localCamTrack.stop(); } catch (_) {}
+        localCamTrack = null;
+      }
+      if (localTileRefs) {
+        localTileRefs.video.srcObject = null;
+      }
+      await reemplazarPistaEnTodosPeers('video', null);
+      if (db && inRoom) {
+        db.ref('sala/participants/' + myUserId + '/camOn').set(false).catch(() => {});
+      }
+      if (actualizarUI) actualizarBotonesControl();
+    }
+
+    async function voltearCamara() {
+      if (!inRoom || !camActive || busyCam) return;
+      busyCam = true;
+      const modoAnterior = facingMode;
+      facingMode = (facingMode === 'user') ? 'environment' : 'user';
+
+      try {
+        if (localCamTrack) {
+          localCamTrack.onended = null;
+          try { localCamTrack.stop(); } catch (_) {}
+          localCamTrack = null;
+        }
+        const stream = await solicitarPistaCamara();
+        const newTrack = stream.getVideoTracks()[0];
+        if (!newTrack) throw new Error('Sin cámara');
+
+        localCamTrack = newTrack;
+        newTrack.onended = () => {
+          if (localCamTrack === newTrack) desactivarCamInterno(true);
+        };
+
+        if (localTileRefs) {
+          localTileRefs.video.srcObject = new MediaStream([localCamTrack]);
+          localTileRefs.video.play().catch(() => {});
+        }
+        await reemplazarPistaEnTodosPeers('video', localCamTrack);
+        actualizarTarjetaLocalUI();
+      } catch (_) {
+        facingMode = modoAnterior;
+        mostrarToast('No se pudo cambiar de cámara en este dispositivo');
+        try {
+          const fallback = await solicitarPistaCamara();
+          const t = fallback.getVideoTracks()[0];
+          if (t) {
+            localCamTrack = t;
+            if (localTileRefs) {
+              localTileRefs.video.srcObject = new MediaStream([t]);
+              localTileRefs.video.play().catch(() => {});
+            }
+            await reemplazarPistaEnTodosPeers('video', t);
+          } else {
+            await desactivarCamInterno(true);
+          }
+        } catch (__) {
+          await desactivarCamInterno(true);
+        }
+      } finally {
+        busyCam = false;
+      }
+    }
+
+    // --- CONEXIONES WEBRTC MESH CON LOS DEMÁS HERMANOS ---
+    function escucharParticipantesSala() {
+      if (participantsListenerRef) participantsListenerRef.off();
+      participantsListenerRef = db.ref('sala/participants');
+      participantsListenerRef.on('value', (snap) => {
+        if (!inRoom) return;
+        const raw = snap.val() || {};
+        const ahora = ahoraServidor();
+        const activos = {};
+
+        Object.entries(raw).forEach(([uid, data]) => {
+          if (!data || data.kicked) return;
+          const inactivoMs = data.lastSeen ? (ahora - data.lastSeen) : 0;
+          if (uid === myUserId || inactivoMs < 30000) {
+            activos[uid] = data;
+          }
+        });
+
+        activeParticipantsMap = activos;
+
+        // Eliminar peers que salieron
+        Object.keys(peers).forEach((peerId) => {
+          if (!activos[peerId]) {
+            cerrarPeer(peerId);
+          }
+        });
+
+        // Agregar o actualizar peers activos
+        Object.entries(activos).forEach(([peerId, data]) => {
+          if (peerId === myUserId) return;
+          if (!peers[peerId]) {
+            crearYConectarPeer(peerId, data);
+          } else {
+            actualizarTarjetaRemotaUI(peerId, data);
+          }
+        });
+
+        actualizarLayoutGrid();
+      });
+    }
+
+    function actualizarTarjetaRemotaUI(peerId, data) {
+      const p = peers[peerId];
+      if (!p || !data) return;
+      const nombre = data.name || 'Hermano';
+      p.nameEl.textContent = nombre;
+      p.avatarEl.textContent = obtenerIniciales(nombre);
+
+      const videoActivo = !!data.camOn;
+      p.tileEl.classList.toggle('video-active', videoActivo);
+
+      const st = p.pc ? p.pc.iceConnectionState : 'new';
+      if (!videoActivo) {
+        if (st === 'connected' || st === 'completed') p.statusEl.textContent = 'Cámara apagada';
+        else p.statusEl.textContent = 'Conectando...';
+      } else {
+        reproducirVideoRemotoSeguro(p.videoEl);
+      }
+
+      const micOn = !!data.micOn;
+      p.micBadgeEl.classList.toggle('muted', !micOn);
+      p.micBadgeEl.innerHTML = crearIconoMicSVG(micOn);
+    }
+
+    function reproducirVideoRemotoSeguro(videoEl) {
+      if (!videoEl || !videoEl.srcObject) return;
+      videoEl.muted = false;
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          videoEl.muted = true;
+          videoEl.play().catch(() => {});
+          audioUnlockBtn.classList.add('visible');
+        });
+      }
+    }
+
+    function desbloquearAudioRemoto() {
+      audioUnlockBtn.classList.remove('visible');
+      Object.values(peers).forEach((p) => {
+        if (p && p.videoEl && p.videoEl.srcObject) {
+          p.videoEl.muted = false;
+          p.videoEl.play().catch(() => {});
+        }
+      });
+    }
+
+    // Desbloqueo automático al primer toque en la página si el navegador restringió audio
+    function intentarDesbloqueoPorInteraccion() {
+      if (audioUnlockBtn.classList.contains('visible')) {
+        desbloquearAudioRemoto();
+      }
+    }
+    document.addEventListener('click', intentarDesbloqueoPorInteraccion, { passive: true });
+    document.addEventListener('touchstart', intentarDesbloqueoPorInteraccion, { passive: true });
+
+    function crearYConectarPeer(peerId, data) {
+      const refs = construirElementoTarjeta(peerId, data.name || 'Hermano', false);
+      meetGrid.appendChild(refs.tile);
+
+      const ids = [myUserId, peerId].sort();
+      const roomPath = 'sala/signals/' + ids[0] + '__' + ids[1];
+      const isCaller = (myUserId === ids[0]);
+
+      const peerEntry = {
+        peerId,
+        pc: null,
+        isCaller,
+        roomPath,
+        offerId: null,
+        lastAnsweredOfferId: null,
+        retryTimer: null,
+        disconnectTimer: null,
+        remoteStream: new MediaStream(),
+        tileEl: refs.tile,
+        videoEl: refs.video,
+        avatarEl: refs.avatar,
+        statusEl: refs.statusSub,
+        nameEl: refs.nameEl,
+        micBadgeEl: refs.micBadge
+      };
+
+      peers[peerId] = peerEntry;
+      refs.video.srcObject = peerEntry.remoteStream;
+      actualizarTarjetaRemotaUI(peerId, data);
+      actualizarLayoutGrid();
+
+      if (isCaller) iniciarLlamadaCallerPeer(peerEntry);
+      else escucharLlamadaCalleePeer(peerEntry);
+    }
+
+    function cerrarSoloPCPeer(p) {
+      if (!p) return;
+      if (p.retryTimer) {
+        clearTimeout(p.retryTimer);
+        p.retryTimer = null;
+      }
+      if (p.disconnectTimer) {
+        clearTimeout(p.disconnectTimer);
+        p.disconnectTimer = null;
+      }
+      if (p.pc) {
+        p.pc.onicecandidate = null;
+        p.pc.ontrack = null;
+        p.pc.oniceconnectionstatechange = null;
+        p.pc.onconnectionstatechange = null;
+        try { p.pc.close(); } catch (_) {}
+        p.pc = null;
+      }
+      p.remoteStream = new MediaStream();
+      if (p.videoEl) p.videoEl.srcObject = p.remoteStream;
+    }
+
+    function cerrarPeer(peerId) {
+      const p = peers[peerId];
+      if (!p) return;
+
+      if (db && p.roomPath) {
+        db.ref(p.roomPath + '/offer').off();
+        db.ref(p.roomPath + '/answer').off();
+        db.ref(p.roomPath + '/callerCandidates').off();
+        db.ref(p.roomPath + '/calleeCandidates').off();
+        if (p.isCaller) {
+          db.ref(p.roomPath).remove().catch(() => {});
+        }
+      }
+
+      cerrarSoloPCPeer(p);
+      if (p.tileEl) p.tileEl.remove();
+      delete peers[peerId];
+      reajustarBitrateTodosPeers();
+      actualizarLayoutGrid();
+    }
+
+    function adjuntarEventosRemotosPeer(p) {
+      p.pc.ontrack = (event) => {
+        if (peers[p.peerId] !== p) return;
+        const track = event.track;
+        if (track && !p.remoteStream.getTracks().includes(track)) {
+          p.remoteStream.addTrack(track);
+        }
+        if (p.videoEl.srcObject !== p.remoteStream) {
+          p.videoEl.srcObject = p.remoteStream;
+        }
+        if (track) {
+          track.onunmute = () => {
+            if (peers[p.peerId] === p) reproducirVideoRemotoSeguro(p.videoEl);
+          };
+        }
+        reproducirVideoRemotoSeguro(p.videoEl);
+      };
+    }
+
+    async function iniciarLlamadaCallerPeer(p) {
+      if (!inRoom || peers[p.peerId] !== p) return;
+
+      db.ref(p.roomPath + '/answer').off();
+      db.ref(p.roomPath + '/calleeCandidates').off();
+      cerrarSoloPCPeer(p);
+
+      const offerId = myUserId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      p.offerId = offerId;
+      const iceQueue = [];
+
+      p.pc = new RTCPeerConnection(servers);
+      p.pc.addTransceiver(localMicTrack || 'audio', { direction: 'sendrecv' });
+      p.pc.addTransceiver(localCamTrack || 'video', { direction: 'sendrecv' });
+      adjuntarEventosRemotosPeer(p);
+
+      p.pc.onicecandidate = (e) => {
+        if (e.candidate && peers[p.peerId] === p && p.offerId === offerId) {
+          db.ref(p.roomPath + '/callerCandidates').push({
+            offerId,
+            candidate: e.candidate.toJSON()
+          });
+        }
+      };
+
+      const programarReintento = (esperaMs) => {
+        if (p.retryTimer) clearTimeout(p.retryTimer);
+        p.retryTimer = setTimeout(() => {
+          if (!inRoom || peers[p.peerId] !== p || p.offerId !== offerId) return;
+          const st = p.pc ? p.pc.iceConnectionState : 'closed';
+          if (st !== 'connected' && st !== 'completed') {
+            iniciarLlamadaCallerPeer(p);
+          }
+        }, esperaMs);
+      };
+
+      p.pc.oniceconnectionstatechange = () => {
+        if (!p.pc || peers[p.peerId] !== p) return;
+        const st = p.pc.iceConnectionState;
+        if (st === 'connected' || st === 'completed') {
+          if (p.retryTimer) { clearTimeout(p.retryTimer); p.retryTimer = null; }
+          if (p.disconnectTimer) { clearTimeout(p.disconnectTimer); p.disconnectTimer = null; }
+          optimizarCalidadPeer(p.pc);
+          reajustarBitrateTodosPeers();
+          actualizarTarjetaRemotaUI(p.peerId, activeParticipantsMap[p.peerId]);
+          reproducirVideoRemotoSeguro(p.videoEl);
+        } else if (st === 'failed') {
+          programarReintento(1800);
+        } else if (st === 'disconnected') {
+          if (!p.disconnectTimer) {
+            p.disconnectTimer = setTimeout(() => {
+              if (peers[p.peerId] === p && p.pc && p.pc.iceConnectionState === 'disconnected') {
+                iniciarLlamadaCallerPeer(p);
+              }
+            }, 4500);
+          }
+        }
+      };
+
+      try {
+        await db.ref(p.roomPath).remove();
+        db.ref(p.roomPath).onDisconnect().remove();
+
+        const offer = await p.pc.createOffer();
+        await p.pc.setLocalDescription(offer);
+        await db.ref(p.roomPath + '/offer').set({
+          offerId,
+          type: offer.type,
+          sdp: offer.sdp
+        });
+
+        programarReintento(12000);
+
+        db.ref(p.roomPath + '/answer').on('value', async (snap) => {
+          const ans = snap.val();
+          if (!ans || ans.offerId !== offerId || peers[p.peerId] !== p || !p.pc || p.pc.currentRemoteDescription) return;
+          try {
+            await p.pc.setRemoteDescription(new RTCSessionDescription({ type: ans.type, sdp: ans.sdp }));
+            while (iceQueue.length > 0) {
+              await p.pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+            }
+          } catch (_) {}
+        });
+
+        db.ref(p.roomPath + '/calleeCandidates').on('child_added', async (snap) => {
+          const item = snap.val();
+          if (!item || item.offerId !== offerId || !item.candidate || peers[p.peerId] !== p || !p.pc) return;
+          try {
+            const cand = new RTCIceCandidate(item.candidate);
+            if (p.pc.currentRemoteDescription) await p.pc.addIceCandidate(cand);
+            else iceQueue.push(cand);
+          } catch (_) {}
+        });
+      } catch (_) {
+        programarReintento(2800);
+      }
+    }
+
+    function escucharLlamadaCalleePeer(p) {
+      db.ref(p.roomPath + '/offer').off();
+      db.ref(p.roomPath + '/offer').on('value', async (snap) => {
+        const offerData = snap.val();
+        if (!inRoom || peers[p.peerId] !== p || !offerData || !offerData.offerId) return;
+        if (offerData.offerId === p.lastAnsweredOfferId) return;
+        p.lastAnsweredOfferId = offerData.offerId;
+
+        db.ref(p.roomPath + '/callerCandidates').off();
+        cerrarSoloPCPeer(p);
+
+        const offerId = offerData.offerId;
+        const iceQueue = [];
+
+        p.pc = new RTCPeerConnection(servers);
+        adjuntarEventosRemotosPeer(p);
+
+        p.pc.onicecandidate = (e) => {
+          if (e.candidate && peers[p.peerId] === p && p.lastAnsweredOfferId === offerId) {
+            db.ref(p.roomPath + '/calleeCandidates').push({
+              offerId,
+              candidate: e.candidate.toJSON()
+            });
+          }
+        };
+
+        p.pc.oniceconnectionstatechange = () => {
+          if (!p.pc || peers[p.peerId] !== p) return;
+          const st = p.pc.iceConnectionState;
+          if (st === 'connected' || st === 'completed') {
+            optimizarCalidadPeer(p.pc);
+            reajustarBitrateTodosPeers();
+            actualizarTarjetaRemotaUI(p.peerId, activeParticipantsMap[p.peerId]);
+            reproducirVideoRemotoSeguro(p.videoEl);
+          }
+        };
+
+        try {
+          await p.pc.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
+
+          for (const t of p.pc.getTransceivers()) {
+            const kind = t.receiver && t.receiver.track ? t.receiver.track.kind : null;
+            if (kind === 'audio') {
+              t.direction = 'sendrecv';
+              if (localMicTrack && localMicTrack.readyState !== 'ended') {
+                await t.sender.replaceTrack(localMicTrack).catch(() => {});
+              }
+            } else if (kind === 'video') {
+              t.direction = 'sendrecv';
+              if (localCamTrack && localCamTrack.readyState !== 'ended') {
+                await t.sender.replaceTrack(localCamTrack).catch(() => {});
+              }
+            }
+          }
+
+          const answer = await p.pc.createAnswer();
+          await p.pc.setLocalDescription(answer);
+          await db.ref(p.roomPath + '/answer').set({
+            offerId,
+            type: answer.type,
+            sdp: answer.sdp
+          });
+
+          db.ref(p.roomPath + '/callerCandidates').on('child_added', async (candSnap) => {
+            const item = candSnap.val();
+            if (!item || item.offerId !== offerId || !item.candidate || peers[p.peerId] !== p || !p.pc) return;
+            try {
+              const cand = new RTCIceCandidate(item.candidate);
+              if (p.pc.currentRemoteDescription) await p.pc.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          while (iceQueue.length > 0) {
+            await p.pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+          }
+        } catch (_) {}
+      });
+    }
+
+    // --- SALIDA Y LIMPIEZA ---
+    function salirDeSalaInterno(notaEspera = '', mostrarBotonReingresar = false) {
+      inRoom = false;
+      joiningRoom = false;
+      pinnedTileId = null;
+      liberarWakeLock();
+      audioUnlockBtn.classList.remove('visible');
+
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+      if (participantsListenerRef) {
+        participantsListenerRef.off();
+        participantsListenerRef = null;
+      }
+      if (mySelfListenerRef) {
+        mySelfListenerRef.off();
+        mySelfListenerRef = null;
+      }
+
+      Object.keys(peers).forEach((pid) => cerrarPeer(pid));
+      activeParticipantsMap = {};
+
+      micActive = false;
+      camActive = false;
+      if (localMicTrack) {
+        localMicTrack.onended = null;
+        try { localMicTrack.stop(); } catch (_) {}
+        localMicTrack = null;
+      }
+      if (localCamTrack) {
+        localCamTrack.onended = null;
+        try { localCamTrack.stop(); } catch (_) {}
+        localCamTrack = null;
+      }
+
+      if (db && myUserId) {
+        db.ref('sala/participants/' + myUserId).remove().catch(() => {});
+      }
+
+      meetGrid.innerHTML = '';
+      localTileRefs = null;
+      participantsCountEl.textContent = '0';
+
+      mostrarPantallaEspera(notaEspera, mostrarBotonReingresar);
+    }
+
+    function salirVoluntariamente() {
+      if (!inRoom) return;
+      leftManually = true;
+      salirDeSalaInterno('', true);
+    }
+
+    function limpiarAlCerrarPestana() {
+      liberarWakeLock();
+      if (localMicTrack) { try { localMicTrack.stop(); } catch (_) {} }
+      if (localCamTrack) { try { localCamTrack.stop(); } catch (_) {} }
+      Object.values(peers).forEach((p) => {
+        if (p && p.isCaller && db && p.roomPath) {
+          db.ref(p.roomPath).remove().catch(() => {});
+        }
+        if (p && p.pc) { try { p.pc.close(); } catch (_) {} }
+      });
+      if (db && inRoom && myUserId) {
+        db.ref('sala/participants/' + myUserId).remove().catch(() => {});
+      }
+    }
+
+    window.addEventListener('pagehide', limpiarAlCerrarPestana);
+    window.addEventListener('beforeunload', limpiarAlCerrarPestana);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && inRoom) {
+        activarWakeLock();
+        if (db) {
+          db.ref('sala/participants/' + myUserId + '/lastSeen').set(ahoraServidor()).catch(() => {});
+        }
+        Object.values(peers).forEach((p) => {
+          if (p && p.videoEl && p.videoEl.srcObject && p.videoEl.paused) {
+            reproducirVideoRemotoSeguro(p.videoEl);
+          }
+        });
+        if (localTileRefs && localTileRefs.video.srcObject && localTileRefs.video.paused) {
+          localTileRefs.video.play().catch(() => {});
+        }
+      }
+    });
+
+    // --- ARRANQUE ---
+    (function iniciarApp() {
+      myName = cargarNombreEnCache();
+      inicializarFirebase();
+      escucharConfigSala();
+
+      if (myName) {
+        mostrarPantallaEspera('', false);
+      } else {
+        mostrarPantallaIngreso();
+      }
+    })();
+  </script>
+</body>
+</html>
