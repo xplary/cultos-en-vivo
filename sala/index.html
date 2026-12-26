@@ -1229,6 +1229,9 @@
     // Usa el dispositivo de entrada predeterminado del teléfono/PC y el perfil de voz.
     // La cancelación de eco mantiene el micrófono en el modo de comunicación del navegador.
     function obtenerRestriccionesAudioVoz() {
+      // Se deja que Android/iOS seleccione su ruta de comunicación y su matriz
+      // interna de micrófonos. El navegador normalmente expone esa matriz como
+      // un único dispositivo lógico; no permite elegir físicamente cada cápsula.
       return {
         echoCancellation: { ideal: true },
         noiseSuppression: { ideal: true },
@@ -1242,11 +1245,13 @@
     async function prepararPistaMicrofonoVoz(track) {
       if (!track) return;
       try { track.contentHint = 'speech'; } catch (_) {}
+      // Usa preferencias flexibles para no rechazar el micrófono de móviles
+      // que no implementen alguna de estas opciones.
       try {
         await track.applyConstraints({
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true },
           channelCount: { ideal: 1 },
           sampleRate: { ideal: 48000 }
         });
@@ -1634,6 +1639,9 @@
         renderizarCuadraditosHermanos();
         sincronizarConexionesHermanos();
         reanudarAudioSalaPorInteraccion();
+        if (liveKitModoSFU() && (!liveKitRoom || !liveKitConnected)) {
+          conectarLiveKitHermano().catch(() => {});
+        }
         Object.entries(peerConnections).forEach(([uid, entry]) => {
           if (entry && entry.pc) reconciliarMediaRemotaPeer(uid, entry, entry.pc);
         });
@@ -1925,6 +1933,9 @@
       stageSoundMuted = false;
       stageVideo.muted = false;
       stageVideo.play().catch(() => {});
+      // Este botón también cuenta como gesto explícito para desbloquear el
+      // audio de LiveKit en Safari/iOS y navegadores móviles con autoplay limitado.
+      reanudarAudioSalaPorInteraccion();
       unmuteBanner.classList.remove('visible');
       actualizarUISonidoEscenario();
       Object.values(tileElements).forEach((t) => {
@@ -2488,6 +2499,18 @@
     function reanudarAudioSalaPorInteraccion() {
       if (salaVADAudioContext && salaVADAudioContext.state === 'suspended') {
         salaVADAudioContext.resume().catch(() => {});
+      }
+      // Los navegadores móviles pueden bloquear el audio remoto hasta un toque.
+      // Ambas llamadas se ejecutan directamente dentro del gesto del usuario.
+      if (liveKitPlaybackContext && liveKitPlaybackContext.state !== 'running' && liveKitPlaybackContext.state !== 'closed') {
+        liveKitPlaybackContext.resume().then(() => {
+          if (liveKitPlaybackContext && liveKitPlaybackContext.state === 'running') {
+            liveKitAudioPlaybackNeedsUnlock = false;
+          }
+        }).catch(() => {});
+      }
+      if (liveKitRoom && typeof liveKitRoom.startAudio === 'function') {
+        try { liveKitRoom.startAudio().catch(() => {}); } catch (_) {}
       }
       Object.values(tileElements).forEach((obj) => {
         if (obj && obj.audioEl && obj.audioEl.paused && obj.audioEl.srcObject) {
@@ -3366,6 +3389,108 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
     let liveKitReconnectAttempts = 0;
     const liveKitRemoteTracks = Object.create(null);
     let liveKitActiveSpeakerIds = new Set();
+    let liveKitPlaybackContext = null;
+    let liveKitPlaybackCompressor = null;
+    let liveKitPlaybackMasterGain = null;
+    let liveKitAudioPlaybackNeedsUnlock = false;
+    const liveKitAudioNodes = Object.create(null);
+
+    function asegurarMezcladorAudioLiveKit() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      try {
+        if (!liveKitPlaybackContext || liveKitPlaybackContext.state === 'closed') {
+          liveKitPlaybackContext = new AudioContextClass({ latencyHint: 'interactive' });
+          liveKitPlaybackCompressor = liveKitPlaybackContext.createDynamicsCompressor();
+          liveKitPlaybackCompressor.threshold.value = -19;
+          liveKitPlaybackCompressor.knee.value = 18;
+          liveKitPlaybackCompressor.ratio.value = 4;
+          liveKitPlaybackCompressor.attack.value = 0.006;
+          liveKitPlaybackCompressor.release.value = 0.24;
+          liveKitPlaybackMasterGain = liveKitPlaybackContext.createGain();
+          liveKitPlaybackMasterGain.gain.value = 1.08;
+          liveKitPlaybackCompressor.connect(liveKitPlaybackMasterGain);
+          liveKitPlaybackMasterGain.connect(liveKitPlaybackContext.destination);
+        }
+        if (liveKitPlaybackContext.state !== 'running' && liveKitPlaybackContext.state !== 'closed') {
+          liveKitAudioPlaybackNeedsUnlock = true;
+          if (unmuteBanner) unmuteBanner.classList.add('visible');
+        }
+        return liveKitPlaybackContext;
+      } catch (error) {
+        console.warn('LiveKit audio: no se pudo iniciar el mezclador de audio.', error);
+        return null;
+      }
+    }
+
+    function desconectarAudioRemotoLiveKit(uid, expectedTrack = null) {
+      const node = liveKitAudioNodes[uid];
+      if (!node || (expectedTrack && node.track !== expectedTrack)) return;
+      try { node.source.disconnect(); } catch (_) {}
+      try { node.gain.disconnect(); } catch (_) {}
+      delete liveKitAudioNodes[uid];
+    }
+
+    function conectarAudioRemotoLiveKit(uid, track, tileObj = null) {
+      if (!uid || !track || track.kind !== 'audio' || !track.mediaStreamTrack) return false;
+      const mediaTrack = track.mediaStreamTrack;
+      if (mediaTrack.readyState === 'ended') return false;
+      const existing = liveKitAudioNodes[uid];
+      if (existing && existing.track === track && existing.mediaTrack === mediaTrack) return true;
+      desconectarAudioRemotoLiveKit(uid);
+
+      const ctx = asegurarMezcladorAudioLiveKit();
+      if (ctx) {
+        try {
+          const source = ctx.createMediaStreamSource(new MediaStream([mediaTrack]));
+          const gain = ctx.createGain();
+          // Realce moderado de voz. El compresor maestro controla los picos
+          // cuando hablan varios hermanos al mismo tiempo para evitar clipping.
+          gain.gain.value = 1.35;
+          source.connect(gain);
+          gain.connect(liveKitPlaybackCompressor);
+          liveKitAudioNodes[uid] = { track, mediaTrack, source, gain };
+          return true;
+        } catch (error) {
+          console.warn('LiveKit audio: fallback al reproductor nativo.', error);
+        }
+      }
+
+      // Respaldo para navegadores sin Web Audio compatible.
+      const obj = tileObj || tileElements[uid];
+      if (obj && obj.audioEl) {
+        try {
+          if (obj.liveKitAudioTrack && obj.liveKitAudioTrack !== track) {
+            obj.liveKitAudioTrack.detach(obj.audioEl);
+          }
+          track.attach(obj.audioEl);
+          obj.liveKitAudioTrack = track;
+          prepararSalidaAudioRemoto(obj.audioEl);
+          obj.audioEl.volume = 1;
+          obj.audioEl.play().catch(() => {
+            liveKitAudioPlaybackNeedsUnlock = true;
+            if (unmuteBanner) unmuteBanner.classList.add('visible');
+          });
+          liveKitAudioNodes[uid] = { track, nativeElement: obj.audioEl };
+          return true;
+        } catch (error) {
+          console.warn('LiveKit audio: no se pudo asociar el reproductor nativo.', error);
+        }
+      }
+      return false;
+    }
+
+    function cerrarMezcladorAudioLiveKit() {
+      Object.keys(liveKitAudioNodes).forEach((uid) => desconectarAudioRemotoLiveKit(uid));
+      if (liveKitPlaybackContext && liveKitPlaybackContext.state !== 'closed') {
+        const ctx = liveKitPlaybackContext;
+        liveKitPlaybackContext = null;
+        liveKitPlaybackCompressor = null;
+        liveKitPlaybackMasterGain = null;
+        ctx.close().catch(() => {});
+      }
+      liveKitAudioPlaybackNeedsUnlock = false;
+    }
 
     function liveKitConfigurado() {
       return /^wss:\/\//i.test(LIVEKIT_URL)
@@ -3500,22 +3625,11 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
 
       if (tracks.audio && obj.audioEl && obj.liveKitAudioTrack !== tracks.audio) {
         try { if (obj.liveKitAudioTrack) obj.liveKitAudioTrack.detach(obj.audioEl); } catch (_) {}
-        try {
-          tracks.audio.attach(obj.audioEl);
-          obj.liveKitAudioTrack = tracks.audio;
-          prepararSalidaAudioRemoto(obj.audioEl);
-          obj.audioEl.muted = false;
-          obj.audioEl.play().catch(() => {
-            const unlock = () => {
-              if (tileElements[uid] === obj && obj.liveKitAudioTrack === tracks.audio) {
-                obj.audioEl.muted = false;
-                obj.audioEl.play().catch(() => {});
-              }
-            };
-            document.addEventListener('pointerdown', unlock, { once: true });
-            document.addEventListener('touchstart', unlock, { once: true, passive: true });
-          });
-        } catch (error) { console.warn('LiveKit audio tile:', error); }
+        obj.liveKitAudioTrack = tracks.audio;
+        conectarAudioRemotoLiveKit(uid, tracks.audio, obj);
+      } else if (tracks.audio && !liveKitAudioNodes[uid]) {
+        // Recupera audio si el track se recibió antes de crear el cuadradito.
+        conectarAudioRemotoLiveKit(uid, tracks.audio, obj);
       }
 
       const p = participantsMap[uid];
@@ -3535,22 +3649,34 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
       });
     }
 
-    function manejarTrackRemotoLiveKit(track, participant) {
+    function manejarTrackRemotoLiveKit(track, publicationOrParticipant, participantMaybe) {
+      // RoomEvent.TrackSubscribed v2.26.3 entrega (track, publication, participant).
+      // La reconciliación inicial llama a esta función con (track, participant).
+      const participant = participantMaybe || publicationOrParticipant;
       if (!track || !participant || !participant.identity) return;
       const uid = participant.identity;
       const tracks = obtenerTracksLiveKitRemotos(uid);
       if (track.kind === 'video') tracks.video = track;
-      else if (track.kind === 'audio') tracks.audio = track;
+      else if (track.kind === 'audio') {
+        tracks.audio = track;
+        // Conecta aunque el cuadradito aún no exista; el audio no depende del render.
+        conectarAudioRemotoLiveKit(uid, track, tileElements[uid] || null);
+      }
       aplicarTracksLiveKitATile(uid);
       actualizarIndicadoresLiveKitSala();
     }
 
-    function quitarTrackRemotoLiveKit(track, participant) {
+    function quitarTrackRemotoLiveKit(track, publicationOrParticipant, participantMaybe) {
+      // RoomEvent.TrackUnsubscribed usa la misma firma de tres argumentos.
+      const participant = participantMaybe || publicationOrParticipant;
       if (!track || !participant || !participant.identity) return;
       const uid = participant.identity;
       const tracks = liveKitRemoteTracks[uid];
       const obj = tileElements[uid];
-      if (!tracks) return;
+      if (!tracks) {
+        if (track.kind === 'audio') desconectarAudioRemotoLiveKit(uid, track);
+        return;
+      }
       if (tracks.video === track) {
         try { track.detach(obj && obj.video); } catch (_) {}
         if (obj && obj.video) {
@@ -3564,6 +3690,7 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
         tracks.video = null;
       }
       if (tracks.audio === track) {
+        desconectarAudioRemotoLiveKit(uid, track);
         try { track.detach(obj && obj.audioEl); } catch (_) {}
         if (obj && obj.audioEl) {
           obj.audioEl.pause();
@@ -3601,31 +3728,101 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
         const room = new sdk.Room({
           adaptiveStream: true,
           dynacast: true,
+          autoSubscribe: true,
           stopLocalTrackOnUnpublish: false
         });
-        room.on(sdk.RoomEvent.TrackSubscribed, manejarTrackRemotoLiveKit);
-        room.on(sdk.RoomEvent.TrackUnsubscribed, quitarTrackRemotoLiveKit);
+        room.on(sdk.RoomEvent.TrackSubscribed, (track, publication, participant) => {
+          manejarTrackRemotoLiveKit(track, publication, participant);
+        });
+        room.on(sdk.RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
+          quitarTrackRemotoLiveKit(track, publication, participant);
+        });
+        // autoSubscribe está activado, pero forzamos la suscripción a cualquier
+        // publicación nueva de audio/video para cubrir reconexiones y móviles.
+        if (sdk.RoomEvent.TrackPublished) {
+          room.on(sdk.RoomEvent.TrackPublished, (publication) => {
+            if (publication && (publication.kind === 'audio' || publication.kind === 'video')
+                && typeof publication.setSubscribed === 'function' && !publication.isSubscribed) {
+              publication.setSubscribed(true);
+            }
+          });
+        }
+        if (sdk.RoomEvent.TrackUnmuted) {
+          room.on(sdk.RoomEvent.TrackUnmuted, (publication, participant) => {
+            if (publication && publication.track && participant) {
+              manejarTrackRemotoLiveKit(publication.track, publication, participant);
+            }
+          });
+        }
+        if (sdk.RoomEvent.TrackSubscriptionFailed) {
+          room.on(sdk.RoomEvent.TrackSubscriptionFailed, (trackSid, participant) => {
+            const publication = participant && typeof participant.getTrackPublicationBySid === 'function'
+              ? participant.getTrackPublicationBySid(trackSid)
+              : (participant && Array.from(participant.trackPublications.values()).find((pub) => pub.trackSid === trackSid));
+            if (publication && typeof publication.setSubscribed === 'function') {
+              setTimeout(() => {
+                if (liveKitRoom === room && liveKitConnected) publication.setSubscribed(true);
+              }, 900);
+            }
+          });
+        }
         room.on(sdk.RoomEvent.ParticipantDisconnected, limpiarParticipanteLiveKitSala);
         room.on(sdk.RoomEvent.ActiveSpeakersChanged, (speakers) => {
           liveKitActiveSpeakerIds = new Set((speakers || []).map(p => p.identity));
           actualizarIndicadoresLiveKitSala();
         });
+        const reconciliarSuscripcionesRemotas = () => {
+          if (liveKitRoom !== room || !liveKitConnected) return;
+          room.remoteParticipants.forEach((participant) => {
+            participant.trackPublications.forEach((publication) => {
+              if (!publication || (publication.kind !== 'audio' && publication.kind !== 'video')) return;
+              if (!publication.isSubscribed && typeof publication.setSubscribed === 'function') {
+                publication.setSubscribed(true);
+              }
+              if (publication.isSubscribed && publication.track) {
+                manejarTrackRemotoLiveKit(publication.track, publication, participant);
+              }
+            });
+          });
+        };
+        if (sdk.RoomEvent.ParticipantConnected) {
+          room.on(sdk.RoomEvent.ParticipantConnected, (participant) => {
+            if (!participant) return;
+            participant.trackPublications.forEach((publication) => {
+              if (publication && (publication.kind === 'audio' || publication.kind === 'video')
+                  && typeof publication.setSubscribed === 'function') {
+                publication.setSubscribed(true);
+              }
+            });
+          });
+        }
         if (sdk.RoomEvent.Reconnected) {
           room.on(sdk.RoomEvent.Reconnected, () => {
             liveKitConnected = true;
+            liveKitReconnectAttempts = 0;
+            setTimeout(reconciliarSuscripcionesRemotas, 250);
             sincronizarPistasLiveKitHermano();
+          });
+        }
+        if (sdk.RoomEvent.AudioPlaybackStatusChanged) {
+          room.on(sdk.RoomEvent.AudioPlaybackStatusChanged, () => {
+            if (room.canPlaybackAudio === false && liveKitRoom === room) {
+              liveKitAudioPlaybackNeedsUnlock = true;
+              if (unmuteBanner) unmuteBanner.classList.add('visible');
+            }
           });
         }
         room.on(sdk.RoomEvent.Disconnected, () => {
           if (liveKitRoom !== room || liveKitClosing) return;
           liveKitConnected = false;
           liveKitRoom = null;
-          if (inRoom && liveKitModoSFU() && !liveKitReconnectTimer && liveKitReconnectAttempts < 8) {
-            liveKitReconnectAttempts++;
+          if (inRoom && liveKitModoSFU() && !liveKitReconnectTimer) {
+            liveKitReconnectAttempts = Math.min(liveKitReconnectAttempts + 1, 10);
+            const delay = Math.min(30000, 1200 * Math.pow(1.7, liveKitReconnectAttempts - 1));
             liveKitReconnectTimer = setTimeout(() => {
               liveKitReconnectTimer = null;
-              conectarLiveKitHermano().catch(() => {});
-            }, Math.min(12000, 1500 * liveKitReconnectAttempts));
+              if (inRoom && !liveKitConnected) conectarLiveKitHermano().catch(() => {});
+            }, delay);
           }
         });
 
@@ -3638,13 +3835,21 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
         liveKitConnected = true;
         liveKitReconnectAttempts = 0;
         liveKitClosing = false;
+        // Si se estaba usando P2P como respaldo durante una caída temporal,
+        // vuelve a SFU y cierra las conexiones duplicadas al recuperar LiveKit.
+        sincronizarConexionesHermanos();
+        cerrarAudioHaciaAdminLegacy(true);
 
         // Los participantes que ya estaban conectados publican antes de que
         // terminemos de entrar; recuperar sus pistas ya suscritas evita perderlas.
         room.remoteParticipants.forEach((participant) => {
           participant.trackPublications.forEach((publication) => {
-            if (publication && publication.isSubscribed && publication.track) {
-              manejarTrackRemotoLiveKit(publication.track, participant);
+            if (!publication || (publication.kind !== 'audio' && publication.kind !== 'video')) return;
+            if (!publication.isSubscribed && typeof publication.setSubscribed === 'function') {
+              publication.setSubscribed(true);
+            }
+            if (publication.isSubscribed && publication.track) {
+              manejarTrackRemotoLiveKit(publication.track, publication, participant);
             }
           });
         });
@@ -3655,14 +3860,24 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
       try {
         return await liveKitConnectPromise;
       } catch (error) {
-        console.error('LiveKit hermano: conexión fallida; se activa el transporte anterior.', error);
+        console.error('LiveKit hermano: conexión fallida; se activa temporalmente el transporte anterior.', error);
         liveKitFallbackToP2P = true;
         liveKitConnected = false;
         liveKitRoom = null;
         liveKitConnectPromise = null;
         sincronizarConexionesHermanosLegacy();
         iniciarAudioHaciaAdminLegacy();
-        mostrarToast('No se pudo conectar al servidor de video. Se usará la conexión anterior.');
+        mostrarToast('Reconectando audio y video…');
+        // Un fallo puntual de red/token/SDK no debe dejar al primer hermano
+        // atrapado en el modo alternativo hasta que recargue la página.
+        if (inRoom && !liveKitReconnectTimer) {
+          liveKitReconnectAttempts = Math.min(liveKitReconnectAttempts + 1, 10);
+          const retryDelay = Math.min(30000, 1800 * Math.pow(1.7, liveKitReconnectAttempts - 1));
+          liveKitReconnectTimer = setTimeout(() => {
+            liveKitReconnectTimer = null;
+            if (inRoom && !liveKitConnected) conectarLiveKitHermano().catch(() => {});
+          }, retryDelay);
+        }
         return null;
       } finally {
         liveKitConnectPromise = null;
@@ -3684,6 +3899,7 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
       if (room) {
         try { await room.disconnect(); } catch (_) {}
       }
+      cerrarMezcladorAudioLiveKit();
       liveKitClosing = false;
       liveKitConnectPromise = null;
       liveKitSyncQueue = Promise.resolve();
@@ -3753,6 +3969,11 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
       return result;
     }
 
+    window.addEventListener('online', () => {
+      if (inRoom && liveKitModoSFU() && (!liveKitRoom || !liveKitConnected)) {
+        conectarLiveKitHermano().catch(() => {});
+      }
+    });
     window.addEventListener('pagehide', () => { cerrarLiveKitHermano(); });
     window.addEventListener('beforeunload', () => { cerrarLiveKitHermano(); });
 
