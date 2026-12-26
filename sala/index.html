@@ -1266,6 +1266,43 @@
       } catch (_) {}
     }
 
+    // Prioriza H.264 para aprovechar el codificador/decodificador por hardware
+    // de los móviles compatibles. Se conserva el resto de códecs como respaldo
+    // para no dejar sin video a navegadores que no negocien H.264.
+    function priorizarH264VideoPeer(pc) {
+      if (!pc || typeof pc.getTransceivers !== 'function') return false;
+      try {
+        const receptor = window.RTCRtpReceiver;
+        if (!receptor || typeof receptor.getCapabilities !== 'function') return false;
+        const capacidades = receptor.getCapabilities('video');
+        const codecs = capacidades && Array.isArray(capacidades.codecs) ? capacidades.codecs : [];
+        const h264 = codecs.filter((codec) => String(codec.mimeType || '').toLowerCase() === 'video/h264');
+        if (!h264.length) return false;
+
+        // Mantiene el orden nativo entre perfiles H.264 y entre los códecs
+        // alternativos, moviendo únicamente H.264 al principio de la lista.
+        const alternativos = codecs.filter((codec) => String(codec.mimeType || '').toLowerCase() !== 'video/h264');
+        const preferencia = h264.concat(alternativos);
+        let aplicados = 0;
+
+        pc.getTransceivers().forEach((transceiver) => {
+          if (!transceiver || typeof transceiver.setCodecPreferences !== 'function') return;
+          const esVideo = !!(
+            (transceiver.receiver && transceiver.receiver.track && transceiver.receiver.track.kind === 'video') ||
+            (transceiver.sender && transceiver.sender.track && transceiver.sender.track.kind === 'video')
+          );
+          if (!esVideo) return;
+          try {
+            transceiver.setCodecPreferences(preferencia);
+            aplicados++;
+          } catch (_) {}
+        });
+        return aplicados > 0;
+      } catch (_) {
+        return false;
+      }
+    }
+
     function prepararSalidaAudioRemoto(audioEl) {
       if (!audioEl) return;
       audioEl.volume = 1;
@@ -2068,6 +2105,7 @@
 
       pc.addTransceiver('video', { direction: 'recvonly' });
       pc.addTransceiver('audio', { direction: 'recvonly' });
+      priorizarH264VideoPeer(pc);
 
       pc.onicecandidate = (e) => {
         if (e.candidate && pcStage === pc) {
@@ -2213,6 +2251,7 @@
           stageStream.getTracks().forEach((t) => {
             if (t.readyState !== 'ended') pc.addTrack(t, stageStream);
           });
+          priorizarH264VideoPeer(pc);
 
           pc.onicecandidate = (e) => {
             if (e.candidate && relayChildren[childId] === entry) {
@@ -2357,6 +2396,7 @@
       const audioTransceiver = pc.addTransceiver('audio', { direction: 'sendonly' });
       const videoTransceiver = pc.addTransceiver('video', { direction: 'sendonly' });
       pcAdminAudioSender = { audio: audioTransceiver.sender, video: videoTransceiver.sender };
+      priorizarH264VideoPeer(pc);
 
       try {
         if (audioTrack) await audioTransceiver.sender.replaceTrack(audioTrack);
@@ -3091,6 +3131,7 @@
 
         await adjuntarTracksLocalesAPeer(pc);
         if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
+        priorizarH264VideoPeer(pc);
 
         vigilarEstadoPeerHermano(otherId, entry, pc);
 
@@ -3198,6 +3239,7 @@
         try {
           await pc.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
           await adjuntarTracksLocalesAPeer(pc);
+          priorizarH264VideoPeer(pc);
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           await db.ref(roomPath + '/answer').set({ offerId, type: answer.type, sdp: answer.sdp });
