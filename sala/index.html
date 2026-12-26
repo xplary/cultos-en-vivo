@@ -1676,6 +1676,7 @@
 
       actualizarUIControles();
       if (cambio && db && inRoom) {
+        actualizarTracksLocalesEnPeers();
         myMediaVersion++;
         db.ref('sala/participants/' + mySalaId).update({
           micOn: myMicOn,
@@ -1750,6 +1751,8 @@
           lastSeen: ahoraServidor()
         });
         actualizarMiCuadroLocal();
+        actualizarTracksLocalesEnPeers();
+        sincronizarConexionesHermanos();
         cerrarAudioHaciaAdmin(true);
       }
     }
@@ -1810,6 +1813,7 @@
           lastSeen: ahoraServidor()
         });
         actualizarMiCuadroLocal();
+        actualizarTracksLocalesEnPeers();
         sincronizarConexionesHermanos();
       }
     }
@@ -1838,12 +1842,7 @@
         localVideoTrack = newV;
         localUserStream.addTrack(localVideoTrack);
 
-        Object.values(peerConnections).forEach((entry) => {
-          if (!entry || !entry.pc) return;
-          const sender = entry.pc.getSenders().find((s) => s.track && s.track.kind === 'video');
-          if (sender) sender.replaceTrack(newV).catch(() => {});
-        });
-
+        actualizarTracksLocalesEnPeers();
         actualizarMiCuadroLocal();
       } catch (_) {
         facingMode = anterior;
@@ -2508,20 +2507,48 @@
       Object.keys(peerConnections).forEach((uid) => cerrarPeerHermano(uid));
     }
 
+    // Reserva desde el inicio una pista estable para audio y video en cada peer.
+    // Así, encender/silenciar el micrófono no requiere renegociar ni reiniciar el video.
     function adjuntarTracksLocalesAPeer(pc) {
-      let hasV = false;
-      let hasA = false;
-      if (myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended') {
-        pc.addTrack(localVideoTrack, localUserStream);
-        hasV = true;
-      }
-      if (myMicOn && localAudioTrack && localAudioTrack.readyState !== 'ended') {
-        pc.addTrack(localAudioTrack, localUserStream);
-        hasA = true;
-        priorizarAudioPeer(pc);
-      }
-      if (!hasV) pc.addTransceiver('video', { direction: 'recvonly' });
-      if (!hasA) pc.addTransceiver('audio', { direction: 'recvonly' });
+      const videoTrack = myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended'
+        ? localVideoTrack
+        : null;
+      const audioTrack = myMicOn && localAudioTrack && localAudioTrack.readyState !== 'ended'
+        ? localAudioTrack
+        : null;
+
+      pc.addTransceiver(videoTrack || 'video', { direction: 'sendrecv' });
+      pc.addTransceiver(audioTrack || 'audio', { direction: 'sendrecv' });
+      if (audioTrack) priorizarAudioPeer(pc);
+    }
+
+    // Sustituye solo las pistas locales. La conexión RTCPeerConnection y el video
+    // remoto permanecen vivos durante los cambios de micrófono/cámara.
+    function actualizarTracksLocalesEnPeers() {
+      Object.values(peerConnections).forEach((entry) => {
+        if (!entry || !entry.pc || entry.pc.signalingState === 'closed') return;
+        const pc = entry.pc;
+        entry.mediaUpdate = (entry.mediaUpdate || Promise.resolve()).then(async () => {
+          if (entry.pc !== pc || pc.signalingState === 'closed') return;
+          const transceivers = pc.getTransceivers();
+          const audioTransceiver = transceivers.find((t) => t.receiver && t.receiver.track && t.receiver.track.kind === 'audio');
+          const videoTransceiver = transceivers.find((t) => t.receiver && t.receiver.track && t.receiver.track.kind === 'video');
+          const audioTrack = myMicOn && localAudioTrack && localAudioTrack.readyState !== 'ended'
+            ? localAudioTrack
+            : null;
+          const videoTrack = myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended'
+            ? localVideoTrack
+            : null;
+
+          if (audioTransceiver && audioTransceiver.sender.track !== audioTrack) {
+            await audioTransceiver.sender.replaceTrack(audioTrack).catch(() => {});
+            if (audioTrack && entry.pc === pc) priorizarAudioPeer(pc);
+          }
+          if (videoTransceiver && videoTransceiver.sender.track !== videoTrack) {
+            await videoTransceiver.sender.replaceTrack(videoTrack).catch(() => {});
+          }
+        }).catch(() => {});
+      });
     }
 
     function aplicarMediaRemotaATile(otherId, stream) {
@@ -2696,10 +2723,12 @@
     }
 
     function renegociarPistasLocalesEnPeers() {
-      sincronizarConexionesHermanos(true);
+      // Nombre conservado por compatibilidad interna: ya no renegocia el SDP.
+      actualizarTracksLocalesEnPeers();
+      sincronizarConexionesHermanos();
     }
 
-    function sincronizarConexionesHermanos(forzarReinicio = false) {
+    function sincronizarConexionesHermanos() {
       if (!inRoom) return;
 
       Object.keys(peerConnections).forEach((uid) => {
@@ -2718,12 +2747,14 @@
           return;
         }
 
-        const sig = `${myMediaVersion}|${myCamOn ? 1 : 0}|${myMicOn ? 1 : 0}__${data.mediaVersion || 0}|${data.camOn ? 1 : 0}|${data.micOn ? 1 : 0}`;
+        // La conexión conserva transceptores sendrecv estables; los cambios
+        // de estado de micrófono/cámara se aplican con replaceTrack(), sin oferta nueva.
+        const sig = 'stable-media-transceivers-v1';
         const existente = peerConnections[uid];
 
         if (!existente) {
           iniciarConexionConHermano(uid, sig);
-        } else if (forzarReinicio || existente.versionSig !== sig) {
+        } else if (existente.versionSig !== sig) {
           existente.versionSig = sig;
           if (existente.soyCaller) {
             lanzarOfferHermano(uid, existente);
