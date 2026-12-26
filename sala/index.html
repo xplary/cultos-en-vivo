@@ -21,23 +21,20 @@
       overflow: hidden;
     }
 
-    /* Pantallas de ingreso y espera en identidad vino */
-    .full-overlay {
+    /* Pantalla de ingreso / espera en tono vino */
+    .login-overlay {
       position: fixed;
       inset: 0;
       background: radial-gradient(circle at 50% 0%, #440b1b 0%, #17070c 62%, #0a0406 100%);
-      z-index: 50;
-      display: none;
+      z-index: 60;
+      display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
-    .full-overlay.visible { display: flex; }
-
-    .card-box {
+    .login-card {
       position: relative;
       background: #ffffff;
-      color: #1c1014;
       width: 100%;
       max-width: 360px;
       border-radius: 18px;
@@ -47,9 +44,8 @@
       gap: 13px;
       box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
       overflow: hidden;
-      text-align: center;
     }
-    .card-box::before {
+    .login-card::before {
       content: "";
       position: absolute;
       top: 0;
@@ -58,26 +54,63 @@
       height: 4px;
       background: linear-gradient(90deg, #3b0816 0%, #7a142d 45%, #a61c3c 75%, #520d20 100%);
     }
-    .brand-title {
+    .login-card h2 {
       font-family: 'Cinzel', Georgia, serif;
       font-size: 18px !important;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+      text-align: center;
       background: linear-gradient(135deg, #3b0816 0%, #7a142d 45%, #a61c3c 75%, #520d20 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
       color: #6b1227;
     }
-    .card-subtitle {
+    .login-subtitle {
+      text-align: center;
       font-size: 12px !important;
       font-weight: 600;
       color: #7c626a;
       margin-top: -7px;
       letter-spacing: 0.02em;
     }
-    .card-box input {
+    .room-wait-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #faf5f7;
+      border: 1px solid #eedce2;
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: #5b3f48;
+      font-size: 12.5px !important;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+    .room-wait-box.open {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .wait-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #b91c43;
+      flex-shrink: 0;
+      animation: softPulse 1.5s ease-in-out infinite;
+    }
+    .room-wait-box.open .wait-dot {
+      background: #22c55e;
+      animation: none;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.75);
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+    .login-card input {
       width: 100%;
       height: 46px;
       padding: 0 14px;
@@ -89,15 +122,14 @@
       outline: none;
       transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
-    .card-box input::placeholder { color: #a18b93; }
-    .card-box input:focus {
+    .login-card input::placeholder { color: #a18b93; }
+    .login-card input:focus {
       background: #ffffff;
       border-color: #8a1632;
       box-shadow: 0 0 0 3px rgba(138, 22, 50, 0.12);
     }
-    .primary-btn {
+    .login-card button {
       height: 46px;
-      width: 100%;
       background: linear-gradient(135deg, #420a19 0%, #7a142d 50%, #a61c3c 100%);
       color: #ffffff;
       border: none;
@@ -107,109 +139,41 @@
       letter-spacing: 0.01em;
       cursor: pointer;
       box-shadow: 0 6px 16px rgba(122, 20, 45, 0.3);
-      transition: transform 0.12s ease, filter 0.15s ease;
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
     }
-    .primary-btn:active {
+    .login-card button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .login-card button:not(:disabled):active {
       transform: scale(0.98);
       filter: brightness(0.94);
     }
-    .secondary-link-btn {
-      background: transparent;
-      border: none;
-      color: #7a142d;
-      font-size: 12.5px !important;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 4px 8px;
-      border-radius: 8px;
-      align-self: center;
-    }
-    .secondary-link-btn:hover { background: #faf1f4; }
     .error-msg {
       color: #b91c1c;
-      font-size: 13px !important;
-      font-weight: 600;
-      display: none;
-    }
-
-    /* Animación de sala en espera */
-    .wait-indicator {
-      width: 62px;
-      height: 62px;
-      margin: 4px auto 2px;
-      border-radius: 50%;
-      background: #fdf2f5;
-      border: 1.5px solid #f2cfd9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      color: #7a142d;
-    }
-    .wait-indicator::after {
-      content: "";
-      position: absolute;
-      inset: -6px;
-      border-radius: 50%;
-      border: 2px solid rgba(138, 22, 50, 0.28);
-      animation: pulseRing 2.1s ease-out infinite;
-    }
-    @keyframes pulseRing {
-      0% { transform: scale(0.92); opacity: 0.9; }
-      75% { transform: scale(1.22); opacity: 0; }
-      100% { transform: scale(1.22); opacity: 0; }
-    }
-    .wait-indicator svg { width: 28px; height: 28px; }
-    .wait-heading {
-      font-size: 19px !important;
-      font-weight: 800;
-      color: #261018;
-      letter-spacing: -0.01em;
-    }
-    .wait-desc {
-      font-size: 13px !important;
-      color: #6b525a;
-      line-height: 1.45;
-      margin-top: -4px;
-    }
-    .saved-user-chip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      background: #faf4f6;
-      border: 1px solid #ecd8df;
-      color: #521426;
-      border-radius: 999px;
-      padding: 6px 13px;
       font-size: 12.5px !important;
-      font-weight: 700;
-      align-self: center;
-      max-width: 100%;
-    }
-    .saved-user-chip span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .status-note {
+      font-weight: 600;
+      text-align: center;
       display: none;
-      background: #fff4f6;
-      border: 1px solid #f5ccd6;
-      color: #9f1239;
+    }
+    .notice-msg {
+      color: #6b1227;
+      background: #fdf2f5;
+      border: 1px solid #f3cdd8;
       border-radius: 10px;
-      padding: 8px 11px;
+      padding: 8px 10px;
       font-size: 12px !important;
       font-weight: 600;
-      line-height: 1.35;
+      text-align: center;
+      display: none;
     }
-    .status-note.visible { display: block; }
 
-    /* Barra superior estilo Meet */
+    /* Barra superior sobria (sin estilo transmisión pública) */
     header {
       background: linear-gradient(180deg, #1b0b11 0%, #12080c 100%);
-      height: 48px;
-      padding: 0 14px;
+      height: 46px;
+      padding: 0 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -217,9 +181,16 @@
       border-bottom: 1px solid rgba(244, 198, 212, 0.1);
       flex-shrink: 0;
     }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
     h1 {
       font-family: 'Cinzel', Georgia, serif;
-      font-size: 14.5px !important;
+      font-size: 14px !important;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -231,338 +202,427 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      min-width: 0;
-      flex: 1;
+    }
+    .sala-tag {
+      background: rgba(138, 22, 50, 0.25);
+      border: 1px solid rgba(251, 182, 206, 0.22);
+      color: #f5d4de;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px !important;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .header-right {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-shrink: 0;
     }
-    .count-pill {
+    .conn-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      background: rgba(138, 22, 50, 0.28);
-      color: #ffdce5;
-      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #d7c5cb;
+      padding: 4px 8px;
       border-radius: 999px;
-      font-size: 11px !important;
-      font-weight: 700;
-      border: 1px solid rgba(251, 182, 206, 0.24);
-    }
-    .count-pill svg { width: 13px; height: 13px; flex-shrink: 0; }
-    .badge-sala {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 700;
       font-size: 10.5px !important;
-      letter-spacing: 0.03em;
-      background: rgba(22, 163, 74, 0.2);
-      color: #dcfce7;
-      border: 1px solid rgba(74, 222, 128, 0.45);
+      font-weight: 600;
     }
-    .badge-dot {
+    .conn-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
+      background: #eab308;
+      flex-shrink: 0;
+    }
+    .conn-pill.ok .conn-dot {
       background: #22c55e;
-      box-shadow: 0 0 6px rgba(34, 197, 94, 0.9);
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.85);
+    }
+    .conn-pill.ok {
+      border-color: rgba(74, 222, 128, 0.35);
+      color: #dcfce7;
+    }
+    .rail-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(251, 182, 206, 0.22);
+      color: #f3dce3;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 10.5px !important;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .rail-toggle-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
+    .rail-toggle-pill.active {
+      background: rgba(138, 22, 50, 0.36);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fff1f4;
     }
 
-    /* Área principal del Meet */
-    .meet-stage {
+    /* Layout principal: Escenario grande a la izquierda + cuadraditos sutiles a la derecha */
+    .workspace {
       flex: 1;
       min-height: 0;
       display: flex;
-      flex-direction: column;
-      background: radial-gradient(circle at 50% 0%, #1c0c12 0%, #0e070a 65%, #090406 100%);
-      position: relative;
+      flex-direction: row;
       overflow: hidden;
+      background: radial-gradient(circle at 35% 0%, #1c0c12 0%, #0e070a 65%, #090406 100%);
     }
 
-    /* Banner flotante para desbloquear audio si el navegador bloqueó autoplay */
-    .audio-unlock-btn {
+    /* Escenario Principal (ocupa casi toda la pantalla) */
+    .stage-column {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 8px 8px 4px 10px;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      position: relative;
+    }
+
+    .stage-card {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      background: #000000;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1.5px solid rgba(244, 198, 212, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stageVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000000;
+      transform: translateZ(0);
+    }
+
+    .stage-wait-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, #240f17 0%, #0e0609 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px;
+      text-align: center;
+      z-index: 3;
+      color: #d6c2c9;
+      font-size: 13px !important;
+      font-weight: 600;
+    }
+    .stage-wait-overlay.hidden { display: none; }
+    .stage-spin {
+      width: 24px;
+      height: 24px;
+      border: 2.5px solid rgba(255, 220, 229, 0.2);
+      border-top-color: #fb7185;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .stage-label-pill {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 6, 10, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8edf0;
+      padding: 4px 10px;
+      border-radius: 9px;
+      font-size: 11px !important;
+      font-weight: 600;
+      max-width: 70%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    .stage-mode-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fb7185;
+      flex-shrink: 0;
+    }
+
+    .stage-top-actions {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stage-mini-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(18, 7, 11, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #f8edf0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .stage-mini-btn:active { transform: scale(0.93); }
+    .stage-mini-btn svg { width: 16px; height: 16px; }
+    .stage-mini-btn.muted {
+      background: rgba(185, 28, 28, 0.78);
+      border-color: rgba(254, 202, 202, 0.4);
+    }
+
+    .unmute-banner {
       position: absolute;
       top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 20;
+      z-index: 6;
       display: none;
       align-items: center;
       gap: 7px;
-      padding: 8px 15px;
-      border-radius: 999px;
-      border: 1px solid rgba(253, 164, 175, 0.55);
-      background: linear-gradient(135deg, #520d20 0%, #9f1239 100%);
+      background: linear-gradient(135deg, #520d20 0%, #8a1632 55%, #b91c43 100%);
       color: #ffffff;
+      border: 1px solid rgba(253, 164, 175, 0.45);
+      border-radius: 999px;
+      padding: 7px 14px;
       font-size: 12px !important;
       font-weight: 700;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
       cursor: pointer;
-      white-space: nowrap;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
     }
-    .audio-unlock-btn.visible { display: inline-flex; }
-    .audio-unlock-btn svg { width: 15px; height: 15px; }
+    .unmute-banner.visible { display: inline-flex; }
+    .unmute-banner svg { width: 15px; height: 15px; }
 
-    /* Toast flotante para avisos de permisos */
-    .toast-banner {
-      position: fixed;
-      bottom: 84px;
-      left: 50%;
-      transform: translateX(-50%) translateY(10px);
-      z-index: 40;
-      background: rgba(24, 10, 15, 0.95);
-      color: #fff1f4;
-      border: 1px solid rgba(251, 182, 206, 0.28);
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 12.5px !important;
-      font-weight: 600;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s ease;
-      max-width: calc(100vw - 28px);
-      text-align: center;
-    }
-    .toast-banner.visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Grilla adaptable estilo Google Meet */
-    .meet-grid-wrap {
-      flex: 1;
-      min-height: 0;
-      padding: 10px 12px 6px;
+    /* Barra lateral derecha SUTIL para los cuadraditos de los hermanos */
+    .hermanos-rail {
+      width: 168px;
+      flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      overflow-y: auto;
-      overflow-x: hidden;
+      background: rgba(18, 8, 12, 0.78);
+      border-left: 1px solid rgba(244, 198, 212, 0.08);
+      padding: 8px 7px;
+      gap: 6px;
+      overflow: hidden;
+      transition: width 0.2s ease, padding 0.2s ease, opacity 0.18s ease;
     }
-    .meet-grid {
+    .hermanos-rail.collapsed {
+      width: 0 !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      border-left-width: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .rail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 3px 2px;
+      flex-shrink: 0;
+    }
+    .rail-title {
+      font-size: 9.5px !important;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #9e838c;
+      white-space: nowrap;
+    }
+    .rail-count {
+      font-size: 9.5px !important;
+      font-weight: 700;
+      color: #d7b7c2;
+      background: rgba(138, 22, 50, 0.25);
+      border: 1px solid rgba(251, 182, 206, 0.18);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .hermanos-list {
       flex: 1;
-      min-height: 100%;
-      width: 100%;
-      max-width: 1440px;
-      margin: 0 auto;
-      display: grid;
-      gap: 10px;
-      grid-template-columns: 1fr;
-      grid-auto-rows: minmax(0, 1fr);
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 1px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(244, 198, 212, 0.18) transparent;
     }
-    .meet-grid.count-1 {
-      grid-template-columns: 1fr;
-      grid-template-rows: 1fr;
-    }
-    .meet-grid.count-2 {
-      grid-template-columns: 1fr;
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-    }
-    .meet-grid.count-3,
-    .meet-grid.count-4 {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-    }
-    .meet-grid.count-5,
-    .meet-grid.count-6 {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: repeat(3, minmax(0, 1fr));
-    }
-    .meet-grid.count-many {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: minmax(165px, 1fr);
+    .hermanos-list::-webkit-scrollbar { width: 3px; }
+    .hermanos-list::-webkit-scrollbar-thumb {
+      background: rgba(244, 198, 212, 0.2);
+      border-radius: 999px;
     }
 
-    /* Modo fijado (spotlight) al tocar un participante */
-    .meet-grid.has-pinned {
-      display: grid !important;
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      grid-template-rows: minmax(0, 2.35fr) minmax(110px, 0.9fr) !important;
-      grid-auto-rows: minmax(110px, 0.9fr) !important;
-    }
-    .meet-grid.has-pinned .participant-tile.is-pinned {
-      grid-column: 1 / -1;
-      grid-row: 1;
-      border-color: rgba(251, 113, 133, 0.72);
-    }
-
-    /* Tarjeta de cada participante */
-    .participant-tile {
+    /* Cuadradito sutil de cada hermano */
+    .hermano-tile {
       position: relative;
       width: 100%;
-      height: 100%;
-      min-height: 0;
-      background: radial-gradient(circle at 50% 42%, #29121b 0%, #14080d 72%, #0b0407 100%);
-      border-radius: 16px;
+      aspect-ratio: 4 / 3;
+      flex-shrink: 0;
+      border-radius: 10px;
       overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #241017 0%, #14080c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1.5px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    .participant-tile.local-tile {
-      border-color: rgba(244, 198, 212, 0.22);
+    .hermano-tile.is-self {
+      border-color: rgba(251, 182, 206, 0.22);
     }
-    .participant-tile video {
+    .hermano-tile.mic-active {
+      border-color: rgba(74, 222, 128, 0.55);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.18);
+    }
+    .hermano-tile video {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
       background: #000000;
       display: none;
     }
-    .participant-tile.video-active video {
+    .hermano-tile.cam-live video {
       display: block;
     }
-    .participant-tile.mirrored video {
+    .hermano-tile.is-self video.mirrored {
       transform: scaleX(-1);
     }
-
-    .tile-avatar-wrap {
+    .hermano-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4a0c1d 0%, #8a1632 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff1f4;
+      font-size: 12px !important;
+      font-weight: 800;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 12px;
-      z-index: 1;
+      letter-spacing: 0.03em;
+      user-select: none;
     }
-    .participant-tile.video-active .tile-avatar-wrap {
+    .hermano-tile.cam-live .hermano-avatar {
       display: none;
     }
-    .tile-avatar {
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #4b0c1e 0%, #8a1632 55%, #be185d 100%);
-      border: 2px solid rgba(253, 164, 175, 0.36);
-      color: #ffffff;
-      font-size: 22px !important;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
-    }
-    .tile-status-sub {
-      font-size: 11px !important;
-      font-weight: 600;
-      color: #bfa6af;
-    }
-
-    .tile-footer {
+    .hermano-name {
       position: absolute;
-      left: 9px;
-      right: 9px;
-      bottom: 9px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      z-index: 3;
-      pointer-events: none;
-    }
-    .tile-name {
-      background: rgba(16, 6, 10, 0.74);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      color: #ffffff;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 11.5px !important;
+      left: 5px;
+      right: 22px;
+      bottom: 4px;
+      background: rgba(14, 6, 9, 0.7);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      color: #f4e6ea;
+      padding: 2px 5px;
+      border-radius: 5px;
+      font-size: 9.5px !important;
       font-weight: 600;
-      max-width: calc(100% - 36px);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      z-index: 2;
+      width: fit-content;
+      max-width: calc(100% - 26px);
     }
-    .tile-mic-badge {
-      width: 26px;
-      height: 26px;
+    .hermano-mic-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      background: rgba(16, 6, 10, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #86efac;
+      background: rgba(14, 6, 9, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbb5bc;
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
+      z-index: 2;
     }
-    .tile-mic-badge.muted {
-      background: rgba(153, 27, 27, 0.85);
-      border-color: rgba(254, 202, 202, 0.3);
-      color: #fecaca;
+    .hermano-mic-badge svg { width: 10px; height: 10px; }
+    .hermano-mic-badge.on {
+      background: rgba(22, 163, 74, 0.88);
+      border-color: rgba(187, 247, 208, 0.55);
+      color: #ffffff;
     }
-    .tile-mic-badge svg { width: 13px; height: 13px; }
+    .hermano-mic-badge.off {
+      color: #fda4af;
+    }
 
-    .tile-pin-tag {
-      position: absolute;
-      top: 9px;
-      right: 9px;
-      z-index: 3;
-      display: none;
-      background: rgba(138, 22, 50, 0.86);
-      color: #fff1f4;
-      border: 1px solid rgba(253, 164, 175, 0.4);
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 10px !important;
-      font-weight: 700;
-    }
-    .participant-tile.is-pinned .tile-pin-tag { display: inline-flex; }
-
-    /* Barra inferior flotante estilo Google Meet (solo controles de participante) */
+    /* Dock de controles inferior discreto debajo del escenario */
     .controls-wrap {
-      padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      padding: 5px 10px calc(10px + env(safe-area-inset-bottom, 0px));
       display: flex;
-      flex-direction: column;
+      justify-content: center;
       align-items: center;
-      gap: 6px;
       flex-shrink: 0;
     }
-    .perm-hint-bar {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      background: rgba(34, 14, 21, 0.9);
-      border: 1px solid rgba(244, 198, 212, 0.16);
-      color: #d9bfc7;
-      font-size: 11px !important;
-      font-weight: 600;
-    }
-    .perm-hint-bar.visible { display: inline-flex; }
-
     .controls {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      padding: 8px 14px;
-      background: rgba(27, 12, 18, 0.94);
+      gap: 8px;
+      padding: 7px 12px;
+      background: rgba(27, 12, 18, 0.92);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(244, 198, 212, 0.14);
       border-radius: 32px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
     }
     .ctrl-btn {
       position: relative;
-      width: 48px;
-      height: 48px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.08);
       background: #2c1920;
@@ -573,226 +633,267 @@
       cursor: pointer;
       flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
-      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease, border-color 0.16s ease, opacity 0.16s ease;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease, opacity 0.16s ease, border-color 0.16s ease;
     }
-    .ctrl-btn svg { width: 21px; height: 21px; }
+    .ctrl-btn svg { width: 18px; height: 18px; }
     .ctrl-btn:active { transform: scale(0.92); }
+    .ctrl-btn.on {
+      background: linear-gradient(135deg, #520d20 0%, #8a1632 60%, #b51f43 100%);
+      color: #ffffff;
+      border-color: rgba(253, 164, 175, 0.45);
+      box-shadow: 0 3px 12px rgba(138, 22, 50, 0.42);
+    }
     .ctrl-btn.off {
       background: #f8d7df;
       color: #7a142d;
       border-color: #f3b8c6;
     }
-    .ctrl-btn.on {
-      background: linear-gradient(135deg, #520d20 0%, #8a1632 60%, #b51f43 100%);
-      color: #ffffff;
-      border-color: rgba(253, 164, 175, 0.45);
-      box-shadow: 0 3px 12px rgba(138, 22, 50, 0.45);
-    }
-    .ctrl-btn.locked {
-      background: #1d1116;
+    .ctrl-btn.blocked {
+      background: rgba(255, 255, 255, 0.05);
       color: #846a73;
-      border-color: rgba(255, 255, 255, 0.07);
-      opacity: 0.72;
+      border-color: rgba(255, 255, 255, 0.06);
+      opacity: 0.7;
     }
-    .ctrl-lock-badge {
-      position: absolute;
-      right: -2px;
-      top: -2px;
-      width: 17px;
-      height: 17px;
-      border-radius: 50%;
-      background: #991b1b;
+    .ctrl-btn.leave {
+      background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
       color: #ffffff;
-      border: 1.5px solid #1b0c12;
+      border-color: rgba(254, 202, 202, 0.35);
+    }
+    .lock-dot {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #1b0b11;
+      border: 1px solid rgba(253, 164, 175, 0.45);
+      color: #fda4af;
       display: none;
       align-items: center;
       justify-content: center;
+      font-size: 8px !important;
     }
-    .ctrl-lock-badge svg { width: 9px; height: 9px; }
-    .ctrl-btn.locked .ctrl-lock-badge { display: flex; }
+    .ctrl-btn.blocked .lock-dot { display: flex; }
 
-    .ctrl-btn.leave-btn {
-      width: 58px;
+    /* Toast sutil para avisos de permisos */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 76px;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(24, 10, 15, 0.94);
+      border: 1px solid rgba(251, 182, 206, 0.28);
+      color: #fce7ee;
+      padding: 8px 14px;
       border-radius: 999px;
-      background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
-      border-color: rgba(254, 202, 202, 0.35);
-      color: #ffffff;
-      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+      font-size: 12px !important;
+      font-weight: 600;
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
-    .ctrl-btn.hidden-btn { display: none; }
-
-    /* Adaptación horizontal y escritorio */
-    @media (orientation: landscape), (min-width: 768px) {
-      header { height: 46px; }
-      .meet-grid.count-1 {
-        max-width: 980px;
-      }
-      .meet-grid.count-2 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: 1fr;
-      }
-      .meet-grid.count-3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-template-rows: 1fr;
-      }
-      .meet-grid.count-4 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: repeat(2, minmax(0, 1fr));
-      }
-      .meet-grid.count-5,
-      .meet-grid.count-6 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-template-rows: repeat(2, minmax(0, 1fr));
-      }
-      .meet-grid.count-many {
-        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-        grid-auto-rows: minmax(195px, 1fr);
-      }
-      .meet-grid.has-pinned {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        grid-template-rows: minmax(0, 2.7fr) minmax(120px, 0.9fr) !important;
-      }
-      .tile-avatar { width: 76px; height: 76px; font-size: 25px !important; }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
-    @media (max-width: 400px) {
-      .tile-avatar { width: 54px; height: 54px; font-size: 18px !important; }
-      .controls { gap: 9px; padding: 7px 11px; }
-      .ctrl-btn { width: 44px; height: 44px; }
-      .ctrl-btn.leave-btn { width: 54px; }
+    /* Responsivo: en tablet / pantallas medianas barra derecha más estrecha */
+    @media (max-width: 960px) {
+      .hermanos-rail { width: 134px; padding: 6px 5px; }
+      .hermano-avatar { width: 30px; height: 30px; font-size: 11px !important; }
+    }
+
+    /* En móvil: cuadraditos aún más sutiles y compactos a la derecha para que el escenario domine */
+    @media (max-width: 600px) {
+      header { height: 42px; padding: 0 9px; }
+      h1 { font-size: 12.5px !important; }
+      .sala-tag { display: none; }
+      .conn-pill span:last-child { display: none; }
+      .stage-wrap { padding: 6px 5px 4px 6px; }
+      .stage-card { border-radius: 12px; }
+      .hermanos-rail { width: 84px; padding: 6px 4px; gap: 5px; }
+      .rail-title { font-size: 8px !important; letter-spacing: 0.04em; }
+      .rail-count { font-size: 8.5px !important; padding: 1px 4px; }
+      .hermano-tile { aspect-ratio: 1 / 1; border-radius: 8px; }
+      .hermano-avatar { width: 26px; height: 26px; font-size: 10px !important; }
+      .hermano-name { font-size: 8.5px !important; left: 3px; bottom: 3px; padding: 1px 4px; max-width: calc(100% - 8px); }
+      .hermano-mic-badge { width: 15px; height: 15px; top: 3px; right: 3px; }
+      .hermano-mic-badge svg { width: 8.5px; height: 8.5px; }
+      .controls { gap: 6px; padding: 6px 10px; }
+      .ctrl-btn { width: 38px; height: 38px; }
+      .ctrl-btn svg { width: 16px; height: 16px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      header { height: 36px; }
+      .stage-wrap { padding: 5px 6px 3px 8px; }
+      .controls-wrap { padding: 3px 8px 6px; }
+      .controls { padding: 5px 10px; gap: 6px; }
+      .ctrl-btn { width: 34px; height: 34px; }
+      .ctrl-btn svg { width: 15px; height: 15px; }
+      .hermanos-rail { width: 116px; padding: 5px 4px; }
     }
   </style>
 </head>
 <body>
+  <!-- Overlay de ingreso / sala cerrada -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <h2>CUERPO DE CRISTO</h2>
+      <p class="login-subtitle">Sala de Hermanos</p>
 
-  <!-- Pantalla 1: Ingreso de nombre (solo si no está guardado en caché) -->
-  <div id="loginOverlay" class="full-overlay">
-    <div class="card-box">
-      <h2 class="brand-title">CUERPO DE CRISTO</h2>
-      <p class="card-subtitle">Sala de Hermanos</p>
-      <input type="text" id="memberNameInput" maxlength="40" placeholder="Tu nombre (ej. Juan Pérez)" autocomplete="name">
+      <div id="roomWaitBox" class="room-wait-box">
+        <span class="wait-dot"></span>
+        <span id="roomWaitText">Verificando estado de la sala...</span>
+      </div>
+
+      <div id="loginNotice" class="notice-msg"></div>
+      <input type="text" id="memberNameInput" placeholder="Tu nombre (ej. María López)" autocomplete="name" maxlength="40">
       <div id="loginError" class="error-msg"></div>
-      <button type="button" id="btnGuardarNombre" class="primary-btn" onclick="guardarNombreYContinuar()">Ingresar</button>
+      <button type="button" id="btnJoinSala" onclick="entrarSalaHermanos()" disabled>Esperando apertura...</button>
     </div>
   </div>
 
-  <!-- Pantalla 2: Esperando al culto (cuando aún no hay sala creada desde /admin) -->
-  <div id="waitingOverlay" class="full-overlay">
-    <div class="card-box">
-      <h2 class="brand-title">CUERPO DE CRISTO</h2>
-      <div class="wait-indicator" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          <circle cx="9" cy="7" r="4"></circle>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-        </svg>
-      </div>
-      <h3 id="waitHeading" class="wait-heading">Esperando al culto</h3>
-      <p id="waitDesc" class="wait-desc">Aún no hay una sala abierta. Ingresarás automáticamente en cuanto inicie el culto.</p>
-      <div id="waitStatusNote" class="status-note"></div>
-      <div class="saved-user-chip">
-        <span id="waitSavedName">Hermano</span>
-      </div>
-      <button type="button" id="btnReingresarManual" class="primary-btn" style="display:none;" onclick="reingresarManual()">Volver a entrar a la sala</button>
-      <button type="button" class="secondary-link-btn" onclick="cambiarNombreGuardado()">Cambiar nombre</button>
-    </div>
-  </div>
-
-  <!-- Interfaz principal Meet -->
   <header>
-    <h1>CUERPO DE CRISTO</h1>
+    <div class="header-left">
+      <h1>CUERPO DE CRISTO</h1>
+      <span class="sala-tag">Sala de Hermanos</span>
+    </div>
     <div class="header-right">
-      <span class="count-pill" title="Hermanos en sala">
+      <span id="connPill" class="conn-pill" title="Estado de conexión con el escenario">
+        <span class="conn-dot"></span>
+        <span id="connText">Conectando...</span>
+      </span>
+      <button type="button" id="railToggleBtn" class="rail-toggle-pill active" onclick="toggleBarraHermanos()" title="Mostrar u ocultar hermanos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
           <circle cx="9" cy="7" r="4"></circle>
           <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
           <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
         </svg>
-        <span id="participantsCount">1</span>
-      </span>
-      <span class="badge-sala">
-        <span class="badge-dot"></span>
-        <span>EN SALA</span>
-      </span>
+        <span id="headerCountText">0</span>
+      </button>
     </div>
   </header>
 
-  <div class="meet-stage">
-    <button type="button" id="audioUnlockBtn" class="audio-unlock-btn" onclick="desbloquearAudioRemoto()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-      </svg>
-      <span>Toca para activar el audio de la sala</span>
-    </button>
+  <div class="workspace">
+    <!-- Escenario Principal: cámaras y compartir pantalla de admin/index.html -->
+    <section class="stage-column">
+      <div class="stage-wrap">
+        <div id="stageCard" class="stage-card">
+          <video id="stageVideo" autoplay playsinline></video>
 
-    <div class="meet-grid-wrap">
-      <div id="meetGrid" class="meet-grid count-1"></div>
-    </div>
+          <div id="stageWaitOverlay" class="stage-wait-overlay">
+            <div class="stage-spin"></div>
+            <span id="stageWaitMsg">Conectando con la pantalla y cámara principal...</span>
+          </div>
 
-    <div class="controls-wrap">
-      <div id="permHintBar" class="perm-hint-bar"></div>
-      <div class="controls">
-        <button type="button" id="micBtn" class="ctrl-btn off" onclick="toggleMic()" title="Activar o silenciar micrófono" aria-label="Micrófono">
-          <svg id="iconMicOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-            <line x1="12" y1="19" x2="12" y2="23"></line>
-            <line x1="8" y1="23" x2="16" y2="23"></line>
-          </svg>
-          <svg id="iconMicOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="1" y1="1" x2="23" y2="23"></line>
-            <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
-            <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
-            <line x1="12" y1="19" x2="12" y2="23"></line>
-            <line x1="8" y1="23" x2="16" y2="23"></line>
-          </svg>
-          <span class="ctrl-lock-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          <button type="button" id="unmuteBanner" class="unmute-banner" onclick="activarSonidoEscenario()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
             </svg>
-          </span>
-        </button>
+            <span>Toca para activar sonido</span>
+          </button>
 
-        <button type="button" id="camBtn" class="ctrl-btn off" onclick="toggleCam()" title="Activar o apagar cámara" aria-label="Cámara">
-          <svg id="iconCamOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-            <polygon points="23 7 16 12 23 17 23 7"></polygon>
-            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
-          </svg>
-          <svg id="iconCamOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"></path>
-            <line x1="1" y1="1" x2="23" y2="23"></line>
-          </svg>
-          <span class="ctrl-lock-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-          </span>
-        </button>
+          <div class="stage-top-actions">
+            <button type="button" id="stageSoundBtn" class="stage-mini-btn" onclick="toggleSonidoEscenario()" title="Silenciar o activar audio principal" aria-label="Audio principal">
+              <svg id="iconSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="iconSoundOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+            <button type="button" id="stageFullBtn" class="stage-mini-btn" onclick="togglePantallaCompleta()" title="Pantalla completa" aria-label="Pantalla completa">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
 
-        <button type="button" id="flipBtn" class="ctrl-btn hidden-btn" onclick="voltearCamara()" title="Cambiar cámara frontal o trasera" aria-label="Voltear cámara">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M23 4v6h-6"></path>
-            <path d="M1 20v-6h6"></path>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-          </svg>
-        </button>
-
-        <button type="button" id="leaveBtn" class="ctrl-btn leave-btn" onclick="salirVoluntariamente()" title="Salir de la sala" aria-label="Salir de la sala">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 2.59 3.4z" transform="rotate(135 12 12)"></path>
-          </svg>
-        </button>
+          <div id="stageLabelPill" class="stage-label-pill">
+            <span class="stage-mode-dot"></span>
+            <span id="stageLabelText">Escenario principal</span>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <!-- Dock de controles de los hermanos -->
+      <div class="controls-wrap">
+        <div class="controls">
+          <button type="button" id="micBtn" class="ctrl-btn off" onclick="toggleMic()" title="Micrófono" aria-label="Micrófono">
+            <svg id="iconMicOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <svg id="iconMicOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+              <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+              <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <span class="lock-dot" aria-hidden="true">🔒</span>
+          </button>
+
+          <button type="button" id="camBtn" class="ctrl-btn off" onclick="toggleCam()" title="Cámara" aria-label="Cámara">
+            <svg id="iconCamOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <polygon points="23 7 16 12 23 17 23 7"></polygon>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+            </svg>
+            <svg id="iconCamOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+            <span class="lock-dot" aria-hidden="true">🔒</span>
+          </button>
+
+          <button type="button" id="flipBtn" class="ctrl-btn" onclick="voltearCamara()" title="Voltear cámara" aria-label="Voltear cámara" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 4v6h-6"></path>
+              <path d="M1 20v-6h6"></path>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+
+          <button type="button" id="leaveBtn" class="ctrl-btn leave" onclick="salirDeSala(true)" title="Salir de la sala" aria-label="Salir de la sala">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna derecha SUTIL para los cuadraditos de los hermanos -->
+    <aside id="hermanosRail" class="hermanos-rail" aria-label="Hermanos conectados">
+      <div class="rail-header">
+        <span class="rail-title">Hermanos</span>
+        <span id="railCount" class="rail-count">0</span>
+      </div>
+      <div id="hermanosList" class="hermanos-list"></div>
+    </aside>
   </div>
 
-  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast"></div>
 
   <script>
     const firebaseConfig = {
@@ -822,91 +923,105 @@
       iceCandidatePoolSize: 6
     };
 
-    const STORAGE_NAME_KEY = 'ieb_sala_name';
-    const STORAGE_PREV_UID_KEY = 'ieb_prev_sala_uid';
+    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const MAX_RELAY_CHILDREN = isMobileDevice ? 2 : 5;
+    const mySalaId = 'hno_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
 
     // Referencias DOM
     const loginOverlay = document.getElementById('loginOverlay');
-    const waitingOverlay = document.getElementById('waitingOverlay');
-    const memberNameInput = document.getElementById('memberNameInput');
+    const roomWaitBox = document.getElementById('roomWaitBox');
+    const roomWaitText = document.getElementById('roomWaitText');
+    const loginNotice = document.getElementById('loginNotice');
     const loginError = document.getElementById('loginError');
-    const waitHeading = document.getElementById('waitHeading');
-    const waitDesc = document.getElementById('waitDesc');
-    const waitStatusNote = document.getElementById('waitStatusNote');
-    const waitSavedName = document.getElementById('waitSavedName');
-    const btnReingresarManual = document.getElementById('btnReingresarManual');
-    const meetGrid = document.getElementById('meetGrid');
-    const participantsCountEl = document.getElementById('participantsCount');
-    const audioUnlockBtn = document.getElementById('audioUnlockBtn');
-    const permHintBar = document.getElementById('permHintBar');
-    const toastBanner = document.getElementById('toastBanner');
-    const micBtn = document.getElementById('micBtn');
-    const camBtn = document.getElementById('camBtn');
-    const flipBtn = document.getElementById('flipBtn');
-    const iconMicOn = document.getElementById('iconMicOn');
-    const iconMicOff = document.getElementById('iconMicOff');
-    const iconCamOn = document.getElementById('iconCamOn');
-    const iconCamOff = document.getElementById('iconCamOff');
+    const memberNameInput = document.getElementById('memberNameInput');
+    const btnJoinSala = document.getElementById('btnJoinSala');
+    const stageVideo = document.getElementById('stageVideo');
+    const stageWaitOverlay = document.getElementById('stageWaitOverlay');
+    const stageWaitMsg = document.getElementById('stageWaitMsg');
+    const stageLabelText = document.getElementById('stageLabelText');
+    const unmuteBanner = document.getElementById('unmuteBanner');
+    const connPill = document.getElementById('connPill');
+    const connText = document.getElementById('connText');
+    const hermanosRail = document.getElementById('hermanosRail');
+    const hermanosList = document.getElementById('hermanosList');
+    const railCount = document.getElementById('railCount');
+    const headerCountText = document.getElementById('headerCountText');
+    const railToggleBtn = document.getElementById('railToggleBtn');
+    const toastEl = document.getElementById('toast');
 
-    // Estado global
+    // Estado general
     let db = null;
     let serverOffset = 0;
-    let myUserId = crearNuevoUserId();
-    let myName = '';
     let inRoom = false;
-    let joiningRoom = false;
-    let leftManually = false;
-    let wasKicked = false;
-    let configLoaded = false;
-
+    let myDisplayName = 'Hermano';
     let salaConfig = { open: false, allowMic: true, allowCam: true };
-    let myOverrideAllowMic = null;
-    let myOverrideAllowCam = null;
-    let prevEffectiveAllowMic = null;
-    let prevEffectiveAllowCam = null;
-
-    let localMicTrack = null;
-    let localCamTrack = null;
-    let micActive = false;
-    let camActive = false;
-    let facingMode = 'user';
-    let busyMic = false;
-    let busyCam = false;
-
-    let heartbeatTimer = null;
-    let wakeLock = null;
+    let myOverrides = { allowMic: null, allowCam: null };
+    let participantsMap = {};
+    let presenceTimer = null;
     let toastTimer = null;
-    let pinnedTileId = null;
+    let wakeLock = null;
+    let stageSoundMuted = false;
 
-    let participantsListenerRef = null;
-    let mySelfListenerRef = null;
-    let activeParticipantsMap = {};
-    const peers = {}; // peerId -> { pc, isCaller, roomPath, offerId, lastAnsweredOfferId, retryTimer, disconnectTimer, remoteStream, tileEl, videoEl, nameEl, micBadgeEl, statusEl }
-    let localTileRefs = null;
+    // Estado de cámara y micrófono local del hermano
+    let localUserStream = new MediaStream();
+    let localVideoTrack = null;
+    let localAudioTrack = null;
+    let myCamOn = false;
+    let myMicOn = false;
+    let facingMode = 'user';
+    let myMediaVersion = 1;
 
-    function crearNuevoUserId() {
-      return 'hno_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    }
+    // Estado de recepción del Escenario (Admin -> Sala con árbol P2P)
+    let stageNodesMap = {};
+    let stageParentId = null;
+    let stageParentDepth = 0;
+    let stageAdminHostId = null;
+    let pcStage = null;
+    let stageStream = null;
+    let stageReconnectTimer = null;
+    let stageHandshakeTimer = null;
+    let stageConnecting = false;
+    let relayHeartbeatTimer = null;
+    const relayChildren = {};
+
+    // Estado de malla ligera entre hermanos (para los cuadraditos de la derecha)
+    const peerConnections = {};
+    const tileElements = {};
+
+    // Estado de envío de voz del hermano al admin (cuando micOn === true)
+    let pcAdminAudio = null;
+    let adminAudioHostId = null;
+    let adminAudioOfferId = null;
 
     function ahoraServidor() {
       return Date.now() + serverOffset;
     }
 
-    function mostrarToast(texto) {
-      if (!texto) return;
-      toastBanner.textContent = texto;
-      toastBanner.classList.add('visible');
+    function mostrarToast(msg, ms = 2600) {
+      if (!msg) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        toastBanner.classList.remove('visible');
-      }, 3200);
+        toastEl.classList.remove('show');
+      }, ms);
     }
 
     function obtenerIniciales(nombre) {
-      const limpio = (nombre || 'H').replace(/^hn[oa]\.?\s*/i, '').trim() || 'H';
+      const limpio = (nombre || 'H').replace(/^hno\.?\s*/i, '').trim() || 'H';
       const partes = limpio.split(/\s+/).filter(Boolean);
       if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase();
       return limpio.slice(0, 2).toUpperCase();
+    }
+
+    function puedoUsarMic() {
+      if (typeof myOverrides.allowMic === 'boolean') return myOverrides.allowMic;
+      return !!salaConfig.allowMic;
+    }
+
+    function puedoUsarCam() {
+      if (typeof myOverrides.allowCam === 'boolean') return myOverrides.allowCam;
+      return !!salaConfig.allowCam;
     }
 
     function inicializarFirebase() {
@@ -918,76 +1033,24 @@
           db.ref('.info/serverTimeOffset').on('value', (snap) => {
             serverOffset = snap.val() || 0;
           });
-          db.ref('.info/connected').on('value', (snap) => {
-            if (snap.val() === true && inRoom && !wasKicked && salaConfig.open) {
-              reafirmarPresencia();
-            }
-          });
           return true;
         }
       } catch (e) {
-        console.error('Error iniciando Firebase:', e);
+        console.error('Error Firebase:', e);
       }
       return false;
     }
 
-    function cargarNombreEnCache() {
-      try {
-        const guardado = (localStorage.getItem(STORAGE_NAME_KEY) || '').trim();
-        return guardado;
-      } catch (_) {
-        return '';
+    if (localStorage.getItem('ieb_sala_name')) {
+      memberNameInput.value = localStorage.getItem('ieb_sala_name');
+    }
+
+    memberNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!btnJoinSala.disabled) entrarSalaHermanos();
       }
-    }
-
-    function guardarNombreEnCache(nombre) {
-      try {
-        localStorage.setItem(STORAGE_NAME_KEY, nombre);
-      } catch (_) {}
-    }
-
-    function puedeUsarMic() {
-      return (typeof myOverrideAllowMic === 'boolean') ? myOverrideAllowMic : !!salaConfig.allowMic;
-    }
-
-    function puedeUsarCam() {
-      return (typeof myOverrideAllowCam === 'boolean') ? myOverrideAllowCam : !!salaConfig.allowCam;
-    }
-
-    function obtenerBitrateVideoMesh() {
-      const n = Object.keys(peers).length;
-      if (n <= 1) return 650000;
-      if (n <= 3) return 450000;
-      if (n <= 5) return 300000;
-      return 220000;
-    }
-
-    async function optimizarCalidadPeer(pc) {
-      if (!pc) return;
-      const vBitrate = obtenerBitrateVideoMesh();
-      for (const sender of pc.getSenders()) {
-        if (!sender.track) continue;
-        try {
-          const params = sender.getParameters();
-          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
-          if (sender.track.kind === 'video') {
-            params.encodings[0].maxBitrate = vBitrate;
-            params.encodings[0].maxFramerate = 24;
-          } else if (sender.track.kind === 'audio') {
-            params.encodings[0].maxBitrate = 40000;
-          }
-          await sender.setParameters(params);
-        } catch (_) {}
-      }
-    }
-
-    function reajustarBitrateTodosPeers() {
-      Object.values(peers).forEach((p) => {
-        if (p && p.pc && (p.pc.iceConnectionState === 'connected' || p.pc.iceConnectionState === 'completed')) {
-          optimizarCalidadPeer(p.pc);
-        }
-      });
-    }
+    });
 
     async function activarWakeLock() {
       try {
@@ -1005,267 +1068,238 @@
       }
     }
 
-    function mostrarPantallaIngreso() {
-      waitingOverlay.classList.remove('visible');
-      loginOverlay.classList.add('visible');
-      memberNameInput.value = myName || '';
-      loginError.style.display = 'none';
-      setTimeout(() => {
-        try { memberNameInput.focus(); } catch (_) {}
-      }, 60);
-    }
-
-    function mostrarPantallaEspera(nota = '', mostrarBotonVolver = false) {
-      loginOverlay.classList.remove('visible');
-      waitingOverlay.classList.add('visible');
-      waitSavedName.textContent = myName || 'Hermano';
-
-      if (mostrarBotonVolver && salaConfig.open) {
-        waitHeading.textContent = wasKicked ? 'Retirado de la sala' : 'Saliste de la sala';
-        waitDesc.textContent = wasKicked
-          ? 'El administrador te retiró de la reunión.'
-          : 'La sala del culto sigue abierta por si deseas volver a unirte.';
-        btnReingresarManual.style.display = 'block';
-      } else {
-        waitHeading.textContent = 'Esperando al culto';
-        waitDesc.textContent = 'Aún no hay una sala abierta. Ingresarás automáticamente en cuanto inicie el culto.';
-        btnReingresarManual.style.display = 'none';
-      }
-
-      if (nota) {
-        waitStatusNote.textContent = nota;
-        waitStatusNote.classList.add('visible');
-      } else {
-        waitStatusNote.textContent = '';
-        waitStatusNote.classList.remove('visible');
-      }
-    }
-
-    function ocultarOverlays() {
-      loginOverlay.classList.remove('visible');
-      waitingOverlay.classList.remove('visible');
-    }
-
-    function guardarNombreYContinuar() {
-      const raw = memberNameInput.value.trim();
-      loginError.style.display = 'none';
-      if (!raw) {
-        loginError.textContent = 'Por favor escribe tu nombre.';
-        loginError.style.display = 'block';
-        return;
-      }
+    // --- MONITOREO INICIAL DE LA SALA ---
+    function iniciarEscuchaConfigSala() {
       if (!inicializarFirebase()) {
-        loginError.textContent = 'Sin conexión. Verifica tu internet y recarga.';
-        loginError.style.display = 'block';
+        roomWaitText.textContent = 'Sin conexión a internet. Recarga la página.';
         return;
       }
-      myName = raw;
-      guardarNombreEnCache(myName);
-      leftManually = false;
-      wasKicked = false;
-      evaluarAccesoSala();
-    }
 
-    function cambiarNombreGuardado() {
-      if (inRoom) return;
-      mostrarPantallaIngreso();
-    }
-
-    function reingresarManual() {
-      leftManually = false;
-      wasKicked = false;
-      myUserId = crearNuevoUserId();
-      evaluarAccesoSala();
-    }
-
-    memberNameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        guardarNombreYContinuar();
-      }
-    });
-
-    function escucharConfigSala() {
-      if (!inicializarFirebase()) return;
       db.ref('sala/config').on('value', (snap) => {
         const val = snap.val();
-        configLoaded = true;
+        const prevOpen = salaConfig.open;
+
         if (val && typeof val === 'object') {
           salaConfig = {
             open: !!val.open,
             allowMic: val.allowMic !== undefined ? !!val.allowMic : true,
-            allowCam: val.allowCam !== undefined ? !!val.allowCam : true
+            allowCam: val.allowCam !== undefined ? !!val.allowCam : true,
+            createdByName: val.createdByName || 'Administración'
           };
         } else {
-          salaConfig = { open: false, allowMic: true, allowCam: true };
+          salaConfig = { open: false, allowMic: true, allowCam: true, createdByName: 'Administración' };
         }
 
-        if (!salaConfig.open) {
-          leftManually = false;
-          wasKicked = false;
-          if (inRoom || joiningRoom) {
-            salirDeSalaInterno('La sala fue cerrada por administración.', false);
-          } else if (myName) {
-            mostrarPantallaEspera('', false);
-          }
-          return;
-        }
+        actualizarPantallaEspera();
 
         if (inRoom) {
+          if (!salaConfig.open && prevOpen) {
+            salirDeSala(false, 'El administrador cerró la sala. ¡Dios te bendiga!');
+            return;
+          }
           aplicarPermisosEfectivos(true);
-        } else {
-          evaluarAccesoSala();
         }
       });
     }
 
-    function evaluarAccesoSala() {
-      if (!myName) {
-        mostrarPantallaIngreso();
-        return;
+    function actualizarPantallaEspera() {
+      if (salaConfig.open) {
+        roomWaitBox.classList.add('open');
+        roomWaitText.textContent = 'Sala abierta · Lista para ingresar';
+        btnJoinSala.disabled = false;
+        btnJoinSala.textContent = 'Entrar a la Sala';
+      } else {
+        roomWaitBox.classList.remove('open');
+        roomWaitText.textContent = 'La sala aún no está abierta. Espera a que el administrador la cree...';
+        btnJoinSala.disabled = true;
+        btnJoinSala.textContent = 'Esperando apertura...';
       }
-      if (!configLoaded) {
-        mostrarPantallaEspera('', false);
-        return;
-      }
+    }
+
+    iniciarEscuchaConfigSala();
+
+    // --- INGRESO Y SALIDA DE LA SALA ---
+    async function entrarSalaHermanos() {
+      loginError.style.display = 'none';
+      loginNotice.style.display = 'none';
+
       if (!salaConfig.open) {
-        mostrarPantallaEspera('', false);
+        loginError.textContent = 'La sala aún no ha sido abierta.';
+        loginError.style.display = 'block';
         return;
       }
-      if (leftManually || wasKicked) {
-        mostrarPantallaEspera('', true);
+
+      const rawName = memberNameInput.value.trim();
+      if (!rawName) {
+        loginError.textContent = 'Por favor escribe tu nombre para entrar.';
+        loginError.style.display = 'block';
         return;
       }
-      if (!inRoom && !joiningRoom) {
-        entrarEnSalaMeet();
+
+      if (!inicializarFirebase()) {
+        loginError.textContent = 'Sin conexión. Verifica tu internet e intenta de nuevo.';
+        loginError.style.display = 'block';
+        return;
       }
-    }
 
-    async function reafirmarPresencia() {
-      if (!db || !inRoom) return;
-      try {
-        const myRef = db.ref('sala/participants/' + myUserId);
-        myRef.onDisconnect().remove();
-        await myRef.update({
-          name: myName,
-          micOn: !!micActive,
-          camOn: !!camActive,
-          lastSeen: ahoraServidor()
-        });
-      } catch (_) {}
-    }
+      localStorage.setItem('ieb_sala_name', rawName);
+      myDisplayName = rawName.toLowerCase().startsWith('hno') || rawName.toLowerCase().startsWith('hna')
+        ? rawName
+        : 'Hno. ' + rawName;
 
-    async function entrarEnSalaMeet() {
-      if (inRoom || joiningRoom || !db || !myName || !salaConfig.open) return;
-      joiningRoom = true;
+      inRoom = true;
+      myCamOn = false;
+      myMicOn = false;
+      myOverrides = { allowMic: null, allowCam: null };
+      stageSoundMuted = false;
 
-      try {
-        myUserId = crearNuevoUserId();
-        try {
-          const prevId = localStorage.getItem(STORAGE_PREV_UID_KEY);
-          if (prevId && prevId !== myUserId) {
-            db.ref('sala/participants/' + prevId).remove().catch(() => {});
-          }
-          localStorage.setItem(STORAGE_PREV_UID_KEY, myUserId);
-        } catch (_) {}
+      loginOverlay.style.display = 'none';
+      activarWakeLock();
+      actualizarUIControles();
 
-        myOverrideAllowMic = null;
-        myOverrideAllowCam = null;
-        prevEffectiveAllowMic = puedeUsarMic();
-        prevEffectiveAllowCam = puedeUsarCam();
-        pinnedTileId = null;
+      // Registrar mi presencia en sala/participants
+      const myRef = db.ref('sala/participants/' + mySalaId);
+      myRef.onDisconnect().remove();
+      const ahora = ahoraServidor();
+      await myRef.set({
+        name: myDisplayName,
+        micOn: false,
+        camOn: false,
+        mediaVersion: myMediaVersion,
+        joinedAt: ahora,
+        lastSeen: ahora
+      });
 
-        const myRef = db.ref('sala/participants/' + myUserId);
-        myRef.onDisconnect().remove();
-        const ahora = ahoraServidor();
-        await myRef.set({
-          name: myName,
-          micOn: false,
-          camOn: false,
-          joinedAt: ahora,
-          lastSeen: ahora
-        });
+      if (presenceTimer) clearInterval(presenceTimer);
+      presenceTimer = setInterval(() => {
+        if (!db || !inRoom) return;
+        db.ref('sala/participants/' + mySalaId + '/lastSeen').set(ahoraServidor()).catch(() => {});
+      }, 7000);
 
-        inRoom = true;
-        joiningRoom = false;
-
-        ocultarOverlays();
-        crearTarjetaLocal();
-        actualizarBotonesControl();
-        actualizarLayoutGrid();
-        activarWakeLock();
-
-        if (heartbeatTimer) clearInterval(heartbeatTimer);
-        heartbeatTimer = setInterval(() => {
-          if (!db || !inRoom) return;
-          db.ref('sala/participants/' + myUserId + '/lastSeen').set(ahoraServidor()).catch(() => {});
-        }, 8000);
-
-        escucharMiNodoPropio();
-        escucharParticipantesSala();
-      } catch (err) {
-        console.error('Error al ingresar a la sala:', err);
-        joiningRoom = false;
-        inRoom = false;
-        mostrarPantallaEspera('No se pudo conectar a la sala. Reintentando...', false);
-      }
-    }
-
-    function escucharMiNodoPropio() {
-      if (mySelfListenerRef) mySelfListenerRef.off();
-      mySelfListenerRef = db.ref('sala/participants/' + myUserId);
-      mySelfListenerRef.on('value', (snap) => {
+      // Escuchar cambios individuales (permisos o expulsión)
+      myRef.on('value', (snap) => {
         if (!inRoom) return;
         const data = snap.val();
         if (!data) return;
-
-        if (data.kicked === true) {
-          wasKicked = true;
-          salirDeSalaInterno('Has sido retirado de la sala por administración.', true);
+        if (data.kicked) {
+          salirDeSala(false, 'Has sido retirado de la sala por el administrador.');
           return;
         }
-
-        myOverrideAllowMic = (typeof data.allowMic === 'boolean') ? data.allowMic : null;
-        myOverrideAllowCam = (typeof data.allowCam === 'boolean') ? data.allowCam : null;
+        myOverrides.allowMic = (typeof data.allowMic === 'boolean') ? data.allowMic : null;
+        myOverrides.allowCam = (typeof data.allowCam === 'boolean') ? data.allowCam : null;
         aplicarPermisosEfectivos(true);
       });
+
+      // Conectar al escenario (cámaras y pantalla de admin/index.html)
+      iniciarEscuchaNodosEscenario();
+
+      // Escuchar a los demás hermanos para la barra derecha
+      iniciarEscuchaParticipantes();
     }
 
-    function aplicarPermisosEfectivos(notificar) {
-      const canMic = puedeUsarMic();
-      const canCam = puedeUsarCam();
-
-      if (!canMic && micActive) {
-        desactivarMicInterno(false);
-        if (notificar) mostrarToast('El administrador desactivó tu micrófono');
-      } else if (notificar && prevEffectiveAllowMic !== null && prevEffectiveAllowMic !== canMic) {
-        mostrarToast(canMic ? 'Ya puedes activar tu micrófono' : 'El administrador bloqueó el micrófono');
+    function salirDeSala(pedirConfirmacion = false, mensajeAviso = '') {
+      if (pedirConfirmacion && inRoom) {
+        if (!confirm('¿Deseas salir de la sala?')) return;
       }
 
-      if (!canCam && camActive) {
-        desactivarCamInterno(false);
-        if (notificar) mostrarToast('El administrador desactivó tu cámara');
-      } else if (notificar && prevEffectiveAllowCam !== null && prevEffectiveAllowCam !== canCam) {
-        mostrarToast(canCam ? 'Ya puedes activar tu cámara' : 'El administrador bloqueó la cámara');
+      inRoom = false;
+      liberarWakeLock();
+
+      if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+      if (stageReconnectTimer) { clearTimeout(stageReconnectTimer); stageReconnectTimer = null; }
+      if (stageHandshakeTimer) { clearTimeout(stageHandshakeTimer); stageHandshakeTimer = null; }
+
+      detenerDispositivosLocales();
+      cerrarConexionEscenario(true);
+      cerrarTodosRelaysHijos();
+      cerrarAudioHaciaAdmin(true);
+      cerrarTodasConexionesHermanos();
+
+      if (db) {
+        db.ref('sala/stageNodes').off();
+        db.ref('sala/participants').off();
+        db.ref('sala/participants/' + mySalaId).off();
+        db.ref('sala/participants/' + mySalaId).remove().catch(() => {});
+        db.ref('sala/stageNodes/' + mySalaId).remove().catch(() => {});
+        db.ref('sala/stageLinks/' + mySalaId).remove().catch(() => {});
       }
 
-      prevEffectiveAllowMic = canMic;
-      prevEffectiveAllowCam = canCam;
-      actualizarBotonesControl();
+      participantsMap = {};
+      stageNodesMap = {};
+      hermanosList.innerHTML = '';
+      Object.keys(tileElements).forEach((k) => delete tileElements[k]);
+      railCount.textContent = '0';
+      headerCountText.textContent = '0';
+
+      stageVideo.srcObject = null;
+      stageWaitOverlay.classList.remove('hidden');
+      unmuteBanner.classList.remove('visible');
+      actualizarEstadoConexionUI(false, 'Desconectado');
+
+      if (mensajeAviso) {
+        loginNotice.textContent = mensajeAviso;
+        loginNotice.style.display = 'block';
+      } else {
+        loginNotice.style.display = 'none';
+      }
+      loginOverlay.style.display = 'flex';
     }
 
-    function actualizarBotonesControl() {
-      const canMic = puedeUsarMic();
-      const canCam = puedeUsarCam();
+    function limpiarAlCerrarPestana() {
+      liberarWakeLock();
+      detenerDispositivosLocales();
+      if (db && inRoom) {
+        db.ref('sala/participants/' + mySalaId).remove().catch(() => {});
+        db.ref('sala/stageNodes/' + mySalaId).remove().catch(() => {});
+        db.ref('sala/stageLinks/' + mySalaId).remove().catch(() => {});
+        if (stageParentId) db.ref('sala/stageLinks/' + stageParentId + '/' + mySalaId).remove().catch(() => {});
+        if (adminAudioHostId) db.ref('sala/adminAudio/' + adminAudioHostId + '/' + mySalaId).remove().catch(() => {});
+      }
+    }
 
-      // Micrófono
-      micBtn.classList.remove('on', 'off', 'locked');
-      if (!canMic) {
-        micBtn.classList.add('locked');
+    window.addEventListener('pagehide', limpiarAlCerrarPestana);
+    window.addEventListener('beforeunload', limpiarAlCerrarPestana);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && inRoom) {
+        activarWakeLock();
+        if (stageVideo.srcObject && stageVideo.paused) stageVideo.play().catch(() => {});
+        if (db) {
+          db.ref('sala/participants/' + mySalaId + '/lastSeen').set(ahoraServidor()).catch(() => {});
+        }
+      }
+    });
+
+    // --- UI CONTROLES Y PERMISOS ---
+    function toggleBarraHermanos() {
+      const colapsada = hermanosRail.classList.toggle('collapsed');
+      railToggleBtn.classList.toggle('active', !colapsada);
+    }
+
+    function actualizarEstadoConexionUI(conectado, texto) {
+      connPill.classList.toggle('ok', !!conectado);
+      connText.textContent = texto || (conectado ? 'Conectado' : 'Conectando...');
+    }
+
+    function actualizarUIControles() {
+      const micBtn = document.getElementById('micBtn');
+      const iconMicOn = document.getElementById('iconMicOn');
+      const iconMicOff = document.getElementById('iconMicOff');
+      const camBtn = document.getElementById('camBtn');
+      const iconCamOn = document.getElementById('iconCamOn');
+      const iconCamOff = document.getElementById('iconCamOff');
+      const flipBtn = document.getElementById('flipBtn');
+
+      const micPermitido = puedoUsarMic();
+      const camPermitida = puedoUsarCam();
+
+      micBtn.classList.remove('on', 'off', 'blocked');
+      if (!micPermitido) {
+        micBtn.classList.add('blocked');
         iconMicOn.style.display = 'none';
         iconMicOff.style.display = 'block';
-        micBtn.title = 'Micrófono bloqueado por administración';
-      } else if (micActive) {
+        micBtn.title = 'Micrófono bloqueado por el administrador';
+      } else if (myMicOn) {
         micBtn.classList.add('on');
         iconMicOn.style.display = 'block';
         iconMicOff.style.display = 'none';
@@ -1277,14 +1311,13 @@
         micBtn.title = 'Activar micrófono';
       }
 
-      // Cámara
-      camBtn.classList.remove('on', 'off', 'locked');
-      if (!canCam) {
-        camBtn.classList.add('locked');
+      camBtn.classList.remove('on', 'off', 'blocked');
+      if (!camPermitida) {
+        camBtn.classList.add('blocked');
         iconCamOn.style.display = 'none';
         iconCamOff.style.display = 'block';
-        camBtn.title = 'Cámara bloqueada por administración';
-      } else if (camActive) {
+        camBtn.title = 'Cámara bloqueada por el administrador';
+      } else if (myCamOn) {
         camBtn.classList.add('on');
         iconCamOn.style.display = 'block';
         iconCamOff.style.display = 'none';
@@ -1293,361 +1326,712 @@
         camBtn.classList.add('off');
         iconCamOn.style.display = 'none';
         iconCamOff.style.display = 'block';
-        camBtn.title = 'Activar cámara';
+        camBtn.title = 'Encender cámara';
       }
 
-      // Botón voltear cámara (visible solo si la cámara está encendida)
-      flipBtn.classList.toggle('hidden-btn', !camActive);
-
-      // Aviso sutil de restricciones si están bloqueadas
-      const bloqueados = [];
-      if (!canMic) bloqueados.push('micrófono');
-      if (!canCam) bloqueados.push('cámara');
-      if (bloqueados.length > 0) {
-        permHintBar.textContent = 'Deshabilitado por administración: ' + bloqueados.join(' y ');
-        permHintBar.classList.add('visible');
-      } else {
-        permHintBar.classList.remove('visible');
-      }
-
-      actualizarTarjetaLocalUI();
+      flipBtn.style.display = (camPermitida && myCamOn) ? 'flex' : 'none';
     }
 
-    function crearIconoMicSVG(activo) {
-      if (activo) {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>';
-      }
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path></svg>';
-    }
+    function aplicarPermisosEfectivos(notificar = false) {
+      let cambio = false;
 
-    function construirElementoTarjeta(tileId, nombre, esLocal) {
-      const tile = document.createElement('div');
-      tile.className = 'participant-tile' + (esLocal ? ' local-tile' : '');
-      tile.dataset.uid = tileId;
-
-      const video = document.createElement('video');
-      video.autoplay = true;
-      video.playsInline = true;
-      if (esLocal) video.muted = true;
-
-      const avatarWrap = document.createElement('div');
-      avatarWrap.className = 'tile-avatar-wrap';
-
-      const avatar = document.createElement('div');
-      avatar.className = 'tile-avatar';
-      avatar.textContent = obtenerIniciales(nombre);
-
-      const statusSub = document.createElement('div');
-      statusSub.className = 'tile-status-sub';
-      statusSub.textContent = esLocal ? 'Cámara apagada' : 'Conectando...';
-
-      avatarWrap.appendChild(avatar);
-      avatarWrap.appendChild(statusSub);
-
-      const pinTag = document.createElement('span');
-      pinTag.className = 'tile-pin-tag';
-      pinTag.textContent = 'Fijado';
-
-      const footer = document.createElement('div');
-      footer.className = 'tile-footer';
-
-      const nameEl = document.createElement('span');
-      nameEl.className = 'tile-name';
-      nameEl.textContent = esLocal ? (nombre + ' (Tú)') : nombre;
-
-      const micBadge = document.createElement('span');
-      micBadge.className = 'tile-mic-badge muted';
-      micBadge.innerHTML = crearIconoMicSVG(false);
-
-      footer.appendChild(nameEl);
-      footer.appendChild(micBadge);
-
-      tile.appendChild(video);
-      tile.appendChild(avatarWrap);
-      tile.appendChild(pinTag);
-      tile.appendChild(footer);
-
-      tile.addEventListener('click', () => {
-        const total = meetGrid.children.length;
-        if (total <= 1) return;
-        if (pinnedTileId === tileId) pinnedTileId = null;
-        else pinnedTileId = tileId;
-        actualizarLayoutGrid();
-      });
-
-      return { tile, video, avatar, statusSub, nameEl, micBadge };
-    }
-
-    function crearTarjetaLocal() {
-      meetGrid.innerHTML = '';
-      localTileRefs = construirElementoTarjeta(myUserId, myName, true);
-      meetGrid.appendChild(localTileRefs.tile);
-      actualizarTarjetaLocalUI();
-    }
-
-    function actualizarTarjetaLocalUI() {
-      if (!localTileRefs) return;
-      localTileRefs.nameEl.textContent = myName + ' (Tú)';
-      localTileRefs.avatar.textContent = obtenerIniciales(myName);
-      localTileRefs.tile.classList.toggle('video-active', !!camActive);
-      localTileRefs.tile.classList.toggle('mirrored', !!camActive && facingMode === 'user');
-      localTileRefs.statusSub.textContent = camActive ? '' : 'Cámara apagada';
-
-      localTileRefs.micBadge.classList.toggle('muted', !micActive);
-      localTileRefs.micBadge.innerHTML = crearIconoMicSVG(!!micActive);
-    }
-
-    function actualizarLayoutGrid() {
-      const tiles = Array.from(meetGrid.children);
-      const count = tiles.length;
-      participantsCountEl.textContent = count;
-
-      meetGrid.classList.remove('count-1', 'count-2', 'count-3', 'count-4', 'count-5', 'count-6', 'count-many', 'has-pinned');
-
-      if (pinnedTileId && !tiles.some(t => t.dataset.uid === pinnedTileId)) {
-        pinnedTileId = null;
-      }
-      if (count <= 1) pinnedTileId = null;
-
-      tiles.forEach((t) => {
-        t.classList.toggle('is-pinned', pinnedTileId !== null && t.dataset.uid === pinnedTileId);
-      });
-
-      if (pinnedTileId) {
-        meetGrid.classList.add('has-pinned');
-      } else if (count <= 6) {
-        meetGrid.classList.add('count-' + Math.max(1, count));
-      } else {
-        meetGrid.classList.add('count-many');
-      }
-    }
-
-    // --- CONTROLES DE MICRÓFONO Y CÁMARA ---
-    async function reemplazarPistaEnTodosPeers(kind, newTrack) {
-      const tareas = [];
-      Object.values(peers).forEach((p) => {
-        if (!p || !p.pc) return;
-        const trans = p.pc.getTransceivers().find(t => {
-          const rKind = t.receiver && t.receiver.track ? t.receiver.track.kind : null;
-          const sKind = t.sender && t.sender.track ? t.sender.track.kind : null;
-          return rKind === kind || sKind === kind;
-        });
-        if (trans && trans.sender) {
-          tareas.push(
-            trans.sender.replaceTrack(newTrack).then(() => {
-              if (newTrack) return optimizarCalidadPeer(p.pc);
-            }).catch(() => {})
-          );
+      if (!puedoUsarMic() && myMicOn) {
+        myMicOn = false;
+        if (localAudioTrack) {
+          localAudioTrack.enabled = false;
+          try { localAudioTrack.stop(); } catch (_) {}
+          localUserStream.removeTrack(localAudioTrack);
+          localAudioTrack = null;
         }
-      });
-      await Promise.all(tareas);
+        cerrarAudioHaciaAdmin(true);
+        cambio = true;
+        if (notificar) mostrarToast('El administrador desactivó tu micrófono');
+      }
+
+      if (!puedoUsarCam() && myCamOn) {
+        myCamOn = false;
+        if (localVideoTrack) {
+          localVideoTrack.enabled = false;
+          try { localVideoTrack.stop(); } catch (_) {}
+          localUserStream.removeTrack(localVideoTrack);
+          localVideoTrack = null;
+        }
+        cambio = true;
+        if (notificar) mostrarToast('El administrador desactivó tu cámara');
+      }
+
+      actualizarUIControles();
+      if (cambio && db && inRoom) {
+        myMediaVersion++;
+        db.ref('sala/participants/' + mySalaId).update({
+          micOn: myMicOn,
+          camOn: myCamOn,
+          mediaVersion: myMediaVersion,
+          lastSeen: ahoraServidor()
+        }).catch(() => {});
+        actualizarMiCuadroLocal();
+        sincronizarConexionesHermanos();
+      }
+    }
+
+    function detenerDispositivosLocales() {
+      if (localVideoTrack) {
+        try { localVideoTrack.stop(); } catch (_) {}
+        localUserStream.removeTrack(localVideoTrack);
+        localVideoTrack = null;
+      }
+      if (localAudioTrack) {
+        try { localAudioTrack.stop(); } catch (_) {}
+        localUserStream.removeTrack(localAudioTrack);
+        localAudioTrack = null;
+      }
+      myCamOn = false;
+      myMicOn = false;
     }
 
     async function toggleMic() {
-      if (!inRoom || busyMic) return;
-      if (!puedeUsarMic()) {
-        mostrarToast('El administrador no permite activar el micrófono en este momento');
+      if (!inRoom) return;
+      if (!puedoUsarMic()) {
+        mostrarToast('El administrador tiene el micrófono desactivado');
         return;
       }
 
-      busyMic = true;
-      try {
-        if (micActive) {
-          await desactivarMicInterno(true);
-        } else {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            mostrarToast('Tu navegador bloquea el micrófono. Abre este enlace en Chrome o Safari.');
-            return;
-          }
-          let stream;
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({
+      if (!myMicOn) {
+        try {
+          if (!localAudioTrack || localAudioTrack.readyState === 'ended') {
+            const st = await navigator.mediaDevices.getUserMedia({
               video: false,
-              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+              }
             });
-          } catch (_) {
-            stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+            const aTrack = st.getAudioTracks()[0];
+            if (!aTrack) throw new Error('Sin micrófono');
+            if (localAudioTrack) localUserStream.removeTrack(localAudioTrack);
+            localAudioTrack = aTrack;
+            localUserStream.addTrack(localAudioTrack);
+            myMediaVersion++;
+          } else {
+            localAudioTrack.enabled = true;
           }
-
-          if (!inRoom || !puedeUsarMic()) {
-            stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
-            return;
-          }
-
-          const track = stream.getAudioTracks()[0];
-          if (!track) throw new Error('No se detectó micrófono');
-
-          localMicTrack = track;
-          micActive = true;
-          track.onended = () => {
-            if (localMicTrack === track) desactivarMicInterno(true);
-          };
-
-          await reemplazarPistaEnTodosPeers('audio', localMicTrack);
-          db.ref('sala/participants/' + myUserId + '/micOn').set(true).catch(() => {});
-          actualizarBotonesControl();
+          myMicOn = true;
+          actualizarUIControles();
+          await db.ref('sala/participants/' + mySalaId).update({
+            micOn: true,
+            mediaVersion: myMediaVersion,
+            lastSeen: ahoraServidor()
+          });
+          actualizarMiCuadroLocal();
+          renegociarPistasLocalesEnPeers();
+          iniciarAudioHaciaAdmin();
+        } catch (_) {
+          mostrarToast('No se pudo activar el micrófono. Revisa los permisos.');
         }
-      } catch (err) {
-        console.warn('Error activando micrófono:', err);
-        mostrarToast('No se pudo activar el micrófono. Verifica los permisos del navegador.');
-      } finally {
-        busyMic = false;
-      }
-    }
-
-    async function desactivarMicInterno(actualizarUI = true) {
-      micActive = false;
-      if (localMicTrack) {
-        localMicTrack.onended = null;
-        try { localMicTrack.stop(); } catch (_) {}
-        localMicTrack = null;
-      }
-      await reemplazarPistaEnTodosPeers('audio', null);
-      if (db && inRoom) {
-        db.ref('sala/participants/' + myUserId + '/micOn').set(false).catch(() => {});
-      }
-      if (actualizarUI) actualizarBotonesControl();
-    }
-
-    async function solicitarPistaCamara() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Navegador sin soporte de cámara');
-      }
-      try {
-        return await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: facingMode },
-            width: { ideal: 640 },
-            height: { ideal: 480 },
-            frameRate: { ideal: 24, max: 24 }
-          },
-          audio: false
+      } else {
+        myMicOn = false;
+        if (localAudioTrack) localAudioTrack.enabled = false;
+        actualizarUIControles();
+        await db.ref('sala/participants/' + mySalaId).update({
+          micOn: false,
+          lastSeen: ahoraServidor()
         });
-      } catch (_) {
-        return await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facingMode },
-          audio: false
-        });
+        actualizarMiCuadroLocal();
+        cerrarAudioHaciaAdmin(true);
       }
     }
 
     async function toggleCam() {
-      if (!inRoom || busyCam) return;
-      if (!puedeUsarCam()) {
-        mostrarToast('El administrador no permite activar la cámara en este momento');
+      if (!inRoom) return;
+      if (!puedoUsarCam()) {
+        mostrarToast('El administrador tiene la cámara desactivada');
         return;
       }
 
-      busyCam = true;
-      try {
-        if (camActive) {
-          await desactivarCamInterno(true);
-        } else {
-          const stream = await solicitarPistaCamara();
-          if (!inRoom || !puedeUsarCam()) {
-            stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
-            return;
+      if (!myCamOn) {
+        try {
+          if (!localVideoTrack || localVideoTrack.readyState === 'ended') {
+            const st = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: facingMode },
+                width: { ideal: 320, max: 480 },
+                height: { ideal: 240, max: 360 },
+                frameRate: { ideal: 15, max: 20 }
+              },
+              audio: false
+            });
+            const vTrack = st.getVideoTracks()[0];
+            if (!vTrack) throw new Error('Sin cámara');
+            if (localVideoTrack) localUserStream.removeTrack(localVideoTrack);
+            localVideoTrack = vTrack;
+            localUserStream.addTrack(localVideoTrack);
+            myMediaVersion++;
+          } else {
+            localVideoTrack.enabled = true;
           }
-
-          const track = stream.getVideoTracks()[0];
-          if (!track) throw new Error('No se detectó cámara');
-
-          localCamTrack = track;
-          camActive = true;
-          track.onended = () => {
-            if (localCamTrack === track) desactivarCamInterno(true);
-          };
-
-          if (localTileRefs) {
-            localTileRefs.video.srcObject = new MediaStream([localCamTrack]);
-            localTileRefs.video.play().catch(() => {});
-          }
-
-          await reemplazarPistaEnTodosPeers('video', localCamTrack);
-          db.ref('sala/participants/' + myUserId + '/camOn').set(true).catch(() => {});
-          actualizarBotonesControl();
+          myCamOn = true;
+          actualizarUIControles();
+          await db.ref('sala/participants/' + mySalaId).update({
+            camOn: true,
+            mediaVersion: myMediaVersion,
+            lastSeen: ahoraServidor()
+          });
+          actualizarMiCuadroLocal();
+          renegociarPistasLocalesEnPeers();
+        } catch (_) {
+          mostrarToast('No se pudo activar la cámara. Revisa los permisos.');
         }
-      } catch (err) {
-        console.warn('Error activando cámara:', err);
-        mostrarToast('No se pudo activar la cámara. Verifica los permisos del navegador.');
-      } finally {
-        busyCam = false;
+      } else {
+        myCamOn = false;
+        if (localVideoTrack) {
+          localVideoTrack.enabled = false;
+          try { localVideoTrack.stop(); } catch (_) {}
+          localUserStream.removeTrack(localVideoTrack);
+          localVideoTrack = null;
+          myMediaVersion++;
+        }
+        actualizarUIControles();
+        await db.ref('sala/participants/' + mySalaId).update({
+          camOn: false,
+          mediaVersion: myMediaVersion,
+          lastSeen: ahoraServidor()
+        });
+        actualizarMiCuadroLocal();
+        sincronizarConexionesHermanos();
       }
-    }
-
-    async function desactivarCamInterno(actualizarUI = true) {
-      camActive = false;
-      if (localCamTrack) {
-        localCamTrack.onended = null;
-        try { localCamTrack.stop(); } catch (_) {}
-        localCamTrack = null;
-      }
-      if (localTileRefs) {
-        localTileRefs.video.srcObject = null;
-      }
-      await reemplazarPistaEnTodosPeers('video', null);
-      if (db && inRoom) {
-        db.ref('sala/participants/' + myUserId + '/camOn').set(false).catch(() => {});
-      }
-      if (actualizarUI) actualizarBotonesControl();
     }
 
     async function voltearCamara() {
-      if (!inRoom || !camActive || busyCam) return;
-      busyCam = true;
-      const modoAnterior = facingMode;
+      if (!inRoom || !myCamOn || !puedoUsarCam()) return;
+      const anterior = facingMode;
       facingMode = (facingMode === 'user') ? 'environment' : 'user';
-
       try {
-        if (localCamTrack) {
-          localCamTrack.onended = null;
-          try { localCamTrack.stop(); } catch (_) {}
-          localCamTrack = null;
-        }
-        const stream = await solicitarPistaCamara();
-        const newTrack = stream.getVideoTracks()[0];
-        if (!newTrack) throw new Error('Sin cámara');
+        const st = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 320, max: 480 },
+            height: { ideal: 240, max: 360 },
+            frameRate: { ideal: 15, max: 20 }
+          },
+          audio: false
+        });
+        const newV = st.getVideoTracks()[0];
+        if (!newV) throw new Error('Sin pista');
 
-        localCamTrack = newTrack;
-        newTrack.onended = () => {
-          if (localCamTrack === newTrack) desactivarCamInterno(true);
-        };
-
-        if (localTileRefs) {
-          localTileRefs.video.srcObject = new MediaStream([localCamTrack]);
-          localTileRefs.video.play().catch(() => {});
+        if (localVideoTrack) {
+          localUserStream.removeTrack(localVideoTrack);
+          try { localVideoTrack.stop(); } catch (_) {}
         }
-        await reemplazarPistaEnTodosPeers('video', localCamTrack);
-        actualizarTarjetaLocalUI();
+        localVideoTrack = newV;
+        localUserStream.addTrack(localVideoTrack);
+
+        Object.values(peerConnections).forEach((entry) => {
+          if (!entry || !entry.pc) return;
+          const sender = entry.pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+          if (sender) sender.replaceTrack(newV).catch(() => {});
+        });
+
+        actualizarMiCuadroLocal();
       } catch (_) {
-        facingMode = modoAnterior;
-        mostrarToast('No se pudo cambiar de cámara en este dispositivo');
-        try {
-          const fallback = await solicitarPistaCamara();
-          const t = fallback.getVideoTracks()[0];
-          if (t) {
-            localCamTrack = t;
-            if (localTileRefs) {
-              localTileRefs.video.srcObject = new MediaStream([t]);
-              localTileRefs.video.play().catch(() => {});
-            }
-            await reemplazarPistaEnTodosPeers('video', t);
-          } else {
-            await desactivarCamInterno(true);
-          }
-        } catch (__) {
-          await desactivarCamInterno(true);
-        }
-      } finally {
-        busyCam = false;
+        facingMode = anterior;
+        mostrarToast('No se pudo cambiar de cámara');
       }
     }
 
-    // --- CONEXIONES WEBRTC MESH CON LOS DEMÁS HERMANOS ---
-    function escucharParticipantesSala() {
-      if (participantsListenerRef) participantsListenerRef.off();
-      participantsListenerRef = db.ref('sala/participants');
-      participantsListenerRef.on('value', (snap) => {
+    function actualizarUISonidoEscenario() {
+      const btn = document.getElementById('stageSoundBtn');
+      const iconOn = document.getElementById('iconSoundOn');
+      const iconOff = document.getElementById('iconSoundOff');
+      btn.classList.toggle('muted', stageSoundMuted);
+      iconOn.style.display = stageSoundMuted ? 'none' : 'block';
+      iconOff.style.display = stageSoundMuted ? 'block' : 'none';
+    }
+
+    function activarSonidoEscenario() {
+      stageSoundMuted = false;
+      stageVideo.muted = false;
+      stageVideo.play().catch(() => {});
+      unmuteBanner.classList.remove('visible');
+      actualizarUISonidoEscenario();
+      Object.values(tileElements).forEach((t) => {
+        if (t && t.audioEl) {
+          t.audioEl.muted = false;
+          t.audioEl.play().catch(() => {});
+        }
+      });
+    }
+
+    function toggleSonidoEscenario() {
+      stageSoundMuted = !stageSoundMuted;
+      stageVideo.muted = stageSoundMuted;
+      if (!stageSoundMuted) {
+        stageVideo.play().catch(() => {});
+        unmuteBanner.classList.remove('visible');
+      }
+      actualizarUISonidoEscenario();
+    }
+
+    function togglePantallaCompleta() {
+      const card = document.getElementById('stageCard');
+      if (!document.fullscreenElement) {
+        if (card.requestFullscreen) card.requestFullscreen().catch(() => {});
+        else if (card.webkitRequestFullscreen) card.webkitRequestFullscreen();
+        else if (stageVideo.webkitEnterFullscreen) stageVideo.webkitEnterFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    // --- ESCENARIO PRINCIPAL: RECEPCIÓN DEL STREAM DE admin/index.html (ÁRBOL P2P) ---
+    function iniciarEscuchaNodosEscenario() {
+      if (!db) return;
+      db.ref('sala/stageNodes').off();
+      db.ref('sala/stageNodes').on('value', (snap) => {
+        if (!inRoom) return;
+        stageNodesMap = snap.val() || {};
+
+        // Actualizar etiqueta del escenario desde el nodo admin
+        const ahora = ahoraServidor();
+        let adminId = null;
+        let adminNode = null;
+        Object.entries(stageNodesMap).forEach(([nid, n]) => {
+          if (!n || n.role !== 'admin' || !n.ready) return;
+          if (n.lastSeen && (ahora - n.lastSeen) > 25000) return;
+          if (!adminNode || (n.lastSeen || 0) > (adminNode.lastSeen || 0)) {
+            adminId = nid;
+            adminNode = n;
+          }
+        });
+
+        const prevAdminHost = stageAdminHostId;
+        stageAdminHostId = adminId;
+
+        if (adminNode) {
+          if (adminNode.stageMode === 'screen+cam') {
+            stageLabelText.textContent = (adminNode.stageLabel || 'Pantalla compartida') + ' · + Cámara';
+          } else if (adminNode.stageMode === 'screen' || adminNode.sharingScreen) {
+            stageLabelText.textContent = adminNode.stageLabel || 'Pantalla compartida';
+          } else {
+            stageLabelText.textContent = adminNode.stageLabel || adminNode.adminName || 'Escenario principal';
+          }
+        } else {
+          stageLabelText.textContent = 'Escenario principal';
+        }
+
+        // Si el hermano tiene el mic encendido y cambió el admin host, reconectar su audio al nuevo host
+        if (myMicOn && stageAdminHostId && stageAdminHostId !== prevAdminHost) {
+          iniciarAudioHaciaAdmin();
+        }
+
+        // Si el padre actual desapareció, reconectar
+        if (stageParentId && !stageNodesMap[stageParentId]) {
+          cerrarConexionEscenario(true);
+          programarReconexionEscenario(600);
+          return;
+        }
+
+        // Si no estamos conectados al escenario aún, intentar conectar ahora
+        if (!pcStage && !stageConnecting) {
+          conectarAlEscenario();
+        }
+      });
+    }
+
+    function elegirMejorPadreEscenario() {
+      const ahora = ahoraServidor();
+      const candidatos = [];
+
+      Object.entries(stageNodesMap).forEach(([nid, n]) => {
+        if (!n || nid === mySalaId || !n.ready) return;
+        if (n.lastSeen && (ahora - n.lastSeen) > 25000) return;
+        const maxSlots = Number(n.maxSlots) || 2;
+        const active = Number(n.activeChildren) || 0;
+        if (active >= maxSlots) return;
+        candidatos.push({
+          id: nid,
+          role: n.role || 'relay',
+          depth: Number(n.depth) || 0,
+          isDesktop: !!n.isDesktop,
+          active,
+          maxSlots
+        });
+      });
+
+      if (candidatos.length === 0) {
+        // Fallback: intentar directo con el admin si existe aunque parezca lleno
+        const adminEntry = Object.entries(stageNodesMap).find(([nid, n]) => n && n.role === 'admin' && n.ready);
+        if (adminEntry) return { id: adminEntry[0], depth: 0 };
+        return null;
+      }
+
+      candidatos.sort((a, b) => {
+        if (a.depth !== b.depth) return a.depth - b.depth;
+        if (a.isDesktop !== b.isDesktop) return a.isDesktop ? -1 : 1;
+        return (a.active / a.maxSlots) - (b.active / b.maxSlots);
+      });
+
+      return candidatos[0];
+    }
+
+    function cerrarConexionEscenario(limpiarEnlaceFirebase = false) {
+      stageConnecting = false;
+      if (stageHandshakeTimer) {
+        clearTimeout(stageHandshakeTimer);
+        stageHandshakeTimer = null;
+      }
+      if (db && stageParentId) {
+        const linkRef = db.ref('sala/stageLinks/' + stageParentId + '/' + mySalaId);
+        linkRef.child('answer').off();
+        linkRef.child('parentCandidates').off();
+        if (limpiarEnlaceFirebase) linkRef.remove().catch(() => {});
+      }
+      if (pcStage) {
+        pcStage.onicecandidate = null;
+        pcStage.ontrack = null;
+        pcStage.oniceconnectionstatechange = null;
+        pcStage.onconnectionstatechange = null;
+        pcStage.close();
+        pcStage = null;
+      }
+      stageParentId = null;
+      stageStream = null;
+      cerrarTodosRelaysHijos();
+    }
+
+    function programarReconexionEscenario(esperaMs = 1500) {
+      if (!inRoom) return;
+      if (stageReconnectTimer) clearTimeout(stageReconnectTimer);
+      stageReconnectTimer = setTimeout(() => {
+        if (inRoom && !pcStage && !stageConnecting) {
+          conectarAlEscenario();
+        }
+      }, esperaMs);
+    }
+
+    async function conectarAlEscenario() {
+      if (!db || !inRoom || stageConnecting || pcStage) return;
+
+      const padre = elegirMejorPadreEscenario();
+      if (!padre) {
+        stageWaitOverlay.classList.remove('hidden');
+        stageWaitMsg.textContent = 'Esperando señal de cámara o pantalla de administración...';
+        actualizarEstadoConexionUI(false, 'Esperando...');
+        programarReconexionEscenario(2000);
+        return;
+      }
+
+      stageConnecting = true;
+      stageParentId = padre.id;
+      stageParentDepth = padre.depth || 0;
+      actualizarEstadoConexionUI(false, 'Conectando...');
+
+      const linkRef = db.ref('sala/stageLinks/' + stageParentId + '/' + mySalaId);
+      linkRef.onDisconnect().remove();
+
+      const pc = new RTCPeerConnection(servers);
+      pcStage = pc;
+      const iceQueue = [];
+      const fallbackStream = new MediaStream();
+
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate && pcStage === pc) {
+          linkRef.child('childCandidates').push(e.candidate.toJSON());
+        }
+      };
+
+      pc.ontrack = (event) => {
+        if (pcStage !== pc) return;
+        const st = (event.streams && event.streams[0]) ? event.streams[0] : fallbackStream;
+        if (!event.streams || !event.streams[0]) fallbackStream.addTrack(event.track);
+
+        stageStream = st;
+        if (stageVideo.srcObject !== stageStream) {
+          stageVideo.srcObject = stageStream;
+        }
+        stageVideo.muted = stageSoundMuted;
+        stageVideo.play().then(() => {
+          unmuteBanner.classList.remove('visible');
+        }).catch(() => {
+          stageVideo.muted = true;
+          stageVideo.play().catch(() => {});
+          if (!stageSoundMuted) unmuteBanner.classList.add('visible');
+        });
+
+        stageWaitOverlay.classList.add('hidden');
+        actualizarEstadoConexionUI(true, 'En sala');
+        registrarNodoRelaySiAplica();
+      };
+
+      const evaluarEstado = () => {
+        if (pcStage !== pc) return;
+        const st = pc.iceConnectionState;
+        const cst = pc.connectionState || '';
+        if (st === 'connected' || st === 'completed' || cst === 'connected') {
+          stageConnecting = false;
+          if (stageHandshakeTimer) { clearTimeout(stageHandshakeTimer); stageHandshakeTimer = null; }
+          actualizarEstadoConexionUI(true, 'En sala');
+        } else if (st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed') {
+          stageWaitOverlay.classList.remove('hidden');
+          stageWaitMsg.textContent = 'Reconectando con el escenario...';
+          actualizarEstadoConexionUI(false, 'Reconectando...');
+          cerrarConexionEscenario(true);
+          programarReconexionEscenario(1200);
+        } else if (st === 'disconnected' || cst === 'disconnected') {
+          actualizarEstadoConexionUI(false, 'Inestable...');
+          setTimeout(() => {
+            if (pcStage === pc && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected')) {
+              cerrarConexionEscenario(true);
+              programarReconexionEscenario(1200);
+            }
+          }, 4000);
+        }
+      };
+
+      pc.oniceconnectionstatechange = evaluarEstado;
+      pc.onconnectionstatechange = evaluarEstado;
+
+      stageHandshakeTimer = setTimeout(() => {
+        if (pcStage === pc) {
+          const st = pc.iceConnectionState;
+          if (st !== 'connected' && st !== 'completed') {
+            cerrarConexionEscenario(true);
+            programarReconexionEscenario(1400);
+          }
+        }
+      }, 12000);
+
+      try {
+        await linkRef.remove();
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await linkRef.child('offer').set({ type: offer.type, sdp: offer.sdp });
+
+        linkRef.child('answer').on('value', async (snap) => {
+          const ans = snap.val();
+          if (!ans || pcStage !== pc || pc.currentRemoteDescription) return;
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(ans));
+            while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+          } catch (_) {}
+        });
+
+        linkRef.child('parentCandidates').on('child_added', async (cSnap) => {
+          const candData = cSnap.val();
+          if (!candData || pcStage !== pc) return;
+          try {
+            const cand = new RTCIceCandidate(candData);
+            if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+            else iceQueue.push(cand);
+          } catch (_) {}
+        });
+      } catch (_) {
+        cerrarConexionEscenario(true);
+        programarReconexionEscenario(1800);
+      }
+    }
+
+    // --- RELAY P2P DEL ESCENARIO (PARA ESCALAR A MUCHOS HERMANOS) ---
+    function registrarNodoRelaySiAplica() {
+      if (!db || !inRoom || !stageStream) return;
+      const myDepth = stageParentDepth + 1;
+      if (myDepth > 3) return;
+
+      const nodeRef = db.ref('sala/stageNodes/' + mySalaId);
+      const linksRef = db.ref('sala/stageLinks/' + mySalaId);
+      nodeRef.onDisconnect().remove();
+      linksRef.onDisconnect().remove();
+
+      nodeRef.set({
+        role: 'relay',
+        isDesktop: !isMobileDevice,
+        depth: myDepth,
+        maxSlots: MAX_RELAY_CHILDREN,
+        activeChildren: Object.keys(relayChildren).length,
+        ready: true,
+        lastSeen: ahoraServidor()
+      }).catch(() => {});
+
+      if (relayHeartbeatTimer) clearInterval(relayHeartbeatTimer);
+      relayHeartbeatTimer = setInterval(() => {
+        if (!db || !inRoom || !stageStream) return;
+        nodeRef.child('lastSeen').set(ahoraServidor()).catch(() => {});
+      }, 8000);
+
+      linksRef.off();
+      linksRef.on('child_removed', (snap) => limpiarRelayHijo(snap.key));
+      linksRef.on('child_added', (snap) => {
+        if (!inRoom || !stageStream) return;
+        const childId = snap.key;
+        const childRef = linksRef.child(childId);
+
+        childRef.child('offer').on('value', async (oSnap) => {
+          const offerData = oSnap.val();
+          if (!offerData || relayChildren[childId] || !stageStream) return;
+
+          const pc = new RTCPeerConnection(servers);
+          const iceQueue = [];
+          const entry = { pc, ref: childRef };
+          relayChildren[childId] = entry;
+          nodeRef.child('activeChildren').set(Object.keys(relayChildren).length).catch(() => {});
+
+          stageStream.getTracks().forEach((t) => {
+            if (t.readyState !== 'ended') pc.addTrack(t, stageStream);
+          });
+
+          pc.onicecandidate = (e) => {
+            if (e.candidate && relayChildren[childId] === entry) {
+              childRef.child('parentCandidates').push(e.candidate.toJSON());
+            }
+          };
+
+          pc.oniceconnectionstatechange = () => {
+            if (relayChildren[childId] !== entry) return;
+            const st = pc.iceConnectionState;
+            if (st === 'failed' || st === 'closed') limpiarRelayHijo(childId, true);
+          };
+
+          childRef.child('childCandidates').on('child_added', async (cSnap) => {
+            if (!cSnap.val() || relayChildren[childId] !== entry) return;
+            try {
+              const cand = new RTCIceCandidate(cSnap.val());
+              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await childRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
+            while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+          } catch (_) {
+            limpiarRelayHijo(childId, true);
+          }
+        });
+      });
+    }
+
+    function limpiarRelayHijo(childId, borrarEnlace = false) {
+      const entry = relayChildren[childId];
+      if (!entry) return;
+      if (entry.ref) {
+        entry.ref.child('offer').off();
+        entry.ref.child('childCandidates').off();
+        if (borrarEnlace) entry.ref.remove().catch(() => {});
+      }
+      if (entry.pc) {
+        entry.pc.onicecandidate = null;
+        entry.pc.oniceconnectionstatechange = null;
+        entry.pc.close();
+      }
+      delete relayChildren[childId];
+      if (db && inRoom && stageStream) {
+        db.ref('sala/stageNodes/' + mySalaId + '/activeChildren').set(Object.keys(relayChildren).length).catch(() => {});
+      }
+    }
+
+    function cerrarTodosRelaysHijos() {
+      if (relayHeartbeatTimer) { clearInterval(relayHeartbeatTimer); relayHeartbeatTimer = null; }
+      if (db) {
+        db.ref('sala/stageLinks/' + mySalaId).off();
+        db.ref('sala/stageNodes/' + mySalaId).remove().catch(() => {});
+        db.ref('sala/stageLinks/' + mySalaId).remove().catch(() => {});
+      }
+      Object.keys(relayChildren).forEach((id) => limpiarRelayHijo(id));
+    }
+
+    // --- ENVÍO DE VOZ HACIA admin/index.html CUANDO EL HERMANO HABLA ---
+    function cerrarAudioHaciaAdmin(borrarNodo = false) {
+      if (db && adminAudioHostId) {
+        const ref = db.ref('sala/adminAudio/' + adminAudioHostId + '/' + mySalaId);
+        ref.child('answer').off();
+        ref.child('parentCandidates').off();
+        if (borrarNodo) ref.remove().catch(() => {});
+      }
+      if (pcAdminAudio) {
+        pcAdminAudio.onicecandidate = null;
+        pcAdminAudio.oniceconnectionstatechange = null;
+        pcAdminAudio.close();
+        pcAdminAudio = null;
+      }
+      adminAudioHostId = null;
+      adminAudioOfferId = null;
+    }
+
+    async function iniciarAudioHaciaAdmin() {
+      if (!db || !inRoom || !myMicOn || !localAudioTrack || !stageAdminHostId) return;
+      cerrarAudioHaciaAdmin(true);
+
+      const hostId = stageAdminHostId;
+      const offerId = mySalaId + '_' + Date.now();
+      adminAudioHostId = hostId;
+      adminAudioOfferId = offerId;
+
+      const ref = db.ref('sala/adminAudio/' + hostId + '/' + mySalaId);
+      ref.onDisconnect().remove();
+
+      const pc = new RTCPeerConnection(servers);
+      pcAdminAudio = pc;
+      const iceQueue = [];
+
+      pc.addTrack(localAudioTrack, new MediaStream([localAudioTrack]));
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate && pcAdminAudio === pc && adminAudioOfferId === offerId) {
+          ref.child('childCandidates').push({ offerId, candidate: e.candidate.toJSON() });
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        if (pcAdminAudio !== pc) return;
+        if (pc.iceConnectionState === 'failed') {
+          cerrarAudioHaciaAdmin(true);
+          setTimeout(() => {
+            if (inRoom && myMicOn && localAudioTrack) iniciarAudioHaciaAdmin();
+          }, 2000);
+        }
+      };
+
+      try {
+        await ref.remove();
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await ref.child('offer').set({ offerId, type: offer.type, sdp: offer.sdp });
+
+        ref.child('answer').on('value', async (snap) => {
+          const data = snap.val();
+          if (!data || data.offerId !== offerId || pcAdminAudio !== pc || pc.currentRemoteDescription) return;
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
+            while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+          } catch (_) {}
+        });
+
+        ref.child('parentCandidates').on('child_added', async (cSnap) => {
+          const item = cSnap.val();
+          if (!item || item.offerId !== offerId || !item.candidate || pcAdminAudio !== pc) return;
+          try {
+            const cand = new RTCIceCandidate(item.candidate);
+            if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+            else iceQueue.push(cand);
+          } catch (_) {}
+        });
+      } catch (_) {
+        cerrarAudioHaciaAdmin(true);
+      }
+    }
+
+    // --- LISTA Y CUADRADITOS SUTILES DE HERMANOS A LA DERECHA ---
+    function iniciarEscuchaParticipantes() {
+      if (!db) return;
+      db.ref('sala/participants').off();
+      db.ref('sala/participants').on('value', (snap) => {
         if (!inRoom) return;
         const raw = snap.val() || {};
         const ahora = ahoraServidor();
@@ -1655,466 +2039,390 @@
 
         Object.entries(raw).forEach(([uid, data]) => {
           if (!data || data.kicked) return;
-          const inactivoMs = data.lastSeen ? (ahora - data.lastSeen) : 0;
-          if (uid === myUserId || inactivoMs < 30000) {
+          const inactivo = data.lastSeen ? (ahora - data.lastSeen) : 0;
+          if (uid === mySalaId || inactivo < 30000) {
             activos[uid] = data;
           }
         });
 
-        activeParticipantsMap = activos;
-
-        // Eliminar peers que salieron
-        Object.keys(peers).forEach((peerId) => {
-          if (!activos[peerId]) {
-            cerrarPeer(peerId);
-          }
-        });
-
-        // Agregar o actualizar peers activos
-        Object.entries(activos).forEach(([peerId, data]) => {
-          if (peerId === myUserId) return;
-          if (!peers[peerId]) {
-            crearYConectarPeer(peerId, data);
-          } else {
-            actualizarTarjetaRemotaUI(peerId, data);
-          }
-        });
-
-        actualizarLayoutGrid();
+        participantsMap = activos;
+        renderizarCuadraditosHermanos();
+        sincronizarConexionesHermanos();
       });
     }
 
-    function actualizarTarjetaRemotaUI(peerId, data) {
-      const p = peers[peerId];
-      if (!p || !data) return;
-      const nombre = data.name || 'Hermano';
-      p.nameEl.textContent = nombre;
-      p.avatarEl.textContent = obtenerIniciales(nombre);
+    function crearElementoTile(uid, isSelf) {
+      const tile = document.createElement('div');
+      tile.className = 'hermano-tile' + (isSelf ? ' is-self' : '');
+      tile.dataset.uid = uid;
 
-      const videoActivo = !!data.camOn;
-      p.tileEl.classList.toggle('video-active', videoActivo);
+      const video = document.createElement('video');
+      video.autoplay = true;
+      video.playsInline = true;
+      video.muted = isSelf;
+      if (isSelf) video.classList.add('mirrored');
 
-      const st = p.pc ? p.pc.iceConnectionState : 'new';
-      if (!videoActivo) {
-        if (st === 'connected' || st === 'completed') p.statusEl.textContent = 'Cámara apagada';
-        else p.statusEl.textContent = 'Conectando...';
+      const avatar = document.createElement('div');
+      avatar.className = 'hermano-avatar';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'hermano-name';
+
+      const micBadge = document.createElement('span');
+      micBadge.className = 'hermano-mic-badge off';
+
+      tile.appendChild(video);
+      tile.appendChild(avatar);
+      tile.appendChild(nameEl);
+      tile.appendChild(micBadge);
+
+      let audioEl = null;
+      if (!isSelf) {
+        audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        audioEl.style.display = 'none';
+        tile.appendChild(audioEl);
+      }
+
+      const obj = { tile, video, avatar, nameEl, micBadge, audioEl };
+      tileElements[uid] = obj;
+      return obj;
+    }
+
+    function pintarIconoMicTile(micBadge, activo) {
+      micBadge.classList.toggle('on', !!activo);
+      micBadge.classList.toggle('off', !activo);
+      if (activo) {
+        micBadge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path></svg>';
       } else {
-        reproducirVideoRemotoSeguro(p.videoEl);
+        micBadge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path></svg>';
       }
-
-      const micOn = !!data.micOn;
-      p.micBadgeEl.classList.toggle('muted', !micOn);
-      p.micBadgeEl.innerHTML = crearIconoMicSVG(micOn);
     }
 
-    function reproducirVideoRemotoSeguro(videoEl) {
-      if (!videoEl || !videoEl.srcObject) return;
-      videoEl.muted = false;
-      const playPromise = videoEl.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          videoEl.muted = true;
-          videoEl.play().catch(() => {});
-          audioUnlockBtn.classList.add('visible');
+    function actualizarMiCuadroLocal() {
+      const obj = tileElements[mySalaId];
+      if (!obj) return;
+      obj.avatar.textContent = obtenerIniciales(myDisplayName);
+      obj.nameEl.textContent = 'Tú';
+      obj.tile.classList.toggle('mic-active', myMicOn);
+      pintarIconoMicTile(obj.micBadge, myMicOn);
+
+      if (myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended') {
+        const previewStream = new MediaStream([localVideoTrack]);
+        obj.video.srcObject = previewStream;
+        obj.video.classList.toggle('mirrored', facingMode === 'user');
+        obj.video.play().catch(() => {});
+        obj.tile.classList.add('cam-live');
+      } else {
+        obj.video.srcObject = null;
+        obj.tile.classList.remove('cam-live');
+      }
+    }
+
+    function renderizarCuadraditosHermanos() {
+      const entries = Object.entries(participantsMap);
+      const total = entries.length;
+      railCount.textContent = String(total);
+      headerCountText.textContent = String(total);
+
+      // Eliminar tiles de hermanos que ya salieron
+      Object.keys(tileElements).forEach((uid) => {
+        if (!participantsMap[uid]) {
+          const t = tileElements[uid];
+          if (t && t.tile) t.tile.remove();
+          delete tileElements[uid];
+        }
+      });
+
+      // Ordenar: Tú primero, luego hermanos con cámara encendida, luego los demás por orden de llegada
+      entries.sort((a, b) => {
+        if (a[0] === mySalaId) return -1;
+        if (b[0] === mySalaId) return 1;
+        if (!!a[1].camOn !== !!b[1].camOn) return a[1].camOn ? -1 : 1;
+        if (!!a[1].micOn !== !!b[1].micOn) return a[1].micOn ? -1 : 1;
+        return (a[1].joinedAt || 0) - (b[1].joinedAt || 0);
+      });
+
+      entries.forEach(([uid, data]) => {
+        const isSelf = (uid === mySalaId);
+        let obj = tileElements[uid];
+        if (!obj) obj = crearElementoTile(uid, isSelf);
+
+        if (isSelf) {
+          actualizarMiCuadroLocal();
+        } else {
+          obj.avatar.textContent = obtenerIniciales(data.name);
+          obj.nameEl.textContent = data.name || 'Hermano';
+          obj.tile.title = data.name || 'Hermano';
+          obj.tile.classList.toggle('mic-active', !!data.micOn);
+          pintarIconoMicTile(obj.micBadge, !!data.micOn);
+
+          const hasRemoteVideo = !!(obj.video.srcObject && obj.video.srcObject.getVideoTracks().some((t) => t.readyState !== 'ended'));
+          obj.tile.classList.toggle('cam-live', !!data.camOn && hasRemoteVideo);
+        }
+
+        hermanosList.appendChild(obj.tile);
+      });
+    }
+
+    // --- CONEXIONES P2P LIGERAS ENTRE HERMANOS (SOLO CUANDO HAY CAM O MIC ACTIVO) ---
+    function obtenerClaveSalaPeer(otherId) {
+      const orden = [mySalaId, otherId].sort();
+      return orden[0] + '__' + orden[1];
+    }
+
+    function cerrarPeerHermano(otherId) {
+      const entry = peerConnections[otherId];
+      if (!entry) return;
+      if (db && entry.roomPath) {
+        db.ref(entry.roomPath + '/offer').off();
+        db.ref(entry.roomPath + '/answer').off();
+        db.ref(entry.roomPath + '/callerCandidates').off();
+        db.ref(entry.roomPath + '/calleeCandidates').off();
+      }
+      if (entry.pc) {
+        entry.pc.onicecandidate = null;
+        entry.pc.ontrack = null;
+        entry.pc.oniceconnectionstatechange = null;
+        entry.pc.close();
+      }
+      const tileObj = tileElements[otherId];
+      if (tileObj) {
+        tileObj.video.srcObject = null;
+        tileObj.tile.classList.remove('cam-live');
+        if (tileObj.audioEl) tileObj.audioEl.srcObject = null;
+      }
+      delete peerConnections[otherId];
+    }
+
+    function cerrarTodasConexionesHermanos() {
+      Object.keys(peerConnections).forEach((uid) => cerrarPeerHermano(uid));
+    }
+
+    function adjuntarTracksLocalesAPeer(pc) {
+      let hasV = false;
+      let hasA = false;
+      if (myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended') {
+        pc.addTrack(localVideoTrack, localUserStream);
+        hasV = true;
+      }
+      if (myMicOn && localAudioTrack && localAudioTrack.readyState !== 'ended') {
+        pc.addTrack(localAudioTrack, localUserStream);
+        hasA = true;
+      }
+      if (!hasV) pc.addTransceiver('video', { direction: 'recvonly' });
+      if (!hasA) pc.addTransceiver('audio', { direction: 'recvonly' });
+    }
+
+    function aplicarMediaRemotaATile(otherId, stream) {
+      const tileObj = tileElements[otherId];
+      if (!tileObj) return;
+
+      const vTracks = stream.getVideoTracks().filter((t) => t.readyState !== 'ended');
+      const aTracks = stream.getAudioTracks().filter((t) => t.readyState !== 'ended');
+
+      if (vTracks.length > 0) {
+        tileObj.video.srcObject = new MediaStream(vTracks);
+        tileObj.video.play().catch(() => {});
+        const pData = participantsMap[otherId];
+        tileObj.tile.classList.toggle('cam-live', !!(pData && pData.camOn));
+      } else {
+        tileObj.video.srcObject = null;
+        tileObj.tile.classList.remove('cam-live');
+      }
+
+      if (aTracks.length > 0 && tileObj.audioEl) {
+        tileObj.audioEl.srcObject = new MediaStream(aTracks);
+        tileObj.audioEl.muted = false;
+        tileObj.audioEl.play().catch(() => {
+          const unlock = () => {
+            if (tileObj.audioEl) tileObj.audioEl.play().catch(() => {});
+          };
+          document.addEventListener('click', unlock, { once: true });
+          document.addEventListener('touchstart', unlock, { once: true });
         });
       }
     }
 
-    function desbloquearAudioRemoto() {
-      audioUnlockBtn.classList.remove('visible');
-      Object.values(peers).forEach((p) => {
-        if (p && p.videoEl && p.videoEl.srcObject) {
-          p.videoEl.muted = false;
-          p.videoEl.play().catch(() => {});
-        }
-      });
-    }
+    function iniciarConexionConHermano(otherId, peerVersionSig) {
+      cerrarPeerHermano(otherId);
+      if (!db || !inRoom) return;
 
-    // Desbloqueo automático al primer toque en la página si el navegador restringió audio
-    function intentarDesbloqueoPorInteraccion() {
-      if (audioUnlockBtn.classList.contains('visible')) {
-        desbloquearAudioRemoto();
-      }
-    }
-    document.addEventListener('click', intentarDesbloqueoPorInteraccion, { passive: true });
-    document.addEventListener('touchstart', intentarDesbloqueoPorInteraccion, { passive: true });
-
-    function crearYConectarPeer(peerId, data) {
-      const refs = construirElementoTarjeta(peerId, data.name || 'Hermano', false);
-      meetGrid.appendChild(refs.tile);
-
-      const ids = [myUserId, peerId].sort();
+      const ids = [mySalaId, otherId].sort();
+      const soyCaller = (mySalaId === ids[0]);
       const roomPath = 'sala/signals/' + ids[0] + '__' + ids[1];
-      const isCaller = (myUserId === ids[0]);
 
-      const peerEntry = {
-        peerId,
+      const entry = {
         pc: null,
-        isCaller,
         roomPath,
-        offerId: null,
-        lastAnsweredOfferId: null,
-        retryTimer: null,
-        disconnectTimer: null,
-        remoteStream: new MediaStream(),
-        tileEl: refs.tile,
-        videoEl: refs.video,
-        avatarEl: refs.avatar,
-        statusEl: refs.statusSub,
-        nameEl: refs.nameEl,
-        micBadgeEl: refs.micBadge
+        soyCaller,
+        versionSig: peerVersionSig,
+        lastOfferId: null
       };
+      peerConnections[otherId] = entry;
 
-      peers[peerId] = peerEntry;
-      refs.video.srcObject = peerEntry.remoteStream;
-      actualizarTarjetaRemotaUI(peerId, data);
-      actualizarLayoutGrid();
-
-      if (isCaller) iniciarLlamadaCallerPeer(peerEntry);
-      else escucharLlamadaCalleePeer(peerEntry);
+      if (soyCaller) {
+        lanzarOfferHermano(otherId, entry);
+      } else {
+        escucharOfferHermano(otherId, entry);
+      }
     }
 
-    function cerrarSoloPCPeer(p) {
-      if (!p) return;
-      if (p.retryTimer) {
-        clearTimeout(p.retryTimer);
-        p.retryTimer = null;
-      }
-      if (p.disconnectTimer) {
-        clearTimeout(p.disconnectTimer);
-        p.disconnectTimer = null;
-      }
-      if (p.pc) {
-        p.pc.onicecandidate = null;
-        p.pc.ontrack = null;
-        p.pc.oniceconnectionstatechange = null;
-        p.pc.onconnectionstatechange = null;
-        try { p.pc.close(); } catch (_) {}
-        p.pc = null;
-      }
-      p.remoteStream = new MediaStream();
-      if (p.videoEl) p.videoEl.srcObject = p.remoteStream;
-    }
-
-    function cerrarPeer(peerId) {
-      const p = peers[peerId];
-      if (!p) return;
-
-      if (db && p.roomPath) {
-        db.ref(p.roomPath + '/offer').off();
-        db.ref(p.roomPath + '/answer').off();
-        db.ref(p.roomPath + '/callerCandidates').off();
-        db.ref(p.roomPath + '/calleeCandidates').off();
-        if (p.isCaller) {
-          db.ref(p.roomPath).remove().catch(() => {});
-        }
+    async function lanzarOfferHermano(otherId, entry) {
+      if (peerConnections[otherId] !== entry || !inRoom) return;
+      const roomPath = entry.roomPath;
+      db.ref(roomPath + '/answer').off();
+      db.ref(roomPath + '/calleeCandidates').off();
+      if (entry.pc) {
+        entry.pc.close();
+        entry.pc = null;
       }
 
-      cerrarSoloPCPeer(p);
-      if (p.tileEl) p.tileEl.remove();
-      delete peers[peerId];
-      reajustarBitrateTodosPeers();
-      actualizarLayoutGrid();
-    }
+      const offerId = mySalaId + '_' + Date.now() + '_' + myMediaVersion;
+      entry.lastOfferId = offerId;
 
-    function adjuntarEventosRemotosPeer(p) {
-      p.pc.ontrack = (event) => {
-        if (peers[p.peerId] !== p) return;
-        const track = event.track;
-        if (track && !p.remoteStream.getTracks().includes(track)) {
-          p.remoteStream.addTrack(track);
-        }
-        if (p.videoEl.srcObject !== p.remoteStream) {
-          p.videoEl.srcObject = p.remoteStream;
-        }
-        if (track) {
-          track.onunmute = () => {
-            if (peers[p.peerId] === p) reproducirVideoRemotoSeguro(p.videoEl);
-          };
-        }
-        reproducirVideoRemotoSeguro(p.videoEl);
-      };
-    }
-
-    async function iniciarLlamadaCallerPeer(p) {
-      if (!inRoom || peers[p.peerId] !== p) return;
-
-      db.ref(p.roomPath + '/answer').off();
-      db.ref(p.roomPath + '/calleeCandidates').off();
-      cerrarSoloPCPeer(p);
-
-      const offerId = myUserId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-      p.offerId = offerId;
+      const pc = new RTCPeerConnection(servers);
+      entry.pc = pc;
       const iceQueue = [];
+      const remoteMedia = new MediaStream();
 
-      p.pc = new RTCPeerConnection(servers);
-      p.pc.addTransceiver(localMicTrack || 'audio', { direction: 'sendrecv' });
-      p.pc.addTransceiver(localCamTrack || 'video', { direction: 'sendrecv' });
-      adjuntarEventosRemotosPeer(p);
+      adjuntarTracksLocalesAPeer(pc);
 
-      p.pc.onicecandidate = (e) => {
-        if (e.candidate && peers[p.peerId] === p && p.offerId === offerId) {
-          db.ref(p.roomPath + '/callerCandidates').push({
-            offerId,
-            candidate: e.candidate.toJSON()
-          });
+      pc.onicecandidate = (e) => {
+        if (e.candidate && peerConnections[otherId] === entry && entry.lastOfferId === offerId) {
+          db.ref(roomPath + '/callerCandidates').push({ offerId, candidate: e.candidate.toJSON() });
         }
       };
 
-      const programarReintento = (esperaMs) => {
-        if (p.retryTimer) clearTimeout(p.retryTimer);
-        p.retryTimer = setTimeout(() => {
-          if (!inRoom || peers[p.peerId] !== p || p.offerId !== offerId) return;
-          const st = p.pc ? p.pc.iceConnectionState : 'closed';
-          if (st !== 'connected' && st !== 'completed') {
-            iniciarLlamadaCallerPeer(p);
-          }
-        }, esperaMs);
-      };
-
-      p.pc.oniceconnectionstatechange = () => {
-        if (!p.pc || peers[p.peerId] !== p) return;
-        const st = p.pc.iceConnectionState;
-        if (st === 'connected' || st === 'completed') {
-          if (p.retryTimer) { clearTimeout(p.retryTimer); p.retryTimer = null; }
-          if (p.disconnectTimer) { clearTimeout(p.disconnectTimer); p.disconnectTimer = null; }
-          optimizarCalidadPeer(p.pc);
-          reajustarBitrateTodosPeers();
-          actualizarTarjetaRemotaUI(p.peerId, activeParticipantsMap[p.peerId]);
-          reproducirVideoRemotoSeguro(p.videoEl);
-        } else if (st === 'failed') {
-          programarReintento(1800);
-        } else if (st === 'disconnected') {
-          if (!p.disconnectTimer) {
-            p.disconnectTimer = setTimeout(() => {
-              if (peers[p.peerId] === p && p.pc && p.pc.iceConnectionState === 'disconnected') {
-                iniciarLlamadaCallerPeer(p);
-              }
-            }, 4500);
-          }
-        }
+      pc.ontrack = (ev) => {
+        if (peerConnections[otherId] !== entry) return;
+        remoteMedia.addTrack(ev.track);
+        aplicarMediaRemotaATile(otherId, remoteMedia);
       };
 
       try {
-        await db.ref(p.roomPath).remove();
-        db.ref(p.roomPath).onDisconnect().remove();
+        await db.ref(roomPath).remove();
+        db.ref(roomPath).onDisconnect().remove();
 
-        const offer = await p.pc.createOffer();
-        await p.pc.setLocalDescription(offer);
-        await db.ref(p.roomPath + '/offer').set({
-          offerId,
-          type: offer.type,
-          sdp: offer.sdp
-        });
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await db.ref(roomPath + '/offer').set({ offerId, type: offer.type, sdp: offer.sdp });
 
-        programarReintento(12000);
-
-        db.ref(p.roomPath + '/answer').on('value', async (snap) => {
-          const ans = snap.val();
-          if (!ans || ans.offerId !== offerId || peers[p.peerId] !== p || !p.pc || p.pc.currentRemoteDescription) return;
+        db.ref(roomPath + '/answer').on('value', async (snap) => {
+          const data = snap.val();
+          if (!data || data.offerId !== offerId || peerConnections[otherId] !== entry || pc.currentRemoteDescription) return;
           try {
-            await p.pc.setRemoteDescription(new RTCSessionDescription({ type: ans.type, sdp: ans.sdp }));
-            while (iceQueue.length > 0) {
-              await p.pc.addIceCandidate(iceQueue.shift()).catch(() => {});
-            }
+            await pc.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
+            while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
           } catch (_) {}
         });
 
-        db.ref(p.roomPath + '/calleeCandidates').on('child_added', async (snap) => {
-          const item = snap.val();
-          if (!item || item.offerId !== offerId || !item.candidate || peers[p.peerId] !== p || !p.pc) return;
+        db.ref(roomPath + '/calleeCandidates').on('child_added', async (cSnap) => {
+          const item = cSnap.val();
+          if (!item || item.offerId !== offerId || !item.candidate || peerConnections[otherId] !== entry) return;
           try {
             const cand = new RTCIceCandidate(item.candidate);
-            if (p.pc.currentRemoteDescription) await p.pc.addIceCandidate(cand);
+            if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
             else iceQueue.push(cand);
           } catch (_) {}
         });
-      } catch (_) {
-        programarReintento(2800);
-      }
+      } catch (_) {}
     }
 
-    function escucharLlamadaCalleePeer(p) {
-      db.ref(p.roomPath + '/offer').off();
-      db.ref(p.roomPath + '/offer').on('value', async (snap) => {
+    function escucharOfferHermano(otherId, entry) {
+      const roomPath = entry.roomPath;
+      db.ref(roomPath + '/offer').off();
+      db.ref(roomPath + '/offer').on('value', async (snap) => {
         const offerData = snap.val();
-        if (!inRoom || peers[p.peerId] !== p || !offerData || !offerData.offerId) return;
-        if (offerData.offerId === p.lastAnsweredOfferId) return;
-        p.lastAnsweredOfferId = offerData.offerId;
+        if (!offerData || !offerData.offerId || peerConnections[otherId] !== entry) return;
+        if (offerData.offerId === entry.lastOfferId) return;
+        entry.lastOfferId = offerData.offerId;
 
-        db.ref(p.roomPath + '/callerCandidates').off();
-        cerrarSoloPCPeer(p);
+        db.ref(roomPath + '/callerCandidates').off();
+        if (entry.pc) {
+          entry.pc.close();
+          entry.pc = null;
+        }
 
         const offerId = offerData.offerId;
+        const pc = new RTCPeerConnection(servers);
+        entry.pc = pc;
         const iceQueue = [];
+        const remoteMedia = new MediaStream();
 
-        p.pc = new RTCPeerConnection(servers);
-        adjuntarEventosRemotosPeer(p);
+        adjuntarTracksLocalesAPeer(pc);
 
-        p.pc.onicecandidate = (e) => {
-          if (e.candidate && peers[p.peerId] === p && p.lastAnsweredOfferId === offerId) {
-            db.ref(p.roomPath + '/calleeCandidates').push({
-              offerId,
-              candidate: e.candidate.toJSON()
-            });
+        pc.onicecandidate = (e) => {
+          if (e.candidate && peerConnections[otherId] === entry && entry.lastOfferId === offerId) {
+            db.ref(roomPath + '/calleeCandidates').push({ offerId, candidate: e.candidate.toJSON() });
           }
         };
 
-        p.pc.oniceconnectionstatechange = () => {
-          if (!p.pc || peers[p.peerId] !== p) return;
-          const st = p.pc.iceConnectionState;
-          if (st === 'connected' || st === 'completed') {
-            optimizarCalidadPeer(p.pc);
-            reajustarBitrateTodosPeers();
-            actualizarTarjetaRemotaUI(p.peerId, activeParticipantsMap[p.peerId]);
-            reproducirVideoRemotoSeguro(p.videoEl);
-          }
+        pc.ontrack = (ev) => {
+          if (peerConnections[otherId] !== entry) return;
+          remoteMedia.addTrack(ev.track);
+          aplicarMediaRemotaATile(otherId, remoteMedia);
         };
 
         try {
-          await p.pc.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
+          await pc.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await db.ref(roomPath + '/answer').set({ offerId, type: answer.type, sdp: answer.sdp });
 
-          for (const t of p.pc.getTransceivers()) {
-            const kind = t.receiver && t.receiver.track ? t.receiver.track.kind : null;
-            if (kind === 'audio') {
-              t.direction = 'sendrecv';
-              if (localMicTrack && localMicTrack.readyState !== 'ended') {
-                await t.sender.replaceTrack(localMicTrack).catch(() => {});
-              }
-            } else if (kind === 'video') {
-              t.direction = 'sendrecv';
-              if (localCamTrack && localCamTrack.readyState !== 'ended') {
-                await t.sender.replaceTrack(localCamTrack).catch(() => {});
-              }
-            }
-          }
-
-          const answer = await p.pc.createAnswer();
-          await p.pc.setLocalDescription(answer);
-          await db.ref(p.roomPath + '/answer').set({
-            offerId,
-            type: answer.type,
-            sdp: answer.sdp
-          });
-
-          db.ref(p.roomPath + '/callerCandidates').on('child_added', async (candSnap) => {
-            const item = candSnap.val();
-            if (!item || item.offerId !== offerId || !item.candidate || peers[p.peerId] !== p || !p.pc) return;
+          db.ref(roomPath + '/callerCandidates').on('child_added', async (cSnap) => {
+            const item = cSnap.val();
+            if (!item || item.offerId !== offerId || !item.candidate || peerConnections[otherId] !== entry) return;
             try {
               const cand = new RTCIceCandidate(item.candidate);
-              if (p.pc.currentRemoteDescription) await p.pc.addIceCandidate(cand);
+              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
               else iceQueue.push(cand);
             } catch (_) {}
           });
 
-          while (iceQueue.length > 0) {
-            await p.pc.addIceCandidate(iceQueue.shift()).catch(() => {});
-          }
+          while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
         } catch (_) {}
       });
     }
 
-    // --- SALIDA Y LIMPIEZA ---
-    function salirDeSalaInterno(notaEspera = '', mostrarBotonReingresar = false) {
-      inRoom = false;
-      joiningRoom = false;
-      pinnedTileId = null;
-      liberarWakeLock();
-      audioUnlockBtn.classList.remove('visible');
-
-      if (heartbeatTimer) {
-        clearInterval(heartbeatTimer);
-        heartbeatTimer = null;
-      }
-      if (participantsListenerRef) {
-        participantsListenerRef.off();
-        participantsListenerRef = null;
-      }
-      if (mySelfListenerRef) {
-        mySelfListenerRef.off();
-        mySelfListenerRef = null;
-      }
-
-      Object.keys(peers).forEach((pid) => cerrarPeer(pid));
-      activeParticipantsMap = {};
-
-      micActive = false;
-      camActive = false;
-      if (localMicTrack) {
-        localMicTrack.onended = null;
-        try { localMicTrack.stop(); } catch (_) {}
-        localMicTrack = null;
-      }
-      if (localCamTrack) {
-        localCamTrack.onended = null;
-        try { localCamTrack.stop(); } catch (_) {}
-        localCamTrack = null;
-      }
-
-      if (db && myUserId) {
-        db.ref('sala/participants/' + myUserId).remove().catch(() => {});
-      }
-
-      meetGrid.innerHTML = '';
-      localTileRefs = null;
-      participantsCountEl.textContent = '0';
-
-      mostrarPantallaEspera(notaEspera, mostrarBotonReingresar);
+    function renegociarPistasLocalesEnPeers() {
+      sincronizarConexionesHermanos(true);
     }
 
-    function salirVoluntariamente() {
+    function sincronizarConexionesHermanos(forzarReinicio = false) {
       if (!inRoom) return;
-      leftManually = true;
-      salirDeSalaInterno('', true);
-    }
 
-    function limpiarAlCerrarPestana() {
-      liberarWakeLock();
-      if (localMicTrack) { try { localMicTrack.stop(); } catch (_) {} }
-      if (localCamTrack) { try { localCamTrack.stop(); } catch (_) {} }
-      Object.values(peers).forEach((p) => {
-        if (p && p.isCaller && db && p.roomPath) {
-          db.ref(p.roomPath).remove().catch(() => {});
-        }
-        if (p && p.pc) { try { p.pc.close(); } catch (_) {} }
+      // Cerrar peers que salieron
+      Object.keys(peerConnections).forEach((uid) => {
+        if (!participantsMap[uid]) cerrarPeerHermano(uid);
       });
-      if (db && inRoom && myUserId) {
-        db.ref('sala/participants/' + myUserId).remove().catch(() => {});
-      }
-    }
 
-    window.addEventListener('pagehide', limpiarAlCerrarPestana);
-    window.addEventListener('beforeunload', limpiarAlCerrarPestana);
+      const yoActivo = myCamOn || myMicOn;
 
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && inRoom) {
-        activarWakeLock();
-        if (db) {
-          db.ref('sala/participants/' + myUserId + '/lastSeen').set(ahoraServidor()).catch(() => {});
+      Object.entries(participantsMap).forEach(([uid, data]) => {
+        if (uid === mySalaId) return;
+        const otroActivo = !!(data && (data.camOn || data.micOn));
+        const requiereMedia = yoActivo || otroActivo;
+
+        if (!requiereMedia) {
+          if (peerConnections[uid]) cerrarPeerHermano(uid);
+          return;
         }
-        Object.values(peers).forEach((p) => {
-          if (p && p.videoEl && p.videoEl.srcObject && p.videoEl.paused) {
-            reproducirVideoRemotoSeguro(p.videoEl);
+
+        const sig = `${myMediaVersion}|${myCamOn ? 1 : 0}|${myMicOn ? 1 : 0}__${data.mediaVersion || 0}|${data.camOn ? 1 : 0}|${data.micOn ? 1 : 0}`;
+        const existente = peerConnections[uid];
+
+        if (!existente) {
+          iniciarConexionConHermano(uid, sig);
+        } else if (forzarReinicio || existente.versionSig !== sig) {
+          existente.versionSig = sig;
+          if (existente.soyCaller) {
+            lanzarOfferHermano(uid, existente);
           }
-        });
-        if (localTileRefs && localTileRefs.video.srcObject && localTileRefs.video.paused) {
-          localTileRefs.video.play().catch(() => {});
         }
-      }
-    });
-
-    // --- ARRANQUE ---
-    (function iniciarApp() {
-      myName = cargarNombreEnCache();
-      inicializarFirebase();
-      escucharConfigSala();
-
-      if (myName) {
-        mostrarPantallaEspera('', false);
-      } else {
-        mostrarPantallaIngreso();
-      }
-    })();
+      });
+    }
   </script>
 </body>
 </html>
