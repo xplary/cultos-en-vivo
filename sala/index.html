@@ -21,20 +21,23 @@
       overflow: hidden;
     }
 
-    /* Pantalla de ingreso / espera en tono vino */
-    .login-overlay {
+    /* Pantallas de ingreso y espera (diseño anterior en identidad vino) */
+    .full-overlay {
       position: fixed;
       inset: 0;
       background: radial-gradient(circle at 50% 0%, #440b1b 0%, #17070c 62%, #0a0406 100%);
       z-index: 60;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
-    .login-card {
+    .full-overlay.visible { display: flex; }
+
+    .card-box {
       position: relative;
       background: #ffffff;
+      color: #1c1014;
       width: 100%;
       max-width: 360px;
       border-radius: 18px;
@@ -44,8 +47,9 @@
       gap: 13px;
       box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
       overflow: hidden;
+      text-align: center;
     }
-    .login-card::before {
+    .card-box::before {
       content: "";
       position: absolute;
       top: 0;
@@ -54,63 +58,26 @@
       height: 4px;
       background: linear-gradient(90deg, #3b0816 0%, #7a142d 45%, #a61c3c 75%, #520d20 100%);
     }
-    .login-card h2 {
+    .brand-title {
       font-family: 'Cinzel', Georgia, serif;
       font-size: 18px !important;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      text-align: center;
       background: linear-gradient(135deg, #3b0816 0%, #7a142d 45%, #a61c3c 75%, #520d20 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
       color: #6b1227;
     }
-    .login-subtitle {
-      text-align: center;
+    .card-subtitle {
       font-size: 12px !important;
       font-weight: 600;
       color: #7c626a;
       margin-top: -7px;
       letter-spacing: 0.02em;
     }
-    .room-wait-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: #faf5f7;
-      border: 1px solid #eedce2;
-      border-radius: 12px;
-      padding: 11px 12px;
-      color: #5b3f48;
-      font-size: 12.5px !important;
-      line-height: 1.4;
-      font-weight: 600;
-    }
-    .room-wait-box.open {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-      color: #166534;
-    }
-    .wait-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #b91c43;
-      flex-shrink: 0;
-      animation: softPulse 1.5s ease-in-out infinite;
-    }
-    .room-wait-box.open .wait-dot {
-      background: #22c55e;
-      animation: none;
-      box-shadow: 0 0 6px rgba(34, 197, 94, 0.75);
-    }
-    @keyframes softPulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.85); }
-    }
-    .login-card input {
+    .card-box input {
       width: 100%;
       height: 46px;
       padding: 0 14px;
@@ -122,14 +89,15 @@
       outline: none;
       transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
-    .login-card input::placeholder { color: #a18b93; }
-    .login-card input:focus {
+    .card-box input::placeholder { color: #a18b93; }
+    .card-box input:focus {
       background: #ffffff;
       border-color: #8a1632;
       box-shadow: 0 0 0 3px rgba(138, 22, 50, 0.12);
     }
-    .login-card button {
+    .primary-btn {
       height: 46px;
+      width: 100%;
       background: linear-gradient(135deg, #420a19 0%, #7a142d 50%, #a61c3c 100%);
       color: #ffffff;
       border: none;
@@ -139,37 +107,105 @@
       letter-spacing: 0.01em;
       cursor: pointer;
       box-shadow: 0 6px 16px rgba(122, 20, 45, 0.3);
-      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.12s ease, filter 0.15s ease;
     }
-    .login-card button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-    .login-card button:not(:disabled):active {
+    .primary-btn:active {
       transform: scale(0.98);
       filter: brightness(0.94);
     }
+    .secondary-link-btn {
+      background: transparent;
+      border: none;
+      color: #7a142d;
+      font-size: 12.5px !important;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      align-self: center;
+    }
+    .secondary-link-btn:hover { background: #faf1f4; }
     .error-msg {
       color: #b91c1c;
-      font-size: 12.5px !important;
+      font-size: 13px !important;
       font-weight: 600;
-      text-align: center;
-      display: none;
-    }
-    .notice-msg {
-      color: #6b1227;
-      background: #fdf2f5;
-      border: 1px solid #f3cdd8;
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 12px !important;
-      font-weight: 600;
-      text-align: center;
       display: none;
     }
 
-    /* Barra superior sobria (sin estilo transmisión pública) */
+    /* Animación de sala en espera */
+    .wait-indicator {
+      width: 62px;
+      height: 62px;
+      margin: 4px auto 2px;
+      border-radius: 50%;
+      background: #fdf2f5;
+      border: 1.5px solid #f2cfd9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: #7a142d;
+    }
+    .wait-indicator::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid rgba(138, 22, 50, 0.28);
+      animation: pulseRing 2.1s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      75% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .wait-indicator svg { width: 28px; height: 28px; }
+    .wait-heading {
+      font-size: 19px !important;
+      font-weight: 800;
+      color: #261018;
+      letter-spacing: -0.01em;
+    }
+    .wait-desc {
+      font-size: 13px !important;
+      color: #6b525a;
+      line-height: 1.45;
+      margin-top: -4px;
+    }
+    .saved-user-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #faf4f6;
+      border: 1px solid #ecd8df;
+      color: #521426;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12.5px !important;
+      font-weight: 700;
+      align-self: center;
+      max-width: 100%;
+    }
+    .saved-user-chip span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .status-note {
+      display: none;
+      background: #fff4f6;
+      border: 1px solid #f5ccd6;
+      color: #9f1239;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px !important;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .status-note.visible { display: block; }
+
+    /* Barra superior sobria */
     header {
       background: linear-gradient(180deg, #1b0b11 0%, #12080c 100%);
       height: 46px;
@@ -271,7 +307,7 @@
       color: #fff1f4;
     }
 
-    /* Layout principal: Escenario grande a la izquierda + cuadraditos sutiles a la derecha */
+    /* Layout escritorio: Escenario grande a la izquierda + cuadraditos sutiles a la derecha */
     .workspace {
       flex: 1;
       min-height: 0;
@@ -281,7 +317,6 @@
       background: radial-gradient(circle at 35% 0%, #1c0c12 0%, #0e070a 65%, #090406 100%);
     }
 
-    /* Escenario Principal (ocupa casi toda la pantalla) */
     .stage-column {
       flex: 1;
       min-width: 0;
@@ -436,7 +471,7 @@
     .unmute-banner.visible { display: inline-flex; }
     .unmute-banner svg { width: 15px; height: 15px; }
 
-    /* Barra lateral derecha SUTIL para los cuadraditos de los hermanos */
+    /* Barra de hermanos (derecha en PC, abajo en celular) */
     .hermanos-rail {
       width: 168px;
       flex-shrink: 0;
@@ -447,7 +482,7 @@
       padding: 8px 7px;
       gap: 6px;
       overflow: hidden;
-      transition: width 0.2s ease, padding 0.2s ease, opacity 0.18s ease;
+      transition: width 0.2s ease, max-height 0.22s ease, padding 0.2s ease, opacity 0.18s ease;
     }
     .hermanos-rail.collapsed {
       width: 0 !important;
@@ -492,7 +527,7 @@
       scrollbar-width: thin;
       scrollbar-color: rgba(244, 198, 212, 0.18) transparent;
     }
-    .hermanos-list::-webkit-scrollbar { width: 3px; }
+    .hermanos-list::-webkit-scrollbar { width: 3px; height: 3px; }
     .hermanos-list::-webkit-scrollbar-thumb {
       background: rgba(244, 198, 212, 0.2);
       border-radius: 999px;
@@ -529,12 +564,8 @@
       background: #000000;
       display: none;
     }
-    .hermano-tile.cam-live video {
-      display: block;
-    }
-    .hermano-tile.is-self video.mirrored {
-      transform: scaleX(-1);
-    }
+    .hermano-tile.cam-live video { display: block; }
+    .hermano-tile.is-self video.mirrored { transform: scaleX(-1); }
     .hermano-avatar {
       width: 34px;
       height: 34px;
@@ -550,9 +581,7 @@
       letter-spacing: 0.03em;
       user-select: none;
     }
-    .hermano-tile.cam-live .hermano-avatar {
-      display: none;
-    }
+    .hermano-tile.cam-live .hermano-avatar { display: none; }
     .hermano-name {
       position: absolute;
       left: 5px;
@@ -594,11 +623,9 @@
       border-color: rgba(187, 247, 208, 0.55);
       color: #ffffff;
     }
-    .hermano-mic-badge.off {
-      color: #fda4af;
-    }
+    .hermano-mic-badge.off { color: #fda4af; }
 
-    /* Dock de controles inferior discreto debajo del escenario */
+    /* Dock de controles inferior discreto */
     .controls-wrap {
       padding: 5px 10px calc(10px + env(safe-area-inset-bottom, 0px));
       display: flex;
@@ -702,60 +729,200 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Responsivo: en tablet / pantallas medianas barra derecha más estrecha */
+    /* Tablet horizontal / pantallas medianas */
     @media (max-width: 960px) {
-      .hermanos-rail { width: 134px; padding: 6px 5px; }
+      .hermanos-rail { width: 138px; padding: 6px 5px; }
       .hermano-avatar { width: 30px; height: 30px; font-size: 11px !important; }
     }
 
-    /* En móvil: cuadraditos aún más sutiles y compactos a la derecha para que el escenario domine */
-    @media (max-width: 600px) {
-      header { height: 42px; padding: 0 9px; }
-      h1 { font-size: 12.5px !important; }
+    /* CELULAR (vertical): Transmisión de administradores ARRIBA y cuadraditos de hermanos ABAJO */
+    @media (max-width: 768px) {
+      header { height: 42px; padding: 0 10px; }
+      h1 { font-size: 13px !important; }
       .sala-tag { display: none; }
       .conn-pill span:last-child { display: none; }
-      .stage-wrap { padding: 6px 5px 4px 6px; }
-      .stage-card { border-radius: 12px; }
-      .hermanos-rail { width: 84px; padding: 6px 4px; gap: 5px; }
-      .rail-title { font-size: 8px !important; letter-spacing: 0.04em; }
-      .rail-count { font-size: 8.5px !important; padding: 1px 4px; }
-      .hermano-tile { aspect-ratio: 1 / 1; border-radius: 8px; }
-      .hermano-avatar { width: 26px; height: 26px; font-size: 10px !important; }
-      .hermano-name { font-size: 8.5px !important; left: 3px; bottom: 3px; padding: 1px 4px; max-width: calc(100% - 8px); }
-      .hermano-mic-badge { width: 15px; height: 15px; top: 3px; right: 3px; }
-      .hermano-mic-badge svg { width: 8.5px; height: 8.5px; }
-      .controls { gap: 6px; padding: 6px 10px; }
-      .ctrl-btn { width: 38px; height: 38px; }
-      .ctrl-btn svg { width: 16px; height: 16px; }
+
+      .workspace {
+        flex-direction: column;
+      }
+      .stage-column {
+        display: contents;
+      }
+      .stage-wrap {
+        order: 1;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        padding: 6px 8px 5px;
+      }
+      .stage-card {
+        border-radius: 13px;
+      }
+
+      /* Tira inferior horizontal con los cuadraditos de los hermanos */
+      .hermanos-rail {
+        order: 2;
+        width: 100%;
+        height: auto;
+        max-height: 136px;
+        flex-shrink: 0;
+        border-left: none;
+        border-top: 1px solid rgba(244, 198, 212, 0.12);
+        background: rgba(18, 8, 12, 0.88);
+        padding: 6px 8px 7px;
+        gap: 5px;
+      }
+      .hermanos-rail.collapsed {
+        width: 100% !important;
+        max-height: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        border-top-width: 0;
+        opacity: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .rail-header {
+        padding: 0 2px;
+      }
+      .rail-title {
+        font-size: 9px !important;
+        letter-spacing: 0.06em;
+      }
+      .rail-count {
+        font-size: 9px !important;
+        padding: 1px 6px;
+      }
+      .hermanos-list {
+        flex: none;
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+        overflow-y: hidden;
+        gap: 7px;
+        padding-right: 0;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .hermano-tile {
+        width: 92px;
+        height: 76px;
+        aspect-ratio: auto;
+        flex-shrink: 0;
+        border-radius: 10px;
+      }
+      .hermano-avatar {
+        width: 28px;
+        height: 28px;
+        font-size: 10.5px !important;
+      }
+      .hermano-name {
+        font-size: 8.5px !important;
+        left: 4px;
+        bottom: 3px;
+        padding: 1.5px 4px;
+        max-width: calc(100% - 10px);
+      }
+      .hermano-mic-badge {
+        width: 16px;
+        height: 16px;
+        top: 3px;
+        right: 3px;
+      }
+      .hermano-mic-badge svg { width: 9px; height: 9px; }
+
+      /* Controles abajo del todo */
+      .controls-wrap {
+        order: 3;
+        width: 100%;
+        padding: 5px 10px calc(9px + env(safe-area-inset-bottom, 0px));
+        background: rgba(14, 7, 10, 0.94);
+      }
+      .controls { gap: 7px; padding: 6px 11px; }
+      .ctrl-btn { width: 39px; height: 39px; }
+      .ctrl-btn svg { width: 17px; height: 17px; }
+      .toast { bottom: 186px; }
     }
 
+    @media (max-width: 420px) {
+      .hermano-tile {
+        width: 84px;
+        height: 70px;
+      }
+    }
+
+    /* Celular en horizontal: aprovechar el ancho manteniendo los cuadraditos a la derecha */
     @media (orientation: landscape) and (max-height: 500px) {
       header { height: 36px; }
-      .stage-wrap { padding: 5px 6px 3px 8px; }
-      .controls-wrap { padding: 3px 8px 6px; }
+      .workspace { flex-direction: row; }
+      .stage-column { display: flex; }
+      .stage-wrap { order: 0; padding: 5px 6px 3px 8px; }
+      .controls-wrap { order: 0; width: auto; padding: 3px 8px 6px; background: transparent; }
       .controls { padding: 5px 10px; gap: 6px; }
       .ctrl-btn { width: 34px; height: 34px; }
       .ctrl-btn svg { width: 15px; height: 15px; }
-      .hermanos-rail { width: 116px; padding: 5px 4px; }
+      .hermanos-rail {
+        order: 0;
+        width: 116px;
+        max-height: none;
+        border-top: none;
+        border-left: 1px solid rgba(244, 198, 212, 0.08);
+        padding: 5px 4px;
+      }
+      .hermanos-rail.collapsed {
+        width: 0 !important;
+        max-height: none !important;
+        padding: 0 !important;
+        border-left-width: 0;
+      }
+      .hermanos-list {
+        flex: 1;
+        flex-direction: column;
+        align-items: stretch;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+      .hermano-tile {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 3;
+      }
+      .toast { bottom: 60px; }
     }
   </style>
 </head>
 <body>
-  <!-- Overlay de ingreso / sala cerrada -->
-  <div id="loginOverlay" class="login-overlay">
-    <div class="login-card">
-      <h2>CUERPO DE CRISTO</h2>
-      <p class="login-subtitle">Sala de Hermanos</p>
-
-      <div id="roomWaitBox" class="room-wait-box">
-        <span class="wait-dot"></span>
-        <span id="roomWaitText">Verificando estado de la sala...</span>
-      </div>
-
-      <div id="loginNotice" class="notice-msg"></div>
-      <input type="text" id="memberNameInput" placeholder="Tu nombre (ej. María López)" autocomplete="name" maxlength="40">
+  <!-- Pantalla 1: Ingreso de nombre (solo si no está guardado en caché o al cambiar nombre) -->
+  <div id="loginOverlay" class="full-overlay">
+    <div class="card-box">
+      <h2 class="brand-title">CUERPO DE CRISTO</h2>
+      <p class="card-subtitle">Sala de Hermanos</p>
+      <input type="text" id="memberNameInput" maxlength="40" placeholder="Tu nombre (ej. Juan Pérez)" autocomplete="name">
       <div id="loginError" class="error-msg"></div>
-      <button type="button" id="btnJoinSala" onclick="entrarSalaHermanos()" disabled>Esperando apertura...</button>
+      <button type="button" id="btnGuardarNombre" class="primary-btn" onclick="guardarNombreYContinuar()">Ingresar</button>
+    </div>
+  </div>
+
+  <!-- Pantalla 2: Sala de espera (diseño anterior) -->
+  <div id="waitingOverlay" class="full-overlay">
+    <div class="card-box">
+      <h2 class="brand-title">CUERPO DE CRISTO</h2>
+      <div class="wait-indicator" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+      <h3 id="waitHeading" class="wait-heading">Esperando al culto</h3>
+      <p id="waitDesc" class="wait-desc">Aún no hay una sala abierta. Ingresarás automáticamente en cuanto inicie el culto.</p>
+      <div id="waitStatusNote" class="status-note"></div>
+      <div class="saved-user-chip">
+        <span id="waitSavedName">Hermano</span>
+      </div>
+      <button type="button" id="btnReingresarManual" class="primary-btn" style="display:none;" onclick="reingresarManual()">Volver a entrar a la sala</button>
+      <button type="button" class="secondary-link-btn" onclick="cambiarNombreGuardado()">Cambiar nombre</button>
     </div>
   </div>
 
@@ -782,7 +949,7 @@
   </header>
 
   <div class="workspace">
-    <!-- Escenario Principal: cámaras y compartir pantalla de admin/index.html -->
+    <!-- Escenario Principal: transmisión de administradores (arriba en celular, izquierda en PC) -->
     <section class="stage-column">
       <div class="stage-wrap">
         <div id="stageCard" class="stage-card">
@@ -872,7 +1039,7 @@
             </svg>
           </button>
 
-          <button type="button" id="leaveBtn" class="ctrl-btn leave" onclick="salirDeSala(true)" title="Salir de la sala" aria-label="Salir de la sala">
+          <button type="button" id="leaveBtn" class="ctrl-btn leave" onclick="salirDeSala(true, 'Has salido de la sala.', true)" title="Salir de la sala" aria-label="Salir de la sala">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -883,7 +1050,7 @@
       </div>
     </section>
 
-    <!-- Columna derecha SUTIL para los cuadraditos de los hermanos -->
+    <!-- Cuadraditos de los hermanos (abajo en celular, derecha en PC) -->
     <aside id="hermanosRail" class="hermanos-rail" aria-label="Hermanos conectados">
       <div class="rail-header">
         <span class="rail-title">Hermanos</span>
@@ -929,12 +1096,15 @@
 
     // Referencias DOM
     const loginOverlay = document.getElementById('loginOverlay');
-    const roomWaitBox = document.getElementById('roomWaitBox');
-    const roomWaitText = document.getElementById('roomWaitText');
-    const loginNotice = document.getElementById('loginNotice');
+    const waitingOverlay = document.getElementById('waitingOverlay');
+    const waitHeading = document.getElementById('waitHeading');
+    const waitDesc = document.getElementById('waitDesc');
+    const waitStatusNote = document.getElementById('waitStatusNote');
+    const waitSavedName = document.getElementById('waitSavedName');
+    const btnReingresarManual = document.getElementById('btnReingresarManual');
     const loginError = document.getElementById('loginError');
     const memberNameInput = document.getElementById('memberNameInput');
-    const btnJoinSala = document.getElementById('btnJoinSala');
+
     const stageVideo = document.getElementById('stageVideo');
     const stageWaitOverlay = document.getElementById('stageWaitOverlay');
     const stageWaitMsg = document.getElementById('stageWaitMsg');
@@ -953,9 +1123,13 @@
     let db = null;
     let serverOffset = 0;
     let inRoom = false;
+    let savedRawName = (localStorage.getItem('ieb_sala_name') || '').trim();
     let myDisplayName = 'Hermano';
     let salaConfig = { open: false, allowMic: true, allowCam: true };
     let myOverrides = { allowMic: null, allowCam: null };
+    let exitedManually = false;
+    let kickedFromRoom = false;
+    let lastWaitNote = '';
     let participantsMap = {};
     let presenceTimer = null;
     let toastTimer = null;
@@ -984,17 +1158,25 @@
     let relayHeartbeatTimer = null;
     const relayChildren = {};
 
-    // Estado de malla ligera entre hermanos (para los cuadraditos de la derecha)
+    // Estado de malla ligera entre hermanos
     const peerConnections = {};
     const tileElements = {};
 
-    // Estado de envío de voz del hermano al admin (cuando micOn === true)
+    // Estado de envío de voz del hermano al admin
     let pcAdminAudio = null;
     let adminAudioHostId = null;
     let adminAudioOfferId = null;
 
     function ahoraServidor() {
       return Date.now() + serverOffset;
+    }
+
+    function formatearNombreHermano(raw) {
+      const limpio = (raw || '').trim();
+      if (!limpio) return 'Hermano';
+      return (limpio.toLowerCase().startsWith('hno') || limpio.toLowerCase().startsWith('hna'))
+        ? limpio
+        : 'Hno. ' + limpio;
     }
 
     function mostrarToast(msg, ms = 2600) {
@@ -1008,7 +1190,7 @@
     }
 
     function obtenerIniciales(nombre) {
-      const limpio = (nombre || 'H').replace(/^hno\.?\s*/i, '').trim() || 'H';
+      const limpio = (nombre || 'H').replace(/^hn[oa]\.?\s*/i, '').trim() || 'H';
       const partes = limpio.split(/\s+/).filter(Boolean);
       if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase();
       return limpio.slice(0, 2).toUpperCase();
@@ -1041,14 +1223,87 @@
       return false;
     }
 
-    if (localStorage.getItem('ieb_sala_name')) {
-      memberNameInput.value = localStorage.getItem('ieb_sala_name');
+    // --- PANTALLAS DE INGRESO Y SALA DE ESPERA ---
+    function mostrarPantallaIngreso() {
+      waitingOverlay.classList.remove('visible');
+      loginOverlay.classList.add('visible');
+      loginError.style.display = 'none';
+      memberNameInput.value = savedRawName;
+      setTimeout(() => memberNameInput.focus(), 60);
+    }
+
+    function mostrarPantallaEspera(nota = '') {
+      lastWaitNote = nota || '';
+      loginOverlay.classList.remove('visible');
+      waitingOverlay.classList.add('visible');
+      waitSavedName.textContent = formatearNombreHermano(savedRawName);
+
+      if (lastWaitNote) {
+        waitStatusNote.textContent = lastWaitNote;
+        waitStatusNote.classList.add('visible');
+      } else {
+        waitStatusNote.textContent = '';
+        waitStatusNote.classList.remove('visible');
+      }
+
+      if (salaConfig.open) {
+        if (exitedManually || kickedFromRoom) {
+          waitHeading.textContent = 'Sala en curso';
+          waitDesc.textContent = 'La sala sigue abierta. Toca el botón de abajo si deseas volver a entrar.';
+          btnReingresarManual.style.display = 'block';
+        } else {
+          waitHeading.textContent = 'Ingresando a la sala...';
+          waitDesc.textContent = 'El culto ya inició. Conectándote automáticamente...';
+          btnReingresarManual.style.display = 'none';
+        }
+      } else {
+        waitHeading.textContent = 'Esperando al culto';
+        waitDesc.textContent = 'Aún no hay una sala abierta. Ingresarás automáticamente en cuanto inicie el culto.';
+        btnReingresarManual.style.display = 'none';
+      }
+    }
+
+    function guardarNombreYContinuar() {
+      loginError.style.display = 'none';
+      const rawName = memberNameInput.value.trim();
+      if (!rawName) {
+        loginError.textContent = 'Por favor escribe tu nombre para entrar.';
+        loginError.style.display = 'block';
+        return;
+      }
+
+      savedRawName = rawName;
+      localStorage.setItem('ieb_sala_name', savedRawName);
+      exitedManually = false;
+      kickedFromRoom = false;
+      lastWaitNote = '';
+
+      if (salaConfig.open) {
+        entrarSalaHermanos();
+      } else {
+        mostrarPantallaEspera('');
+      }
+    }
+
+    function cambiarNombreGuardado() {
+      mostrarPantallaIngreso();
+    }
+
+    function reingresarManual() {
+      exitedManually = false;
+      kickedFromRoom = false;
+      lastWaitNote = '';
+      if (salaConfig.open) {
+        entrarSalaHermanos();
+      } else {
+        mostrarPantallaEspera('');
+      }
     }
 
     memberNameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (!btnJoinSala.disabled) entrarSalaHermanos();
+        guardarNombreYContinuar();
       }
     });
 
@@ -1070,8 +1325,14 @@
 
     // --- MONITOREO INICIAL DE LA SALA ---
     function iniciarEscuchaConfigSala() {
+      if (savedRawName) {
+        mostrarPantallaEspera('');
+      } else {
+        mostrarPantallaIngreso();
+      }
+
       if (!inicializarFirebase()) {
-        roomWaitText.textContent = 'Sin conexión a internet. Recarga la página.';
+        mostrarPantallaEspera('Sin conexión a internet. Recarga la página.');
         return;
       }
 
@@ -1090,74 +1351,64 @@
           salaConfig = { open: false, allowMic: true, allowCam: true, createdByName: 'Administración' };
         }
 
-        actualizarPantallaEspera();
+        if (!salaConfig.open) {
+          exitedManually = false;
+          kickedFromRoom = false;
+        }
 
         if (inRoom) {
           if (!salaConfig.open && prevOpen) {
-            salirDeSala(false, 'El administrador cerró la sala. ¡Dios te bendiga!');
+            salirDeSala(false, 'El administrador cerró la sala. ¡Dios te bendiga!', false, false);
             return;
           }
           aplicarPermisosEfectivos(true);
+        } else {
+          if (!savedRawName) {
+            mostrarPantallaIngreso();
+          } else if (salaConfig.open && !exitedManually && !kickedFromRoom) {
+            entrarSalaHermanos();
+          } else {
+            mostrarPantallaEspera(lastWaitNote);
+          }
         }
       });
-    }
-
-    function actualizarPantallaEspera() {
-      if (salaConfig.open) {
-        roomWaitBox.classList.add('open');
-        roomWaitText.textContent = 'Sala abierta · Lista para ingresar';
-        btnJoinSala.disabled = false;
-        btnJoinSala.textContent = 'Entrar a la Sala';
-      } else {
-        roomWaitBox.classList.remove('open');
-        roomWaitText.textContent = 'La sala aún no está abierta. Espera a que el administrador la cree...';
-        btnJoinSala.disabled = true;
-        btnJoinSala.textContent = 'Esperando apertura...';
-      }
     }
 
     iniciarEscuchaConfigSala();
 
     // --- INGRESO Y SALIDA DE LA SALA ---
     async function entrarSalaHermanos() {
-      loginError.style.display = 'none';
-      loginNotice.style.display = 'none';
+      if (inRoom) return;
 
       if (!salaConfig.open) {
-        loginError.textContent = 'La sala aún no ha sido abierta.';
-        loginError.style.display = 'block';
+        mostrarPantallaEspera('');
         return;
       }
 
-      const rawName = memberNameInput.value.trim();
-      if (!rawName) {
-        loginError.textContent = 'Por favor escribe tu nombre para entrar.';
-        loginError.style.display = 'block';
+      if (!savedRawName) {
+        mostrarPantallaIngreso();
         return;
       }
 
       if (!inicializarFirebase()) {
-        loginError.textContent = 'Sin conexión. Verifica tu internet e intenta de nuevo.';
-        loginError.style.display = 'block';
+        mostrarPantallaEspera('Sin conexión. Verifica tu internet e intenta de nuevo.');
         return;
       }
 
-      localStorage.setItem('ieb_sala_name', rawName);
-      myDisplayName = rawName.toLowerCase().startsWith('hno') || rawName.toLowerCase().startsWith('hna')
-        ? rawName
-        : 'Hno. ' + rawName;
-
+      myDisplayName = formatearNombreHermano(savedRawName);
       inRoom = true;
       myCamOn = false;
       myMicOn = false;
       myOverrides = { allowMic: null, allowCam: null };
       stageSoundMuted = false;
+      lastWaitNote = '';
 
-      loginOverlay.style.display = 'none';
+      loginOverlay.classList.remove('visible');
+      waitingOverlay.classList.remove('visible');
       activarWakeLock();
       actualizarUIControles();
 
-      // Registrar mi presencia en sala/participants
+      // Registrar presencia en sala/participants
       const myRef = db.ref('sala/participants/' + mySalaId);
       myRef.onDisconnect().remove();
       const ahora = ahoraServidor();
@@ -1182,7 +1433,7 @@
         const data = snap.val();
         if (!data) return;
         if (data.kicked) {
-          salirDeSala(false, 'Has sido retirado de la sala por el administrador.');
+          salirDeSala(false, 'Has sido retirado de la sala por el administrador.', false, true);
           return;
         }
         myOverrides.allowMic = (typeof data.allowMic === 'boolean') ? data.allowMic : null;
@@ -1193,14 +1444,17 @@
       // Conectar al escenario (cámaras y pantalla de admin/index.html)
       iniciarEscuchaNodosEscenario();
 
-      // Escuchar a los demás hermanos para la barra derecha
+      // Escuchar a los demás hermanos
       iniciarEscuchaParticipantes();
     }
 
-    function salirDeSala(pedirConfirmacion = false, mensajeAviso = '') {
+    function salirDeSala(pedirConfirmacion = false, mensajeAviso = '', fueManual = false, fueExpulsado = false) {
       if (pedirConfirmacion && inRoom) {
         if (!confirm('¿Deseas salir de la sala?')) return;
       }
+
+      if (fueManual) exitedManually = true;
+      if (fueExpulsado) kickedFromRoom = true;
 
       inRoom = false;
       liberarWakeLock();
@@ -1236,13 +1490,7 @@
       unmuteBanner.classList.remove('visible');
       actualizarEstadoConexionUI(false, 'Desconectado');
 
-      if (mensajeAviso) {
-        loginNotice.textContent = mensajeAviso;
-        loginNotice.style.display = 'block';
-      } else {
-        loginNotice.style.display = 'none';
-      }
-      loginOverlay.style.display = 'flex';
+      mostrarPantallaEspera(mensajeAviso || '');
     }
 
     function limpiarAlCerrarPestana() {
@@ -1592,7 +1840,6 @@
         if (!inRoom) return;
         stageNodesMap = snap.val() || {};
 
-        // Actualizar etiqueta del escenario desde el nodo admin
         const ahora = ahoraServidor();
         let adminId = null;
         let adminNode = null;
@@ -1620,19 +1867,16 @@
           stageLabelText.textContent = 'Escenario principal';
         }
 
-        // Si el hermano tiene el mic encendido y cambió el admin host, reconectar su audio al nuevo host
         if (myMicOn && stageAdminHostId && stageAdminHostId !== prevAdminHost) {
           iniciarAudioHaciaAdmin();
         }
 
-        // Si el padre actual desapareció, reconectar
         if (stageParentId && !stageNodesMap[stageParentId]) {
           cerrarConexionEscenario(true);
           programarReconexionEscenario(600);
           return;
         }
 
-        // Si no estamos conectados al escenario aún, intentar conectar ahora
         if (!pcStage && !stageConnecting) {
           conectarAlEscenario();
         }
@@ -1660,7 +1904,6 @@
       });
 
       if (candidatos.length === 0) {
-        // Fallback: intentar directo con el admin si existe aunque parezca lleno
         const adminEntry = Object.entries(stageNodesMap).find(([nid, n]) => n && n.role === 'admin' && n.ready);
         if (adminEntry) return { id: adminEntry[0], depth: 0 };
         return null;
@@ -1835,7 +2078,7 @@
       }
     }
 
-    // --- RELAY P2P DEL ESCENARIO (PARA ESCALAR A MUCHOS HERMANOS) ---
+    // --- RELAY P2P DEL ESCENARIO ---
     function registrarNodoRelaySiAplica() {
       if (!db || !inRoom || !stageStream) return;
       const myDepth = stageParentDepth + 1;
@@ -1946,7 +2189,7 @@
       Object.keys(relayChildren).forEach((id) => limpiarRelayHijo(id));
     }
 
-    // --- ENVÍO DE VOZ HACIA admin/index.html CUANDO EL HERMANO HABLA ---
+    // --- ENVÍO DE VOZ HACIA admin/index.html ---
     function cerrarAudioHaciaAdmin(borrarNodo = false) {
       if (db && adminAudioHostId) {
         const ref = db.ref('sala/adminAudio/' + adminAudioHostId + '/' + mySalaId);
@@ -2027,7 +2270,7 @@
       }
     }
 
-    // --- LISTA Y CUADRADITOS SUTILES DE HERMANOS A LA DERECHA ---
+    // --- LISTA Y CUADRADITOS DE HERMANOS ---
     function iniciarEscuchaParticipantes() {
       if (!db) return;
       db.ref('sala/participants').off();
@@ -2126,7 +2369,6 @@
       railCount.textContent = String(total);
       headerCountText.textContent = String(total);
 
-      // Eliminar tiles de hermanos que ya salieron
       Object.keys(tileElements).forEach((uid) => {
         if (!participantsMap[uid]) {
           const t = tileElements[uid];
@@ -2135,7 +2377,6 @@
         }
       });
 
-      // Ordenar: Tú primero, luego hermanos con cámara encendida, luego los demás por orden de llegada
       entries.sort((a, b) => {
         if (a[0] === mySalaId) return -1;
         if (b[0] === mySalaId) return 1;
@@ -2166,12 +2407,7 @@
       });
     }
 
-    // --- CONEXIONES P2P LIGERAS ENTRE HERMANOS (SOLO CUANDO HAY CAM O MIC ACTIVO) ---
-    function obtenerClaveSalaPeer(otherId) {
-      const orden = [mySalaId, otherId].sort();
-      return orden[0] + '__' + orden[1];
-    }
-
+    // --- CONEXIONES P2P LIGERAS ENTRE HERMANOS ---
     function cerrarPeerHermano(otherId) {
       const entry = peerConnections[otherId];
       if (!entry) return;
@@ -2393,7 +2629,6 @@
     function sincronizarConexionesHermanos(forzarReinicio = false) {
       if (!inRoom) return;
 
-      // Cerrar peers que salieron
       Object.keys(peerConnections).forEach((uid) => {
         if (!participantsMap[uid]) cerrarPeerHermano(uid);
       });
