@@ -1605,6 +1605,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
   <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
@@ -4963,7 +4964,7 @@
         : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path></svg>';
     }
 
-    function renderizarCuadraditosAdminSala() {
+    function renderizarCuadraditosAdminSalaLegacy() {
       const listEl = document.getElementById('adminBrothersList');
       const countEl = document.getElementById('adminBrothersCount');
       if (!listEl || !countEl) return;
@@ -5112,7 +5113,7 @@
       delete salaVoiceConnections[uid];
     }
 
-    function detenerAudioHermanosSala() {
+    function detenerAudioHermanosSalaLegacy() {
       if (db) db.ref('sala/adminAudio/' + myAdminId).off();
       Object.keys(salaVoiceConnections).forEach((uid) => limpiarAudioHermanoSala(uid));
       if (salaVADTimer) { clearInterval(salaVADTimer); salaVADTimer = null; }
@@ -5122,7 +5123,7 @@
       }
     }
 
-    function escucharAudioHermanosSala() {
+    function escucharAudioHermanosSalaLegacy() {
       if (!db) return;
       const audioRoot = db.ref('sala/adminAudio/' + myAdminId);
       audioRoot.off();
@@ -5222,7 +5223,7 @@
       });
     }
 
-    function toggleEscucharAudioSala() {
+    function toggleEscucharAudioSalaLegacy() {
       salaAudioEnabled = !salaAudioEnabled;
       const sw = document.getElementById('salaSwitchHear');
       if (sw) sw.classList.toggle('on', salaAudioEnabled);
@@ -5606,6 +5607,413 @@
         listEl.appendChild(row);
       });
     }
+
+
+    // ================================================================
+    // LIVEKIT SFU — receptor de cámaras y micrófonos de los hermanos.
+    // La emisión del escenario principal, grabación, chat y permisos Firebase
+    // permanecen usando la implementación existente.
+    // ================================================================
+const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
+    const LIVEKIT_API_KEY = 'APIJc6som5etL27';
+    // ATENCIÓN: esta variante de prueba firma tokens en el navegador.
+    // El API Secret será visible para cualquier persona que pueda abrir este HTML.
+    const LIVEKIT_API_SECRET = 'mO8xx5aBCBJirQMiVK6m6Iu8vmUL2BZSXbRGz969mZE';
+    const LIVEKIT_ROOM_NAME = 'ieb-cuerpo-cristo-sala-principal';
+
+    function liveKitAdminBase64UrlBytes(bytes) {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+      }
+      return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    }
+
+    function liveKitAdminBase64UrlJson(value) {
+      return liveKitAdminBase64UrlBytes(new TextEncoder().encode(JSON.stringify(value)));
+    }
+
+    async function liveKitAdminCrearToken(identity, name, role) {
+      if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
+        throw new Error('LiveKit necesita HTTPS y Web Crypto habilitado en este navegador.');
+      }
+      const now = Math.floor(Date.now() / 1000);
+      const isAdminViewer = role === 'admin';
+      const header = liveKitAdminBase64UrlJson({ alg: 'HS256', typ: 'JWT' });
+      const payload = liveKitAdminBase64UrlJson({
+        iss: LIVEKIT_API_KEY,
+        sub: String(identity),
+        name: String(name || (isAdminViewer ? 'Administración' : 'Hermano')).slice(0, 80),
+        nbf: now - 5,
+        iat: now,
+        exp: now + 60 * 60,
+        video: {
+          room: LIVEKIT_ROOM_NAME,
+          roomJoin: true,
+          canPublish: !isAdminViewer,
+          canSubscribe: true,
+          canPublishData: false
+        }
+      });
+      const signingInput = header + '.' + payload;
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(LIVEKIT_API_SECRET),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      const signature = new Uint8Array(await crypto.subtle.sign(
+        'HMAC', cryptoKey, new TextEncoder().encode(signingInput)
+      ));
+      return signingInput + '.' + liveKitAdminBase64UrlBytes(signature);
+    }
+    let liveKitAdminRoom = null;
+    let liveKitAdminConnectPromise = null;
+    let liveKitAdminFallbackToP2P = false;
+    let liveKitAdminClosing = false;
+    let liveKitAdminReconnectTimer = null;
+    let liveKitAdminReconnectAttempts = 0;
+    const liveKitAdminTracks = Object.create(null);
+    let liveKitAdminActiveSpeakerIds = new Set();
+    const liveKitAdminAudioElements = Object.create(null);
+
+    function liveKitAdminConfigurado() {
+      return /^wss:\/\//i.test(LIVEKIT_URL)
+        && !!LIVEKIT_API_KEY && !!LIVEKIT_API_SECRET;
+    }
+
+    function obtenerSDKLiveKitAdmin() {
+      return window.LivekitClient || window.LiveKitClient || null;
+    }
+
+    async function solicitarTokenLiveKitAdmin() {
+      if (!liveKitAdminConfigurado()) throw new Error('Faltan las credenciales de LiveKit.');
+      const token = await liveKitAdminCrearToken(myAdminId, myDisplayName || 'Administración', 'admin');
+      return { url: LIVEKIT_URL, token };
+    }
+
+    function obtenerEntryTracksLiveKitAdmin(uid) {
+      if (!liveKitAdminTracks[uid]) {
+        liveKitAdminTracks[uid] = { video: null, audio: null, videoReady: false, isSpeaking: false };
+      }
+      return liveKitAdminTracks[uid];
+    }
+
+    function aplicarVideoLiveKitAdmin(uid) {
+      const entry = liveKitAdminTracks[uid];
+      const obj = salaAdminTileElements[uid];
+      if (!entry || !obj || !obj.videoEl) return;
+      if (entry.video && obj.liveKitVideoTrack !== entry.video) {
+        try { if (obj.liveKitVideoTrack) obj.liveKitVideoTrack.detach(obj.videoEl); } catch (_) {}
+        try {
+          entry.video.attach(obj.videoEl);
+          obj.liveKitVideoTrack = entry.video;
+          obj.videoEl.muted = true;
+          obj.videoEl.autoplay = true;
+          obj.videoEl.playsInline = true;
+          obj.videoEl.play().catch(() => {});
+        } catch (error) { console.warn('LiveKit admin video:', error); }
+        const refresh = () => {
+          if (obj.liveKitVideoTrack !== entry.video) return;
+          const mediaTrack = entry.video && entry.video.mediaStreamTrack;
+          entry.videoReady = !!(mediaTrack && mediaTrack.readyState === 'live'
+            && !mediaTrack.muted && obj.videoEl.videoWidth > 0);
+          actualizarVideoTileHermanoSala(uid, {
+            remoteVideoTrack: mediaTrack,
+            videoReady: entry.videoReady
+          });
+        };
+        obj.videoEl.onloadeddata = refresh;
+        obj.videoEl.onplaying = refresh;
+      }
+      const mediaTrack = entry.video && entry.video.mediaStreamTrack;
+      entry.videoReady = !!(mediaTrack && mediaTrack.readyState === 'live'
+        && !mediaTrack.muted && obj.videoEl.videoWidth > 0);
+      actualizarVideoTileHermanoSala(uid, {
+        remoteVideoTrack: mediaTrack || null,
+        videoReady: entry.videoReady
+      });
+    }
+
+    function aplicarAudioLiveKitAdmin(uid) {
+      const entry = liveKitAdminTracks[uid];
+      if (!entry || !entry.audio) return;
+      let audioEl = liveKitAdminAudioElements[uid];
+      if (!audioEl) {
+        audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        audioEl.volume = 1;
+        audioEl.muted = !salaAudioEnabled;
+        audioEl.style.display = 'none';
+        audioEl.setAttribute('playsinline', '');
+        audioEl.setAttribute('webkit-playsinline', '');
+        document.body.appendChild(audioEl);
+        liveKitAdminAudioElements[uid] = audioEl;
+      }
+      if (entry.audioEl !== audioEl || entry.audioElTrack !== entry.audio) {
+        try { if (entry.audioElTrack) entry.audioElTrack.detach(audioEl); } catch (_) {}
+        try {
+          entry.audio.attach(audioEl);
+          entry.audioEl = audioEl;
+          entry.audioElTrack = entry.audio;
+        } catch (error) { console.warn('LiveKit admin audio:', error); }
+      }
+      audioEl.muted = !salaAudioEnabled;
+      audioEl.volume = 1;
+      audioEl.play().catch(() => {
+        const unlock = () => {
+          if (liveKitAdminAudioElements[uid] === audioEl && salaAudioEnabled) {
+            audioEl.muted = false;
+            audioEl.play().catch(() => {});
+          }
+        };
+        document.addEventListener('pointerdown', unlock, { once: true });
+        document.addEventListener('touchstart', unlock, { once: true, passive: true });
+      });
+    }
+
+    function aplicarTracksLiveKitAdmin(uid) {
+      aplicarVideoLiveKitAdmin(uid);
+      aplicarAudioLiveKitAdmin(uid);
+      const entry = liveKitAdminTracks[uid];
+      const obj = salaAdminTileElements[uid];
+      if (!entry || !obj) return;
+      const participante = salaParticipantsMap[uid];
+      const speaking = !!(participante && participante.micOn && entry.isSpeaking);
+      obj.tile.classList.toggle('speaking', speaking);
+      obj.tile.classList.toggle('mic-active', !!(participante && participante.micOn));
+      pintarMicTileAdmin(obj.micBadge, !!(participante && participante.micOn), speaking);
+    }
+
+    function manejarTrackLiveKitAdmin(track, publication, participant) {
+      if (!track || !participant || !participant.identity) return;
+      const uid = participant.identity;
+      const entry = obtenerEntryTracksLiveKitAdmin(uid);
+      if (track.kind === 'video') entry.video = track;
+      else if (track.kind === 'audio') entry.audio = track;
+      aplicarTracksLiveKitAdmin(uid);
+    }
+
+    function quitarTrackLiveKitAdmin(track, publication, participant) {
+      if (!track || !participant || !participant.identity) return;
+      const uid = participant.identity;
+      const entry = liveKitAdminTracks[uid];
+      if (!entry) return;
+      const obj = salaAdminTileElements[uid];
+      if (entry.video === track) {
+        try { track.detach(obj && obj.videoEl); } catch (_) {}
+        if (obj && obj.videoEl) {
+          obj.videoEl.pause();
+          obj.videoEl.srcObject = null;
+          obj.videoEl.onloadeddata = null;
+          obj.videoEl.onplaying = null;
+          obj.liveKitVideoTrack = null;
+          obj.tile.classList.remove('cam-live');
+        }
+        entry.video = null;
+        entry.videoReady = false;
+      }
+      if (entry.audio === track) {
+        const audioEl = liveKitAdminAudioElements[uid];
+        try { track.detach(audioEl); } catch (_) {}
+        if (audioEl) {
+          audioEl.pause();
+          audioEl.srcObject = null;
+        }
+        entry.audio = null;
+        entry.audioElTrack = null;
+      }
+      if (!entry.video && !entry.audio) {
+        const audioEl = liveKitAdminAudioElements[uid];
+        if (audioEl) { audioEl.pause(); audioEl.remove(); delete liveKitAdminAudioElements[uid]; }
+        delete liveKitAdminTracks[uid];
+      }
+      renderizarCuadraditosAdminSalaLegacy();
+      actualizarIndicadoresLiveKitAdmin();
+    }
+
+    function actualizarIndicadoresLiveKitAdmin() {
+      Object.entries(salaAdminTileElements).forEach(([uid, obj]) => {
+        if (!obj) return;
+        const participant = salaParticipantsMap[uid];
+        const micOn = !!(participant && participant.micOn);
+        const entry = liveKitAdminTracks[uid];
+        const speaking = !!(micOn && entry && entry.isSpeaking);
+        obj.tile.classList.toggle('mic-active', micOn);
+        obj.tile.classList.toggle('speaking', speaking);
+        pintarMicTileAdmin(obj.micBadge, micOn, speaking);
+        if (entry) aplicarVideoLiveKitAdmin(uid);
+      });
+    }
+
+    function actualizarActividadLiveKitAdmin(speakers) {
+      const active = new Set((speakers || []).map(p => p.identity));
+      liveKitAdminActiveSpeakerIds = active;
+      Object.entries(liveKitAdminTracks).forEach(([uid, entry]) => {
+        entry.isSpeaking = active.has(uid);
+      });
+      actualizarIndicadoresLiveKitAdmin();
+    }
+
+    function limpiarParticipanteLiveKitAdmin(participant) {
+      if (!participant || !participant.identity) return;
+      const uid = participant.identity;
+      const entry = liveKitAdminTracks[uid];
+      if (entry) {
+        if (entry.video) quitarTrackLiveKitAdmin(entry.video, null, participant);
+        if (entry.audio) quitarTrackLiveKitAdmin(entry.audio, null, participant);
+      }
+      const audioEl = liveKitAdminAudioElements[uid];
+      if (audioEl) { audioEl.pause(); audioEl.remove(); delete liveKitAdminAudioElements[uid]; }
+      delete liveKitAdminTracks[uid];
+      liveKitAdminActiveSpeakerIds.delete(uid);
+      actualizarIndicadoresLiveKitAdmin();
+    }
+
+    async function conectarLiveKitAdmin() {
+      if (!liveKitAdminConfigurado()) return null;
+      if (liveKitAdminRoom) return liveKitAdminRoom;
+      if (liveKitAdminConnectPromise) return liveKitAdminConnectPromise;
+      liveKitAdminFallbackToP2P = false;
+      liveKitAdminConnectPromise = (async () => {
+        const sdk = obtenerSDKLiveKitAdmin();
+        if (!sdk || !sdk.Room || !sdk.RoomEvent) throw new Error('No se pudo cargar el SDK de LiveKit.');
+        const auth = await solicitarTokenLiveKitAdmin();
+        const room = new sdk.Room({ adaptiveStream: true, dynacast: true });
+        room.on(sdk.RoomEvent.TrackSubscribed, manejarTrackLiveKitAdmin);
+        room.on(sdk.RoomEvent.TrackUnsubscribed, quitarTrackLiveKitAdmin);
+        room.on(sdk.RoomEvent.ParticipantDisconnected, limpiarParticipanteLiveKitAdmin);
+        room.on(sdk.RoomEvent.ActiveSpeakersChanged, actualizarActividadLiveKitAdmin);
+        if (sdk.RoomEvent.Reconnected) {
+          room.on(sdk.RoomEvent.Reconnected, () => {
+            liveKitAdminReconnectAttempts = 0;
+            room.remoteParticipants.forEach((participant) => {
+              participant.trackPublications.forEach((publication) => {
+                if (publication && publication.isSubscribed && publication.track) {
+                  manejarTrackLiveKitAdmin(publication.track, publication, participant);
+                }
+              });
+            });
+            renderizarCuadraditosAdminSala();
+          });
+        }
+        room.on(sdk.RoomEvent.Disconnected, () => {
+          if (liveKitAdminRoom !== room || liveKitAdminClosing) return;
+          liveKitAdminRoom = null;
+          if (isSalaBroadcaster && salaConfigState.open && !liveKitAdminReconnectTimer && liveKitAdminReconnectAttempts < 8) {
+            liveKitAdminReconnectAttempts++;
+            liveKitAdminReconnectTimer = setTimeout(() => {
+              liveKitAdminReconnectTimer = null;
+              conectarLiveKitAdmin().catch(() => {});
+            }, Math.min(12000, 1500 * liveKitAdminReconnectAttempts));
+          }
+        });
+        await room.connect(auth.url, auth.token);
+        if (!isSalaBroadcaster || !salaConfigState.open) {
+          await room.disconnect();
+          return null;
+        }
+        liveKitAdminRoom = room;
+        liveKitAdminReconnectAttempts = 0;
+        // Recupera también las publicaciones ya activas antes de que admin entrara.
+        room.remoteParticipants.forEach((participant) => {
+          participant.trackPublications.forEach((publication) => {
+            if (publication && publication.isSubscribed && publication.track) {
+              manejarTrackLiveKitAdmin(publication.track, publication, participant);
+            }
+          });
+        });
+        renderizarCuadraditosAdminSala();
+        return room;
+      })();
+      try {
+        return await liveKitAdminConnectPromise;
+      } catch (error) {
+        console.error('LiveKit admin: conexión fallida; se conserva el receptor WebRTC anterior.', error);
+        liveKitAdminFallbackToP2P = true;
+        if (isSalaBroadcaster && salaConfigState.open && !liveKitAdminReconnectTimer && liveKitAdminReconnectAttempts < 5) {
+          liveKitAdminReconnectAttempts++;
+          liveKitAdminReconnectTimer = setTimeout(() => {
+            liveKitAdminReconnectTimer = null;
+            conectarLiveKitAdmin().catch(() => {});
+          }, Math.min(15000, 2500 * liveKitAdminReconnectAttempts));
+        }
+        return null;
+      } finally {
+        liveKitAdminConnectPromise = null;
+      }
+    }
+
+    async function cerrarLiveKitAdmin() {
+      if (liveKitAdminReconnectTimer) {
+        clearTimeout(liveKitAdminReconnectTimer);
+        liveKitAdminReconnectTimer = null;
+      }
+      const room = liveKitAdminRoom;
+      liveKitAdminClosing = true;
+      liveKitAdminRoom = null;
+      liveKitAdminActiveSpeakerIds.clear();
+      liveKitAdminReconnectAttempts = 0;
+      Object.entries(liveKitAdminTracks).forEach(([uid, entry]) => {
+        if (entry.video) {
+          try { entry.video.detach(salaAdminTileElements[uid] && salaAdminTileElements[uid].videoEl); } catch (_) {}
+        }
+      });
+      Object.entries(liveKitAdminAudioElements).forEach(([uid, audioEl]) => {
+        try { audioEl.pause(); audioEl.srcObject = null; audioEl.remove(); } catch (_) {}
+        delete liveKitAdminAudioElements[uid];
+      });
+      Object.keys(liveKitAdminTracks).forEach(uid => delete liveKitAdminTracks[uid]);
+      Object.values(salaAdminTileElements).forEach(obj => {
+        if (!obj || !obj.videoEl) return;
+        obj.videoEl.pause();
+        obj.videoEl.srcObject = null;
+        obj.videoEl.onloadeddata = null;
+        obj.videoEl.onplaying = null;
+        obj.liveKitVideoTrack = null;
+        obj.tile.classList.remove('cam-live', 'speaking');
+      });
+      if (room) { try { await room.disconnect(); } catch (_) {} }
+      liveKitAdminConnectPromise = null;
+      liveKitAdminClosing = false;
+    }
+
+    // El receptor antiguo queda disponible como respaldo para usuarios que,
+    // temporalmente, no puedan obtener token o cargar el SDK.
+    function escucharAudioHermanosSala() {
+      if (!liveKitAdminConfigurado()) return escucharAudioHermanosSalaLegacy();
+      conectarLiveKitAdmin().catch(() => {});
+      escucharAudioHermanosSalaLegacy();
+    }
+
+    function detenerAudioHermanosSala() {
+      detenerAudioHermanosSalaLegacy();
+      cerrarLiveKitAdmin();
+    }
+
+    function renderizarCuadraditosAdminSala() {
+      renderizarCuadraditosAdminSalaLegacy();
+      if (liveKitAdminConfigurado() && !liveKitAdminFallbackToP2P) {
+        Object.keys(liveKitAdminTracks).forEach(aplicarTracksLiveKitAdmin);
+        actualizarIndicadoresLiveKitAdmin();
+      }
+    }
+
+    function toggleEscucharAudioSala() {
+      const result = toggleEscucharAudioSalaLegacy();
+      Object.entries(liveKitAdminAudioElements).forEach(([uid, audioEl]) => {
+        audioEl.muted = !salaAudioEnabled;
+        audioEl.volume = 1;
+        if (salaAudioEnabled) audioEl.play().catch(() => {});
+      });
+      return result;
+    }
+
+    window.addEventListener('pagehide', () => { cerrarLiveKitAdmin(); });
+    window.addEventListener('beforeunload', () => { cerrarLiveKitAdmin(); });
+
   </script>
 </body>
 </html>
