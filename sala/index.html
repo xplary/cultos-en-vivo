@@ -1132,6 +1132,7 @@
     // Estado general
     let db = null;
     let serverOffset = 0;
+    let serverOffsetReady = false;
     let inRoom = false;
     let savedRawName = (localStorage.getItem('ieb_sala_name') || '').trim();
     let myDisplayName = 'Hermano';
@@ -1285,6 +1286,7 @@
           db = firebase.database();
           db.ref('.info/serverTimeOffset').on('value', (snap) => {
             serverOffset = snap.val() || 0;
+            serverOffsetReady = true;
           });
           return true;
         }
@@ -1593,6 +1595,10 @@
         }
         renderizarCuadraditosHermanos();
         sincronizarConexionesHermanos();
+        reanudarAudioSalaPorInteraccion();
+        Object.entries(peerConnections).forEach(([uid, entry]) => {
+          if (entry && entry.pc) reconciliarMediaRemotaPeer(uid, entry, entry.pc);
+        });
         if (db) {
           db.ref('sala/participants/' + mySalaId + '/lastSeen').set(ahoraServidor()).catch(() => {});
         }
@@ -2438,6 +2444,104 @@
     }
 
     // --- LISTA Y CUADRADITOS DE HERMANOS ---
+    function reanudarAudioSalaPorInteraccion() {
+      if (salaVADAudioContext && salaVADAudioContext.state === 'suspended') {
+        salaVADAudioContext.resume().catch(() => {});
+      }
+      Object.values(tileElements).forEach((obj) => {
+        if (obj && obj.audioEl && obj.audioEl.paused && obj.audioEl.srcObject) {
+          obj.audioEl.play().catch(() => {});
+        }
+      });
+    }
+
+    // En móviles el AudioContext puede suspenderse aunque WebRTC ya reciba voz.
+    // Se reanuda al primer toque/clic del usuario, sin reproducir sonidos extra.
+    document.addEventListener('pointerdown', reanudarAudioSalaPorInteraccion, true);
+    document.addEventListener('touchstart', reanudarAudioSalaPorInteraccion, { capture: true, passive: true });
+
+    function reconciliarMediaRemotaPeer(uid, entry, pc) {
+      if (!entry || !pc || entry.pc !== pc || peerConnections[uid] !== entry) return null;
+      if (!entry.remoteMedia) entry.remoteMedia = new MediaStream();
+      if (!entry.boundRemoteTracks) entry.boundRemoteTracks = new WeakSet();
+
+      const stream = entry.remoteMedia;
+      const receivers = typeof pc.getReceivers === 'function' ? pc.getReceivers() : [];
+      const receivedTracks = receivers
+        .map((receiver) => receiver && receiver.track)
+        .filter((track) => track && (track.kind === 'audio' || track.kind === 'video') && track.readyState !== 'ended');
+
+      // Quita únicamente pistas terminadas; las pistas muted se mantienen para
+      // que puedan volver a emitir cuando el otro hermano encienda su dispositivo.
+      stream.getTracks().forEach((track) => {
+        if (track.readyState === 'ended') {
+          try { stream.removeTrack(track); } catch (_) {}
+        }
+      });
+
+      receivedTracks.forEach((track) => {
+        if (!stream.getTracks().includes(track)) {
+          try { stream.addTrack(track); } catch (_) {}
+        }
+        if (!entry.boundRemoteTracks.has(track) && typeof track.addEventListener === 'function') {
+          entry.boundRemoteTracks.add(track);
+          track.addEventListener('unmute', () => {
+            if (peerConnections[uid] !== entry || entry.pc !== pc) return;
+            reconciliarMediaRemotaPeer(uid, entry, pc);
+            const tile = tileElements[uid];
+            if (tile && tile.audioEl && track.kind === 'audio') {
+              prepararSalidaAudioRemoto(tile.audioEl);
+              tile.audioEl.play().catch(() => {});
+            }
+          });
+          track.addEventListener('ended', () => {
+            if (peerConnections[uid] !== entry || entry.pc !== pc) return;
+            reconciliarMediaRemotaPeer(uid, entry, pc);
+          });
+        }
+      });
+
+      aplicarMediaRemotaATile(uid, stream);
+      return receivedTracks;
+    }
+
+    function programarComprobacionMediaPeer(uid, entry) {
+      if (!entry || !entry.pc || peerConnections[uid] !== entry) return;
+      const estadoRemoto = participantsMap[uid];
+      if (!estadoRemoto || (!estadoRemoto.camOn && !estadoRemoto.micOn)) {
+        if (entry.mediaCheckTimer) clearTimeout(entry.mediaCheckTimer);
+        entry.mediaCheckTimer = null;
+        entry.mediaCheckSignature = null;
+        return;
+      }
+      const firma = [!!estadoRemoto.camOn, !!estadoRemoto.micOn, estadoRemoto.mediaVersion || 0].join(':');
+      if (entry.mediaCheckSignature === firma) return;
+      entry.mediaCheckSignature = firma;
+      if (entry.mediaCheckTimer) clearTimeout(entry.mediaCheckTimer);
+
+      entry.mediaCheckTimer = setTimeout(() => {
+        entry.mediaCheckTimer = null;
+        if (!inRoom || peerConnections[uid] !== entry || !entry.pc) return;
+        const estadoActual = participantsMap[uid];
+        if (!estadoActual || [!!estadoActual.camOn, !!estadoActual.micOn, estadoActual.mediaVersion || 0].join(':') !== firma) return;
+        const pc = entry.pc;
+        const tracks = reconciliarMediaRemotaPeer(uid, entry, pc) || [];
+        const faltaVideo = !!estadoActual.camOn && !tracks.some((track) => track.kind === 'video' && track.readyState !== 'ended');
+        const faltaAudio = !!estadoActual.micOn && !tracks.some((track) => track.kind === 'audio' && track.readyState !== 'ended');
+
+        // Recuperación acotada: solo el iniciador determinista vuelve a ofrecer
+        // si el SDP no llegó a crear el receiver esperado. Evita bucles y que
+        // ambos extremos reinicien la misma conexión al mismo tiempo.
+        if ((faltaVideo || faltaAudio) && entry.soyCaller && entry.mediaRecoverySignature !== firma
+            && (entry.mediaRecoveryAttempts || 0) < 2
+            && pc.signalingState !== 'closed') {
+          entry.mediaRecoverySignature = firma;
+          entry.mediaRecoveryAttempts = (entry.mediaRecoveryAttempts || 0) + 1;
+          lanzarOfferHermano(uid, entry);
+        }
+      }, 6500);
+    }
+
     function iniciarEscuchaParticipantes() {
       if (!db) return;
       db.ref('sala/participants').off();
@@ -2449,13 +2553,26 @@
 
         Object.entries(raw).forEach(([uid, data]) => {
           if (!data || data.kicked) return;
-          const inactivo = data.lastSeen ? (ahora - data.lastSeen) : 0;
-          if (uid === mySalaId || inactivo < 30000) {
+          // No filtrar participantes por reloj local hasta recibir el desfase
+          // real del servidor; evita que un reloj adelantado o lento oculte a
+          // quienes acaban de ingresar.
+          const inactivo = data.lastSeen ? (ahora - Number(data.lastSeen)) : 0;
+          if (uid === mySalaId || !serverOffsetReady || !data.lastSeen || inactivo < 30000) {
             activos[uid] = data;
           }
         });
 
         participantsMap = activos;
+        // Algunos navegadores pueden entregar ontrack antes de crear el tile o
+        // no notificarlo a tiempo cuando el transceptor se creó sin pista.
+        // Reconciliamos desde los receivers del RTCPeerConnection en cada
+        // actualización de presencia, sin crear conexiones adicionales.
+        Object.entries(peerConnections).forEach(([uid, entry]) => {
+          if (entry && entry.pc) {
+            reconciliarMediaRemotaPeer(uid, entry, entry.pc);
+            programarComprobacionMediaPeer(uid, entry);
+          }
+        });
         if (!participantsRenderFrame) {
           participantsRenderFrame = requestAnimationFrame(() => {
             participantsRenderFrame = 0;
@@ -2475,7 +2592,9 @@
       const video = document.createElement('video');
       video.autoplay = true;
       video.playsInline = true;
-      video.muted = isSelf;
+      // El audio remoto se reproduce en audioEl; silenciar el elemento de
+      // video permite autoplay móvil y evita duplicar audio/eco.
+      video.muted = true;
       if (isSelf) video.classList.add('mirrored');
 
       const avatar = document.createElement('div');
@@ -2581,6 +2700,7 @@
         analyser.connect(silentGain);
         silentGain.connect(ctx.destination);
 
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         obj.vadTrack = track;
         obj.vadSource = source;
         obj.vadAnalyser = analyser;
@@ -2727,6 +2847,7 @@
       if (!entry) return;
       if (entry.reconnectTimer) clearTimeout(entry.reconnectTimer);
       if (entry.handshakeTimer) clearTimeout(entry.handshakeTimer);
+      if (entry.mediaCheckTimer) clearTimeout(entry.mediaCheckTimer);
       if (db && entry.roomPath) {
         db.ref(entry.roomPath + '/offer').off();
         db.ref(entry.roomPath + '/answer').off();
@@ -2759,6 +2880,7 @@
     function vigilarEstadoPeerHermano(otherId, entry, pc) {
       const revisar = () => {
         if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
+        reconciliarMediaRemotaPeer(otherId, entry, pc);
         const estado = pc.connectionState || pc.iceConnectionState;
         if (estado === 'connected' || estado === 'completed') {
           if (entry.reconnectTimer) {
@@ -2861,6 +2983,8 @@
         vTracks.forEach((track) => {
           if (!tileObj.remoteVideoStream.getTracks().includes(track)) tileObj.remoteVideoStream.addTrack(track);
         });
+        tileObj.video.muted = true;
+        tileObj.video.playsInline = true;
         if (tileObj.video.srcObject !== tileObj.remoteVideoStream) {
           tileObj.video.srcObject = tileObj.remoteVideoStream;
         }
@@ -2882,6 +3006,7 @@
           if (!tileObj.remoteAudioStream.getTracks().includes(track)) tileObj.remoteAudioStream.addTrack(track);
         });
         iniciarDetectorVozTile(otherId, aTracks[0]);
+        reanudarAudioSalaPorInteraccion();
         if (tileObj.audioEl.srcObject !== tileObj.remoteAudioStream) {
           tileObj.audioEl.srcObject = tileObj.remoteAudioStream;
         }
@@ -2913,7 +3038,12 @@
         creatingOffer: false,
         reconnectTimer: null,
         handshakeTimer: null,
-        retryAttempts: 0
+        retryAttempts: 0,
+        mediaCheckTimer: null,
+        mediaRecoveryAttempts: 0,
+        mediaRecoverySignature: null,
+        mediaCheckSignature: null,
+        boundRemoteTracks: new WeakSet()
       };
       peerConnections[otherId] = entry;
 
@@ -2957,6 +3087,7 @@
         entry.pc = pc;
         const iceQueue = [];
         const remoteMedia = entry.remoteMedia = new MediaStream();
+        entry.boundRemoteTracks = new WeakSet();
 
         await adjuntarTracksLocalesAPeer(pc);
         if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
@@ -2972,7 +3103,7 @@
         pc.ontrack = (ev) => {
           if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
           if (!remoteMedia.getTracks().includes(ev.track)) remoteMedia.addTrack(ev.track);
-          aplicarMediaRemotaATile(otherId, remoteMedia);
+          reconciliarMediaRemotaPeer(otherId, entry, pc);
         };
 
         await db.ref(roomPath).remove();
@@ -2981,6 +3112,7 @@
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         await db.ref(roomPath + '/offer').set({ offerId, type: offer.type, sdp: offer.sdp });
+        programarComprobacionMediaPeer(otherId, entry);
 
         // Si el otro extremo no responde, se vuelve a ofrecer sin pedirle al
         // hermano que recargue la página.
@@ -2997,6 +3129,8 @@
           if (!data || data.offerId !== offerId || peerConnections[otherId] !== entry || entry.pc !== pc || pc.currentRemoteDescription) return;
           try {
             await pc.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
+            reconciliarMediaRemotaPeer(otherId, entry, pc);
+            actualizarTracksLocalesEnPeers();
             if (entry.handshakeTimer) {
               clearTimeout(entry.handshakeTimer);
               entry.handshakeTimer = null;
@@ -3047,6 +3181,7 @@
         entry.pc = pc;
         const iceQueue = [];
         const remoteMedia = entry.remoteMedia = new MediaStream();
+        entry.boundRemoteTracks = new WeakSet();
 
         pc.onicecandidate = (e) => {
           if (e.candidate && peerConnections[otherId] === entry && entry.pc === pc && entry.lastOfferId === offerId) {
@@ -3057,7 +3192,7 @@
         pc.ontrack = (ev) => {
           if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
           if (!remoteMedia.getTracks().includes(ev.track)) remoteMedia.addTrack(ev.track);
-          aplicarMediaRemotaATile(otherId, remoteMedia);
+          reconciliarMediaRemotaPeer(otherId, entry, pc);
         };
 
         try {
@@ -3066,6 +3201,9 @@
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           await db.ref(roomPath + '/answer').set({ offerId, type: answer.type, sdp: answer.sdp });
+          reconciliarMediaRemotaPeer(otherId, entry, pc);
+          actualizarTracksLocalesEnPeers();
+          programarComprobacionMediaPeer(otherId, entry);
 
           db.ref(roomPath + '/callerCandidates').on('child_added', async (cSnap) => {
             const item = cSnap.val();
