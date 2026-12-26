@@ -985,6 +985,27 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .sala-stage-status {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 11.5px !important;
+      font-weight: 700;
+    }
+    .sala-stage-status.active { display: flex; }
+    .sala-stage-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.85);
+      flex-shrink: 0;
+    }
     .sala-perms-box {
       display: flex;
       flex-direction: column;
@@ -1185,6 +1206,11 @@
         <button type="button" id="salaCopyLinkBtn" class="sala-copy-btn" onclick="copiarEnlaceSala()">Copiar link</button>
       </div>
 
+      <div id="salaStageStatus" class="sala-stage-status">
+        <span class="sala-stage-status-dot"></span>
+        <span id="salaStageStatusText">Mostrando cámaras y pantalla en /sala</span>
+      </div>
+
       <div class="sala-perms-box">
         <div class="sala-perm-row">
           <span>Permitir micrófono a hermanos</span>
@@ -1193,6 +1219,10 @@
         <div class="sala-perm-row">
           <span>Permitir cámara a hermanos</span>
           <button type="button" id="salaSwitchCam" class="sala-switch" onclick="togglePermisoGlobalSala('cam')" aria-label="Permitir cámara"></button>
+        </div>
+        <div class="sala-perm-row">
+          <span>Escuchar audio de hermanos</span>
+          <button type="button" id="salaSwitchHear" class="sala-switch on" onclick="toggleEscucharAudioSala()" aria-label="Escuchar audio de hermanos"></button>
         </div>
       </div>
 
@@ -1406,6 +1436,8 @@
     const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const MAX_DIRECT_VIEWERS = isMobileDevice ? 4 : 16;
     const MAX_DIRECT_VIEWERS_SCREEN = isMobileDevice ? 2 : 6;
+    const MAX_SALA_STAGE_DIRECT = isMobileDevice ? 4 : 12;
+    const MAX_SALA_STAGE_DIRECT_SCREEN = isMobileDevice ? 2 : 6;
     const ECO_MEET_BITRATE = 520000;
     const SCREEN_MEET_BITRATE = 2000000;
     const ECO_FPS = 25;
@@ -1583,10 +1615,15 @@
             serverOffset = snap.val() || 0;
           });
           db.ref('.info/connected').on('value', (snap) => {
-            if (snap.val() === true && isBroadcaster && isLive) {
-              db.ref('stream/isLive').onDisconnect().set(false);
-              db.ref('stream/viewerCount').onDisconnect().set(0);
-              registrarNodoRaizAdmin().catch(() => {});
+            if (snap.val() === true) {
+              if (isBroadcaster && isLive) {
+                db.ref('stream/isLive').onDisconnect().set(false);
+                db.ref('stream/viewerCount').onDisconnect().set(0);
+                registrarNodoRaizAdmin().catch(() => {});
+              }
+              if (isSalaBroadcaster && salaConfigState && salaConfigState.open) {
+                registrarNodoStageSala().catch(() => {});
+              }
             }
           });
           return true;
@@ -2028,8 +2065,40 @@
       });
     }
 
+    function obtenerBitrateSalaOptimo() {
+      const count = Object.keys(salaStageConnections).length;
+      if (alguienCompartiendoPantalla()) {
+        if (isMobileDevice) return count <= 2 ? 1500000 : 1100000;
+        if (count <= 3) return 2600000;
+        if (count <= 6) return 2100000;
+        return 1600000;
+      }
+      if (isMobileDevice) {
+        if (count <= 2) return 700000;
+        if (count === 3) return 580000;
+        return 480000;
+      }
+      if (count <= 6) return 850000;
+      if (count <= 11) return 620000;
+      return 480000;
+    }
+
+    function obtenerMaxSlotsSalaActual() {
+      return alguienCompartiendoPantalla() ? MAX_SALA_STAGE_DIRECT_SCREEN : MAX_SALA_STAGE_DIRECT;
+    }
+
+    function reajustarBitrateSalaStage() {
+      const bitrate = obtenerBitrateSalaOptimo();
+      Object.values(salaStageConnections).forEach((entry) => {
+        if (entry && entry.pc && (entry.pc.iceConnectionState === 'connected' || entry.pc.iceConnectionState === 'completed')) {
+          optimizarCalidadVideo(entry.pc, bitrate);
+        }
+      });
+    }
+
     function reajustarBitrateTodasLasConexiones() {
       reajustarBitrateViewers();
+      reajustarBitrateSalaStage();
       if (pcMeet && (pcMeet.iceConnectionState === 'connected' || pcMeet.iceConnectionState === 'completed')) {
         optimizarCalidadVideo(pcMeet, isSharingScreen ? SCREEN_MEET_BITRATE : ECO_MEET_BITRATE);
       }
@@ -2044,6 +2113,11 @@
       }
       if (activeStream === localStream) {
         Object.values(viewerConnections).forEach((entry) => {
+          if (!entry || !entry.pc) return;
+          const sender = entry.pc.getSenders().find(s => s.track && s.track.kind === kind);
+          if (sender) tareas.push(sender.replaceTrack(newTrack).catch(() => {}));
+        });
+        Object.values(salaStageConnections).forEach((entry) => {
           if (!entry || !entry.pc) return;
           const sender = entry.pc.getSenders().find(s => s.track && s.track.kind === kind);
           if (sender) tareas.push(sender.replaceTrack(newTrack).catch(() => {}));
@@ -2196,6 +2270,12 @@
       if (wakeLock) {
         wakeLock.release().catch(() => {});
         wakeLock = null;
+      }
+    }
+
+    function liberarWakeLockSiInactivo() {
+      if (!isBroadcaster && !isSalaBroadcaster) {
+        liberarWakeLock();
       }
     }
 
@@ -2574,6 +2654,13 @@
             db.ref('stream/nodes/' + myAdminId + '/ready').set(true).catch(() => {});
           }
         }
+        if (isSalaBroadcaster && salaConfigState && salaConfigState.open) {
+          activarWakeLock();
+          if (db) {
+            db.ref('sala/stageNodes/' + myAdminId + '/lastSeen').set(ahoraServidor()).catch(() => {});
+            db.ref('sala/stageNodes/' + myAdminId + '/ready').set(true).catch(() => {});
+          }
+        }
         if (netMeterRunning) ejecutarCicloMedidor();
       }
     });
@@ -2600,6 +2687,11 @@
         if (isBroadcaster) {
           db.ref('stream/nodes/' + myAdminId).remove().catch(() => {});
           db.ref('stream/links/' + myAdminId).remove().catch(() => {});
+        }
+        if (isSalaBroadcaster) {
+          db.ref('sala/stageNodes/' + myAdminId).remove().catch(() => {});
+          db.ref('sala/stageLinks/' + myAdminId).remove().catch(() => {});
+          db.ref('sala/adminAudio/' + myAdminId).remove().catch(() => {});
         }
       }
     }
@@ -2853,6 +2945,7 @@
         await registrarPresenciaYCamara(hasRealCamera, false);
         iniciarLatidoPresencia();
         vigilarParticipantesYReconectar();
+        evaluarHostStageSala();
       } catch (err) {
         localOverlay.textContent = 'Error iniciando sala';
         localOverlay.style.display = 'flex';
@@ -2963,7 +3056,7 @@
             });
           }
           isBroadcaster = false;
-          liberarWakeLock();
+          liberarWakeLockSiInactivo();
           detenerPublicacionConteo(false);
           cerrarTodosLosViewers();
         }
@@ -3139,8 +3232,12 @@
 
       if (prevModoPantalla !== remoteSharingActive) {
         reajustarBitrateViewers();
+        reajustarBitrateSalaStage();
         if (db && isLive && isBroadcaster) {
           db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
+        }
+        if (db && isSalaBroadcaster && salaConfigState.open) {
+          actualizarMetadatosStageSala();
         }
       }
     }
@@ -3209,6 +3306,22 @@
           }
         });
       });
+
+      Object.values(salaStageConnections).forEach((entry) => {
+        if (!entry || !entry.pc) return;
+        entry.pc.getSenders().forEach((sender) => {
+          if (sender.track && sender.track.kind === 'video' && newVideoTrack && sender.track !== newVideoTrack) {
+            sender.replaceTrack(newVideoTrack).catch(() => {});
+          }
+          if (sender.track && sender.track.kind === 'audio' && newAudioTrack && sender.track !== newAudioTrack) {
+            sender.replaceTrack(newAudioTrack).catch(() => {});
+          }
+        });
+      });
+
+      if (db && isSalaBroadcaster && salaConfigState && salaConfigState.open) {
+        actualizarMetadatosStageSala();
+      }
     }
 
     function mostrarVideoRemoto(stream) {
@@ -3752,6 +3865,9 @@
         if (db && isLive && isBroadcaster) {
           db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
         }
+        if (db && isSalaBroadcaster && salaConfigState.open) {
+          actualizarMetadatosStageSala();
+        }
       } catch (err) {
         if (err && err.name !== 'NotAllowedError' && err.name !== 'AbortError' && err.name !== 'PermissionDeniedError') {
           alert(isMobileDevice
@@ -3842,6 +3958,9 @@
       if (db && isLive && isBroadcaster) {
         db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
       }
+      if (db && isSalaBroadcaster && salaConfigState.open) {
+        actualizarMetadatosStageSala();
+      }
     }
 
     function limpiarViewer(viewerId, borrarEnlace = false) {
@@ -3930,7 +4049,7 @@
         } else {
           const vodData = isRecordingVod ? await detenerGrabacionVOD() : null;
           isBroadcaster = false;
-          liberarWakeLock();
+          liberarWakeLockSiInactivo();
           detenerPublicacionConteo(true);
           await liveRef.set(false);
           cerrarTodosLosViewers();
@@ -4158,6 +4277,12 @@
           }
         });
 
+        Object.entries(salaStageConnections).forEach(([id, entry]) => {
+          if (entry && entry.pc && (entry.pc.iceConnectionState === 'connected' || entry.pc.iceConnectionState === 'completed')) {
+            activos.push(['s_' + id, entry.pc]);
+          }
+        });
+
         if (activos.length === 0 && pcMeet && (pcMeet.iceConnectionState === 'connected' || pcMeet.iceConnectionState === 'completed')) {
           activos.push(['meet', pcMeet]);
         }
@@ -4285,16 +4410,422 @@
 
     window.addEventListener('online', () => {
       if (db && isBroadcaster && isLive) registrarNodoRaizAdmin().catch(() => {});
+      if (db && isSalaBroadcaster && salaConfigState.open) registrarNodoStageSala().catch(() => {});
       if (netMeterRunning) ejecutarCicloMedidor();
     });
     window.addEventListener('offline', () => {
       pintarMedidorRed('bad', 'Sin red', 'Offline');
     });
 
-    // --- GESTIÓN DE SALA DE HERMANOS (/sala/index.html) ---
+    // --- GESTIÓN DE SALA DE HERMANOS (/sala/index.html) + ESCENARIO EN VIVO SIN NECESIDAD DE LIVE ---
     let salaGestionIniciada = false;
-    let salaConfigState = { open: false, allowMic: true, allowCam: true };
+    let salaConfigState = { open: false, allowMic: true, allowCam: true, createdBy: null };
     let salaParticipantsMap = {};
+    let isSalaBroadcaster = false;
+    let salaStageHeartbeatTimer = null;
+    let salaHostCheckTimer = null;
+    const salaStageConnections = {};
+    let salaAudioEnabled = true;
+    const salaVoiceConnections = {};
+
+    function obtenerEstadoEscenarioSala() {
+      let mode = 'cam';
+      let label = myDisplayName || 'Administración';
+
+      if (activeScreenSideState && activeScreenSideState.screenOwner) {
+        mode = activeScreenSideState.camOwner ? 'screen+cam' : 'screen';
+        if (activeScreenSideState.screenOwner === 'remote' && activePeerId && lastUsersMap[activePeerId]) {
+          label = 'Pantalla · ' + (lastUsersMap[activePeerId].name || 'Admin');
+        } else {
+          label = 'Pantalla · ' + (myDisplayName || 'Admin');
+        }
+      } else if (activeStream && remoteStream && activeStream === remoteStream && activePeerId && lastUsersMap[activePeerId]) {
+        label = lastUsersMap[activePeerId].name || 'Admin';
+      } else {
+        label = myDisplayName || 'Administración';
+      }
+
+      return {
+        mode,
+        label,
+        sharingScreen: alguienCompartiendoPantalla()
+      };
+    }
+
+    function actualizarMetadatosStageSala() {
+      if (!db || !isSalaBroadcaster || !salaConfigState.open) return;
+      const meta = obtenerEstadoEscenarioSala();
+      db.ref('sala/stageNodes/' + myAdminId).update({
+        maxSlots: obtenerMaxSlotsSalaActual(),
+        sharingScreen: meta.sharingScreen,
+        stageMode: meta.mode,
+        stageLabel: meta.label,
+        lastSeen: ahoraServidor()
+      }).catch(() => {});
+    }
+
+    function actualizarHijosStageSala() {
+      if (!db || !isSalaBroadcaster || !salaConfigState.open) return;
+      const directos = Object.keys(salaStageConnections).length;
+      db.ref('sala/stageNodes/' + myAdminId + '/activeChildren').set(directos).catch(() => {});
+      reajustarBitrateSalaStage();
+    }
+
+    function limpiarSalaStagePeer(peerId, borrarEnlace = false) {
+      const entry = salaStageConnections[peerId];
+      if (!entry) return;
+      if (entry.disconnectTimer) clearTimeout(entry.disconnectTimer);
+      if (entry.handshakeTimer) clearTimeout(entry.handshakeTimer);
+      if (entry.ref) {
+        entry.ref.child('offer').off();
+        entry.ref.child('childCandidates').off();
+        if (borrarEnlace) entry.ref.remove().catch(() => {});
+      }
+      if (entry.pc) {
+        entry.pc.onicecandidate = null;
+        entry.pc.oniceconnectionstatechange = null;
+        entry.pc.onconnectionstatechange = null;
+        entry.pc.close();
+      }
+      delete salaStageConnections[peerId];
+      delete prevNetSamples['s_' + peerId];
+      actualizarHijosStageSala();
+    }
+
+    function cerrarTodosSalaStagePeers() {
+      if (db) db.ref('sala/stageLinks/' + myAdminId).off();
+      Object.keys(salaStageConnections).forEach((id) => limpiarSalaStagePeer(id));
+    }
+
+    async function registrarNodoStageSala() {
+      if (!db || !isSalaBroadcaster || !salaConfigState.open) return;
+      const nodeRef = db.ref('sala/stageNodes/' + myAdminId);
+      const linksRef = db.ref('sala/stageLinks/' + myAdminId);
+      const audioRef = db.ref('sala/adminAudio/' + myAdminId);
+      nodeRef.onDisconnect().remove();
+      linksRef.onDisconnect().remove();
+      audioRef.onDisconnect().remove();
+
+      const meta = obtenerEstadoEscenarioSala();
+      await nodeRef.set({
+        role: 'admin',
+        isDesktop: !isMobileDevice,
+        depth: 0,
+        maxSlots: obtenerMaxSlotsSalaActual(),
+        activeChildren: Object.keys(salaStageConnections).length,
+        ready: true,
+        adminName: myDisplayName || 'Admin',
+        sharingScreen: meta.sharingScreen,
+        stageMode: meta.mode,
+        stageLabel: meta.label,
+        lastSeen: ahoraServidor()
+      });
+
+      if (salaStageHeartbeatTimer) clearInterval(salaStageHeartbeatTimer);
+      salaStageHeartbeatTimer = setInterval(() => {
+        if (!db || !isSalaBroadcaster || !salaConfigState.open) return;
+        nodeRef.child('lastSeen').set(ahoraServidor()).catch(() => {});
+      }, 8000);
+    }
+
+    function escucharParticipantesStageSala() {
+      if (!db) return;
+      const linksRoot = db.ref('sala/stageLinks/' + myAdminId);
+      linksRoot.off();
+
+      linksRoot.on('child_removed', (snapshot) => {
+        limpiarSalaStagePeer(snapshot.key);
+      });
+
+      linksRoot.on('child_added', (snapshot) => {
+        if (!isSalaBroadcaster || !salaConfigState.open) return;
+        const peerId = snapshot.key;
+        const peerRef = linksRoot.child(peerId);
+
+        peerRef.child('offer').on('value', async (offerSnap) => {
+          const offerData = offerSnap.val();
+          if (!offerData || salaStageConnections[peerId]) return;
+
+          await asegurarCamaraViva();
+          if (!isSalaBroadcaster || !salaConfigState.open || salaStageConnections[peerId]) return;
+
+          const pc = new RTCPeerConnection(servers);
+          const iceQueue = [];
+          const entry = { pc: pc, ref: peerRef, disconnectTimer: null, handshakeTimer: null };
+          salaStageConnections[peerId] = entry;
+          actualizarHijosStageSala();
+
+          entry.handshakeTimer = setTimeout(() => {
+            if (salaStageConnections[peerId] === entry) {
+              const st = pc.iceConnectionState;
+              if (st !== 'connected' && st !== 'completed') limpiarSalaStagePeer(peerId, true);
+            }
+          }, 15000);
+
+          const streamAEnviar = activeStream || localStream;
+          if (streamAEnviar) {
+            streamAEnviar.getTracks().forEach((track) => {
+              if (track.readyState !== 'ended') pc.addTrack(track, streamAEnviar);
+            });
+          }
+          optimizarCalidadVideo(pc, obtenerBitrateSalaOptimo());
+
+          pc.onicecandidate = (event) => {
+            if (event.candidate && salaStageConnections[peerId] === entry) {
+              peerRef.child('parentCandidates').push(event.candidate.toJSON());
+            }
+          };
+
+          const evaluarEstadoPeer = () => {
+            if (salaStageConnections[peerId] !== entry) return;
+            const st = pc.iceConnectionState;
+            const cst = pc.connectionState || '';
+            if (st === 'connected' || st === 'completed' || cst === 'connected') {
+              if (entry.handshakeTimer) { clearTimeout(entry.handshakeTimer); entry.handshakeTimer = null; }
+              if (entry.disconnectTimer) { clearTimeout(entry.disconnectTimer); entry.disconnectTimer = null; }
+              optimizarCalidadVideo(pc, obtenerBitrateSalaOptimo());
+              if (netMeterRunning) ejecutarCicloMedidor();
+            } else if (st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed') {
+              limpiarSalaStagePeer(peerId, true);
+            } else if (st === 'disconnected' || cst === 'disconnected') {
+              if (!entry.disconnectTimer) {
+                entry.disconnectTimer = setTimeout(() => {
+                  if (salaStageConnections[peerId] === entry && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected')) {
+                    limpiarSalaStagePeer(peerId, true);
+                  }
+                }, 4000);
+              }
+            }
+          };
+
+          pc.oniceconnectionstatechange = evaluarEstadoPeer;
+          pc.onconnectionstatechange = evaluarEstadoPeer;
+
+          peerRef.child('childCandidates').on('child_added', async (candSnap) => {
+            if (!candSnap.val() || salaStageConnections[peerId] !== entry) return;
+            try {
+              const cand = new RTCIceCandidate(candSnap.val());
+              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await peerRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
+            while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+          } catch (_) {
+            limpiarSalaStagePeer(peerId, true);
+          }
+        });
+      });
+    }
+
+    function limpiarAudioHermanoSala(uid, borrarNodo = false) {
+      const entry = salaVoiceConnections[uid];
+      if (!entry) return;
+      if (entry.ref) {
+        entry.ref.child('offer').off();
+        entry.ref.child('childCandidates').off();
+        if (borrarNodo) entry.ref.remove().catch(() => {});
+      }
+      if (entry.pc) {
+        entry.pc.onicecandidate = null;
+        entry.pc.ontrack = null;
+        entry.pc.oniceconnectionstatechange = null;
+        entry.pc.close();
+      }
+      if (entry.audioEl) {
+        try {
+          entry.audioEl.pause();
+          entry.audioEl.srcObject = null;
+          entry.audioEl.remove();
+        } catch (_) {}
+      }
+      delete salaVoiceConnections[uid];
+    }
+
+    function detenerAudioHermanosSala() {
+      if (db) db.ref('sala/adminAudio/' + myAdminId).off();
+      Object.keys(salaVoiceConnections).forEach((uid) => limpiarAudioHermanoSala(uid));
+    }
+
+    function escucharAudioHermanosSala() {
+      if (!db) return;
+      const audioRoot = db.ref('sala/adminAudio/' + myAdminId);
+      audioRoot.off();
+
+      audioRoot.on('child_removed', (snap) => {
+        limpiarAudioHermanoSala(snap.key);
+      });
+
+      audioRoot.on('child_added', (snap) => {
+        if (!isSalaBroadcaster || !salaConfigState.open) return;
+        const uid = snap.key;
+        const ref = audioRoot.child(uid);
+
+        ref.child('offer').on('value', async (offerSnap) => {
+          const offerData = offerSnap.val();
+          if (!offerData || !offerData.sdp) return;
+
+          if (salaVoiceConnections[uid] && salaVoiceConnections[uid].offerId === offerData.offerId) return;
+          limpiarAudioHermanoSala(uid, false);
+
+          const pc = new RTCPeerConnection(servers);
+          const iceQueue = [];
+          const audioEl = document.createElement('audio');
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          audioEl.muted = !salaAudioEnabled;
+          audioEl.style.display = 'none';
+          document.body.appendChild(audioEl);
+
+          const entry = { pc, ref, audioEl, offerId: offerData.offerId || '' };
+          salaVoiceConnections[uid] = entry;
+
+          pc.ontrack = (ev) => {
+            if (salaVoiceConnections[uid] !== entry) return;
+            const st = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+            audioEl.srcObject = st;
+            audioEl.muted = !salaAudioEnabled;
+            audioEl.play().catch(() => {
+              const unlock = () => {
+                if (salaVoiceConnections[uid] === entry) {
+                  audioEl.muted = !salaAudioEnabled;
+                  audioEl.play().catch(() => {});
+                }
+              };
+              document.addEventListener('click', unlock, { once: true });
+              document.addEventListener('touchstart', unlock, { once: true });
+            });
+          };
+
+          pc.onicecandidate = (e) => {
+            if (e.candidate && salaVoiceConnections[uid] === entry) {
+              ref.child('parentCandidates').push({ offerId: entry.offerId, candidate: e.candidate.toJSON() });
+            }
+          };
+
+          pc.oniceconnectionstatechange = () => {
+            if (salaVoiceConnections[uid] !== entry) return;
+            const st = pc.iceConnectionState;
+            if (st === 'failed' || st === 'closed') {
+              limpiarAudioHermanoSala(uid, false);
+            }
+          };
+
+          ref.child('childCandidates').on('child_added', async (cSnap) => {
+            const item = cSnap.val();
+            if (!item || salaVoiceConnections[uid] !== entry) return;
+            if (entry.offerId && item.offerId && item.offerId !== entry.offerId) return;
+            const candObj = item.candidate || item;
+            try {
+              const cand = new RTCIceCandidate(candObj);
+              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
+              else iceQueue.push(cand);
+            } catch (_) {}
+          });
+
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await ref.child('answer').set({ offerId: entry.offerId, type: answer.type, sdp: answer.sdp });
+            while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+          } catch (_) {
+            limpiarAudioHermanoSala(uid, false);
+          }
+        });
+      });
+    }
+
+    function toggleEscucharAudioSala() {
+      salaAudioEnabled = !salaAudioEnabled;
+      const sw = document.getElementById('salaSwitchHear');
+      if (sw) sw.classList.toggle('on', salaAudioEnabled);
+      Object.values(salaVoiceConnections).forEach((entry) => {
+        if (entry && entry.audioEl) {
+          entry.audioEl.muted = !salaAudioEnabled;
+          if (salaAudioEnabled) entry.audioEl.play().catch(() => {});
+        }
+      });
+    }
+
+    async function iniciarStageSalaAdmin() {
+      if (!db || !localStream || !salaConfigState.open) return;
+      if (isSalaBroadcaster) {
+        actualizarMetadatosStageSala();
+        return;
+      }
+      isSalaBroadcaster = true;
+      await asegurarCamaraViva();
+      evaluarCamaraActiva();
+      cerrarTodosSalaStagePeers();
+      await registrarNodoStageSala();
+      activarWakeLock();
+      escucharParticipantesStageSala();
+      escucharAudioHermanosSala();
+      renderizarPanelSala();
+    }
+
+    function detenerStageSalaAdmin(limpiarFirebase = false) {
+      if (salaHostCheckTimer) {
+        clearTimeout(salaHostCheckTimer);
+        salaHostCheckTimer = null;
+      }
+      if (salaStageHeartbeatTimer) {
+        clearInterval(salaStageHeartbeatTimer);
+        salaStageHeartbeatTimer = null;
+      }
+      const estabaActivo = isSalaBroadcaster;
+      isSalaBroadcaster = false;
+      cerrarTodosSalaStagePeers();
+      detenerAudioHermanosSala();
+      liberarWakeLockSiInactivo();
+      if (db && (limpiarFirebase || estabaActivo)) {
+        db.ref('sala/stageNodes/' + myAdminId).remove().catch(() => {});
+        db.ref('sala/stageLinks/' + myAdminId).remove().catch(() => {});
+        db.ref('sala/adminAudio/' + myAdminId).remove().catch(() => {});
+      }
+      renderizarPanelSala();
+    }
+
+    function evaluarHostStageSala() {
+      if (salaHostCheckTimer) {
+        clearTimeout(salaHostCheckTimer);
+        salaHostCheckTimer = null;
+      }
+      if (!db || !localStream) return;
+      if (!salaConfigState.open) {
+        if (isSalaBroadcaster) detenerStageSalaAdmin(false);
+        return;
+      }
+      if (salaConfigState.createdBy === myAdminId) {
+        iniciarStageSalaAdmin().catch(() => {});
+        return;
+      }
+      if (isSalaBroadcaster) return;
+
+      // Si otro admin creó la sala pero ya no está transmitiendo el escenario, tomar el relevo automáticamente
+      salaHostCheckTimer = setTimeout(async () => {
+        if (!db || !localStream || !salaConfigState.open || isSalaBroadcaster) return;
+        try {
+          const snap = await db.ref('sala/stageNodes').once('value');
+          const nodes = snap.val() || {};
+          const ahora = ahoraServidor();
+          const hayAdminActivo = Object.entries(nodes).some(([nid, n]) => {
+            if (!n || n.role !== 'admin' || !n.ready) return false;
+            if (nid === myAdminId) return false;
+            return !n.lastSeen || (ahora - n.lastSeen) < 22000;
+          });
+          if (!hayAdminActivo) {
+            await iniciarStageSalaAdmin();
+          }
+        } catch (_) {}
+      }, 2200);
+    }
 
     function iniciarGestionSala() {
       if (salaGestionIniciada || !db) return;
@@ -4306,12 +4837,21 @@
           salaConfigState = {
             open: !!val.open,
             allowMic: val.allowMic !== undefined ? !!val.allowMic : true,
-            allowCam: val.allowCam !== undefined ? !!val.allowCam : true
+            allowCam: val.allowCam !== undefined ? !!val.allowCam : true,
+            createdBy: val.createdBy || null
           };
         } else {
-          salaConfigState = { open: false, allowMic: true, allowCam: true };
+          salaConfigState = { open: false, allowMic: true, allowCam: true, createdBy: null };
         }
+        evaluarHostStageSala();
         renderizarPanelSala();
+      });
+
+      // Vigilar si el otro admin que hacía de host del escenario se desconecta para relevarlo
+      db.ref('sala/stageNodes').on('child_removed', () => {
+        if (salaConfigState.open && !isSalaBroadcaster && localStream) {
+          evaluarHostStageSala();
+        }
       });
 
       db.ref('sala/participants').on('value', (snap) => {
@@ -4354,10 +4894,24 @@
       btn.disabled = true;
       try {
         if (!salaConfigState.open) {
+          if (!localStream) {
+            alert("Espera a que inicien tus dispositivos antes de crear la sala.");
+            return;
+          }
+          detenerStageSalaAdmin(false);
           await Promise.all([
             db.ref('sala/participants').remove(),
-            db.ref('sala/signals').remove()
+            db.ref('sala/signals').remove(),
+            db.ref('sala/stageNodes').remove(),
+            db.ref('sala/stageLinks').remove(),
+            db.ref('sala/adminAudio').remove()
           ]);
+          salaConfigState = {
+            open: true,
+            allowMic: !!salaConfigState.allowMic,
+            allowCam: !!salaConfigState.allowCam,
+            createdBy: myAdminId
+          };
           await db.ref('sala/config').set({
             open: true,
             allowMic: !!salaConfigState.allowMic,
@@ -4367,15 +4921,20 @@
             createdAt: ahoraServidor(),
             updatedAt: ahoraServidor()
           });
+          await iniciarStageSalaAdmin();
         } else {
           if (!confirm('¿Deseas cerrar la sala de hermanos? Todos los participantes serán desconectados.')) return;
+          detenerStageSalaAdmin(true);
           await db.ref('sala/config').update({
             open: false,
             updatedAt: ahoraServidor()
           });
           await Promise.all([
             db.ref('sala/participants').remove(),
-            db.ref('sala/signals').remove()
+            db.ref('sala/signals').remove(),
+            db.ref('sala/stageNodes').remove(),
+            db.ref('sala/stageLinks').remove(),
+            db.ref('sala/adminAudio').remove()
           ]).catch(() => {});
         }
       } catch (err) {
@@ -4464,10 +5023,24 @@
         toggleBtn.classList.toggle('is-open', !!salaConfigState.open);
       }
 
+      const stageStatus = document.getElementById('salaStageStatus');
+      const stageStatusText = document.getElementById('salaStageStatusText');
+      if (stageStatus && stageStatusText) {
+        const activo = !!salaConfigState.open;
+        stageStatus.classList.toggle('active', activo);
+        if (activo) {
+          stageStatusText.textContent = isSalaBroadcaster
+            ? 'Mostrando cámaras y pantalla en /sala (sin modo LIVE)'
+            : 'Sala activa · Escenario enlazado desde administración';
+        }
+      }
+
       const swMic = document.getElementById('salaSwitchMic');
       const swCam = document.getElementById('salaSwitchCam');
+      const swHear = document.getElementById('salaSwitchHear');
       if (swMic) swMic.classList.toggle('on', !!salaConfigState.allowMic);
       if (swCam) swCam.classList.toggle('on', !!salaConfigState.allowCam);
+      if (swHear) swHear.classList.toggle('on', !!salaAudioEnabled);
 
       const countEl = document.getElementById('salaModalCount');
       if (countEl) countEl.textContent = count + (count === 1 ? ' conectado' : ' conectados');
@@ -4481,7 +5054,7 @@
       }
 
       if (count === 0) {
-        listEl.innerHTML = '<div class="sala-empty-msg">Sala abierta. Esperando que ingresen los hermanos...</div>';
+        listEl.innerHTML = '<div class="sala-empty-msg">Sala abierta. Tus cámaras y pantalla ya se muestran en /sala. Esperando hermanos...</div>';
         return;
       }
 
