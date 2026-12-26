@@ -2543,13 +2543,25 @@
       pintarIconoMicTile(obj.micBadge, myMicOn, hablando);
 
       if (myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended') {
-        const previewStream = new MediaStream([localVideoTrack]);
-        obj.video.srcObject = previewStream;
+        // Conserva un MediaStream de previsualización estable: no reasigna srcObject
+        // cada vez que Firebase actualiza el estado de otro hermano.
+        if (!obj.localPreviewStream) obj.localPreviewStream = new MediaStream();
+        if (obj.localPreviewTrack !== localVideoTrack) {
+          obj.localPreviewStream.getVideoTracks().forEach((track) => {
+            obj.localPreviewStream.removeTrack(track);
+          });
+          obj.localPreviewStream.addTrack(localVideoTrack);
+          obj.localPreviewTrack = localVideoTrack;
+        }
+        if (obj.video.srcObject !== obj.localPreviewStream) {
+          obj.video.srcObject = obj.localPreviewStream;
+        }
         obj.video.classList.toggle('mirrored', facingMode === 'user');
-        obj.video.play().catch(() => {});
+        if (obj.video.paused) obj.video.play().catch(() => {});
         obj.tile.classList.add('cam-live');
       } else {
-        obj.video.srcObject = null;
+        if (obj.video.srcObject) obj.video.srcObject = null;
+        obj.localPreviewTrack = null;
         obj.tile.classList.remove('cam-live');
       }
     }
@@ -2577,7 +2589,7 @@
         return (a[1].joinedAt || 0) - (b[1].joinedAt || 0);
       });
 
-      entries.forEach(([uid, data]) => {
+      entries.forEach(([uid, data], index) => {
         const isSelf = (uid === mySalaId);
         let obj = tileElements[uid];
         if (!obj) obj = crearElementoTile(uid, isSelf);
@@ -2598,7 +2610,12 @@
           obj.tile.classList.toggle('cam-live', !!data.camOn && hasRemoteVideo);
         }
 
-        hermanosList.appendChild(obj.tile);
+        // Mantiene cada elemento de video montado. Solo inserta los cuadros nuevos;
+        // el orden visual cambia mediante CSS sin desmontar/reinsertar el video.
+        obj.tile.style.order = String(index);
+        if (obj.tile.parentElement !== hermanosList) {
+          hermanosList.appendChild(obj.tile);
+        }
       });
     }
 
@@ -2684,18 +2701,40 @@
       const aTracks = stream.getAudioTracks().filter((t) => t.readyState !== 'ended');
 
       if (vTracks.length > 0) {
-        tileObj.video.srcObject = new MediaStream(vTracks);
-        tileObj.video.play().catch(() => {});
+        // El flujo remoto permanece estable aunque llegue primero audio o video,
+        // evitando reiniciar la reproducción de cámara al cambiar el micrófono.
+        if (!tileObj.remoteVideoStream) tileObj.remoteVideoStream = new MediaStream();
+        const currentVideoTracks = tileObj.remoteVideoStream.getVideoTracks();
+        currentVideoTracks.forEach((track) => {
+          if (!vTracks.includes(track)) tileObj.remoteVideoStream.removeTrack(track);
+        });
+        vTracks.forEach((track) => {
+          if (!tileObj.remoteVideoStream.getTracks().includes(track)) tileObj.remoteVideoStream.addTrack(track);
+        });
+        if (tileObj.video.srcObject !== tileObj.remoteVideoStream) {
+          tileObj.video.srcObject = tileObj.remoteVideoStream;
+        }
+        if (tileObj.video.paused) tileObj.video.play().catch(() => {});
         const pData = participantsMap[otherId];
         tileObj.tile.classList.toggle('cam-live', !!(pData && pData.camOn));
       } else {
-        tileObj.video.srcObject = null;
+        if (tileObj.video.srcObject) tileObj.video.srcObject = null;
         tileObj.tile.classList.remove('cam-live');
       }
 
       if (aTracks.length > 0 && tileObj.audioEl) {
+        if (!tileObj.remoteAudioStream) tileObj.remoteAudioStream = new MediaStream();
+        const currentAudioTracks = tileObj.remoteAudioStream.getAudioTracks();
+        currentAudioTracks.forEach((track) => {
+          if (!aTracks.includes(track)) tileObj.remoteAudioStream.removeTrack(track);
+        });
+        aTracks.forEach((track) => {
+          if (!tileObj.remoteAudioStream.getTracks().includes(track)) tileObj.remoteAudioStream.addTrack(track);
+        });
         iniciarDetectorVozTile(otherId, aTracks[0]);
-        tileObj.audioEl.srcObject = new MediaStream(aTracks);
+        if (tileObj.audioEl.srcObject !== tileObj.remoteAudioStream) {
+          tileObj.audioEl.srcObject = tileObj.remoteAudioStream;
+        }
         prepararSalidaAudioRemoto(tileObj.audioEl);
         tileObj.audioEl.play().catch(() => {
           const unlock = () => {
