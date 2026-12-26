@@ -1176,9 +1176,14 @@
     let salaVADTimer = null;
 
     // Estado de envío de voz del hermano al admin
+    // Una sola conexión WebRTC por hermano hacia administración (audio + cámara).
     let pcAdminAudio = null;
+    let pcAdminAudioSender = { audio: null, video: null };
     let adminAudioHostId = null;
     let adminAudioOfferId = null;
+    let adminMediaSyncQueue = Promise.resolve();
+    let adminMediaHandshakeTimer = null;
+    let adminMediaRetryTimer = null;
 
     function ahoraServidor() {
       return Date.now() + serverOffset;
@@ -1667,7 +1672,6 @@
           localUserStream.removeTrack(localAudioTrack);
           localAudioTrack = null;
         }
-        cerrarAudioHaciaAdmin(true);
         cambio = true;
         if (notificar) mostrarToast('El administrador desactivó tu micrófono');
       }
@@ -1696,6 +1700,7 @@
         }).catch(() => {});
         actualizarMiCuadroLocal();
         sincronizarConexionesHermanos();
+        iniciarAudioHaciaAdmin();
       }
     }
 
@@ -1763,7 +1768,7 @@
         actualizarMiCuadroLocal();
         actualizarTracksLocalesEnPeers();
         sincronizarConexionesHermanos();
-        cerrarAudioHaciaAdmin(true);
+        iniciarAudioHaciaAdmin();
       }
     }
 
@@ -1804,6 +1809,7 @@
           });
           actualizarMiCuadroLocal();
           renegociarPistasLocalesEnPeers();
+          iniciarAudioHaciaAdmin();
         } catch (_) {
           mostrarToast('No se pudo activar la cámara. Revisa los permisos.');
         }
@@ -1825,6 +1831,7 @@
         actualizarMiCuadroLocal();
         actualizarTracksLocalesEnPeers();
         sincronizarConexionesHermanos();
+        iniciarAudioHaciaAdmin();
       }
     }
 
@@ -1854,6 +1861,7 @@
 
         actualizarTracksLocalesEnPeers();
         actualizarMiCuadroLocal();
+        iniciarAudioHaciaAdmin();
       } catch (_) {
         facingMode = anterior;
         mostrarToast('No se pudo cambiar de cámara');
@@ -1940,9 +1948,10 @@
           stageLabelText.textContent = 'Escenario principal';
         }
 
-        if (myMicOn && stageAdminHostId && stageAdminHostId !== prevAdminHost) {
+        if ((myMicOn || myCamOn) && stageAdminHostId && stageAdminHostId !== prevAdminHost) {
           iniciarAudioHaciaAdmin();
         }
+        if (!stageAdminHostId && prevAdminHost) cerrarAudioHaciaAdmin(true);
 
         if (stageParentId && !stageNodesMap[stageParentId]) {
           cerrarConexionEscenario(true);
@@ -2262,8 +2271,10 @@
       Object.keys(relayChildren).forEach((id) => limpiarRelayHijo(id));
     }
 
-    // --- ENVÍO DE VOZ HACIA admin/index.html ---
+    // --- ENVÍO DE AUDIO Y CÁMARA HACIA admin/index.html ---
     function cerrarAudioHaciaAdmin(borrarNodo = false) {
+      if (adminMediaHandshakeTimer) { clearTimeout(adminMediaHandshakeTimer); adminMediaHandshakeTimer = null; }
+      if (adminMediaRetryTimer) { clearTimeout(adminMediaRetryTimer); adminMediaRetryTimer = null; }
       if (db && adminAudioHostId) {
         const ref = db.ref('sala/adminAudio/' + adminAudioHostId + '/' + mySalaId);
         ref.child('answer').off();
@@ -2273,19 +2284,61 @@
       if (pcAdminAudio) {
         pcAdminAudio.onicecandidate = null;
         pcAdminAudio.oniceconnectionstatechange = null;
-        pcAdminAudio.close();
+        pcAdminAudio.onconnectionstatechange = null;
+        try { pcAdminAudio.close(); } catch (_) {}
         pcAdminAudio = null;
       }
+      pcAdminAudioSender = { audio: null, video: null };
       adminAudioHostId = null;
       adminAudioOfferId = null;
     }
 
-    async function iniciarAudioHaciaAdmin() {
-      if (!db || !inRoom || !myMicOn || !localAudioTrack || !stageAdminHostId) return;
-      cerrarAudioHaciaAdmin(true);
+    // Las pistas se cambian con replaceTrack: no se reinicia la cámara ni el
+    // audio cuando el hermano silencia el micrófono o enciende/apaga la cámara.
+    function iniciarAudioHaciaAdmin() {
+      adminMediaSyncQueue = adminMediaSyncQueue
+        .then(() => sincronizarMediaHaciaAdmin())
+        .catch(() => {});
+      return adminMediaSyncQueue;
+    }
+
+    async function sincronizarMediaHaciaAdmin() {
+      if (!db || !inRoom || !stageAdminHostId) {
+        if (pcAdminAudio) cerrarAudioHaciaAdmin(true);
+        return;
+      }
+
+      const audioTrack = myMicOn && localAudioTrack && localAudioTrack.readyState !== 'ended'
+        ? localAudioTrack : null;
+      const videoTrack = myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended'
+        ? localVideoTrack : null;
+
+      // No mantener conexiones ni consumir red si ambos medios están apagados.
+      if (!audioTrack && !videoTrack) {
+        if (pcAdminAudio) cerrarAudioHaciaAdmin(true);
+        return;
+      }
 
       const hostId = stageAdminHostId;
-      const offerId = mySalaId + '_' + Date.now();
+      if (pcAdminAudio && adminAudioHostId === hostId && pcAdminAudio.signalingState !== 'closed'
+          && pcAdminAudioSender.audio && pcAdminAudioSender.video) {
+        const pc = pcAdminAudio;
+        try {
+          await pcAdminAudioSender.audio.replaceTrack(audioTrack);
+          if (pcAdminAudio !== pc) return;
+          await pcAdminAudioSender.video.replaceTrack(videoTrack);
+        } catch (_) {
+          // Si el navegador no acepta la sustitución, se reconstruye solo este
+          // enlace con administración, sin tocar la malla de hermanos.
+          if (pcAdminAudio === pc) cerrarAudioHaciaAdmin(true);
+          return sincronizarMediaHaciaAdmin();
+        }
+        return;
+      }
+
+      if (pcAdminAudio) cerrarAudioHaciaAdmin(true);
+
+      const offerId = mySalaId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       adminAudioHostId = hostId;
       adminAudioOfferId = offerId;
 
@@ -2295,9 +2348,27 @@
       const pc = new RTCPeerConnection(servers);
       pcAdminAudio = pc;
       const iceQueue = [];
+      const audioTransceiver = pc.addTransceiver('audio', { direction: 'sendonly' });
+      const videoTransceiver = pc.addTransceiver('video', { direction: 'sendonly' });
+      pcAdminAudioSender = { audio: audioTransceiver.sender, video: videoTransceiver.sender };
 
-      pc.addTrack(localAudioTrack, new MediaStream([localAudioTrack]));
-      priorizarAudioPeer(pc);
+      try {
+        if (audioTrack) await audioTransceiver.sender.replaceTrack(audioTrack);
+        if (videoTrack) await videoTransceiver.sender.replaceTrack(videoTrack);
+        // Límite ligero para la vista de administración: conserva 240p/15 fps
+        // sin crear un flujo de cámara pesado por cada hermano.
+        try {
+          const videoParams = videoTransceiver.sender.getParameters();
+          if (!videoParams.encodings || !videoParams.encodings.length) videoParams.encodings = [{}];
+          videoParams.encodings[0].maxBitrate = 180000;
+          videoParams.encodings[0].maxFramerate = 15;
+          await videoTransceiver.sender.setParameters(videoParams);
+        } catch (_) {}
+      } catch (_) {
+        cerrarAudioHaciaAdmin(true);
+        return;
+      }
+      if (audioTrack) priorizarAudioPeer(pc);
 
       pc.onicecandidate = (e) => {
         if (e.candidate && pcAdminAudio === pc && adminAudioOfferId === offerId) {
@@ -2305,29 +2376,51 @@
         }
       };
 
+      const programarReconexion = () => {
+        if (pcAdminAudio !== pc || adminAudioOfferId !== offerId) return;
+        const debeSeguir = inRoom && !!stageAdminHostId && (myMicOn || myCamOn);
+        cerrarAudioHaciaAdmin(true);
+        if (debeSeguir && !adminMediaRetryTimer) {
+          adminMediaRetryTimer = setTimeout(() => {
+            adminMediaRetryTimer = null;
+            iniciarAudioHaciaAdmin();
+          }, 1800);
+        }
+      };
+
       pc.oniceconnectionstatechange = () => {
         if (pcAdminAudio !== pc) return;
-        if (pc.iceConnectionState === 'failed') {
-          cerrarAudioHaciaAdmin(true);
-          setTimeout(() => {
-            if (inRoom && myMicOn && localAudioTrack) iniciarAudioHaciaAdmin();
-          }, 2000);
-        }
+        const state = pc.iceConnectionState;
+        if (state === 'failed' || state === 'closed') programarReconexion();
+      };
+      pc.onconnectionstatechange = () => {
+        if (pcAdminAudio !== pc) return;
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') programarReconexion();
       };
 
       try {
         await ref.remove();
+        if (pcAdminAudio !== pc) return;
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         await ref.child('offer').set({ offerId, type: offer.type, sdp: offer.sdp });
+
+        adminMediaHandshakeTimer = setTimeout(() => {
+          adminMediaHandshakeTimer = null;
+          if (pcAdminAudio !== pc || pc.currentRemoteDescription) return;
+          programarReconexion();
+        }, 18000);
 
         ref.child('answer').on('value', async (snap) => {
           const data = snap.val();
           if (!data || data.offerId !== offerId || pcAdminAudio !== pc || pc.currentRemoteDescription) return;
           try {
             await pc.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
+            if (adminMediaHandshakeTimer) { clearTimeout(adminMediaHandshakeTimer); adminMediaHandshakeTimer = null; }
             while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
-          } catch (_) {}
+          } catch (_) {
+            programarReconexion();
+          }
         });
 
         ref.child('parentCandidates').on('child_added', async (cSnap) => {
@@ -2340,7 +2433,7 @@
           } catch (_) {}
         });
       } catch (_) {
-        cerrarAudioHaciaAdmin(true);
+        if (pcAdminAudio === pc) programarReconexion();
       }
     }
 
