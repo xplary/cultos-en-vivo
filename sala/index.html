@@ -2616,6 +2616,15 @@
         if (obj.tile.parentElement !== hermanosList) {
           hermanosList.appendChild(obj.tile);
         }
+
+        // Si WebRTC entregó pistas antes de crear este cuadro, se conservan
+        // en peerConnections y se conectan al elemento visual ahora.
+        if (!isSelf) {
+          const peerEntry = peerConnections[uid];
+          if (peerEntry && peerEntry.remoteMedia && peerEntry.remoteMedia.getTracks().length) {
+            aplicarMediaRemotaATile(uid, peerEntry.remoteMedia);
+          }
+        }
       });
     }
 
@@ -2623,6 +2632,8 @@
     function cerrarPeerHermano(otherId) {
       const entry = peerConnections[otherId];
       if (!entry) return;
+      if (entry.reconnectTimer) clearTimeout(entry.reconnectTimer);
+      if (entry.handshakeTimer) clearTimeout(entry.handshakeTimer);
       if (db && entry.roomPath) {
         db.ref(entry.roomPath + '/offer').off();
         db.ref(entry.roomPath + '/answer').off();
@@ -2633,14 +2644,17 @@
         entry.pc.onicecandidate = null;
         entry.pc.ontrack = null;
         entry.pc.oniceconnectionstatechange = null;
+        entry.pc.onconnectionstatechange = null;
         entry.pc.close();
       }
       const tileObj = tileElements[otherId];
       if (tileObj) {
         limpiarDetectorVozTile(otherId);
         tileObj.video.srcObject = null;
+        tileObj.remoteVideoStream = null;
         tileObj.tile.classList.remove('cam-live');
         if (tileObj.audioEl) tileObj.audioEl.srcObject = null;
+        tileObj.remoteAudioStream = null;
       }
       delete peerConnections[otherId];
     }
@@ -2649,19 +2663,62 @@
       Object.keys(peerConnections).forEach((uid) => cerrarPeerHermano(uid));
     }
 
-    // Reserva desde el inicio una pista estable para audio y video en cada peer.
-    // Así, encender/silenciar el micrófono no requiere renegociar ni reiniciar el video.
-    function adjuntarTracksLocalesAPeer(pc) {
-      const videoTrack = myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended'
-        ? localVideoTrack
-        : null;
-      const audioTrack = myMicOn && localAudioTrack && localAudioTrack.readyState !== 'ended'
-        ? localAudioTrack
-        : null;
+    function vigilarEstadoPeerHermano(otherId, entry, pc) {
+      const revisar = () => {
+        if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
+        const estado = pc.connectionState || pc.iceConnectionState;
+        if (estado === 'connected' || estado === 'completed') {
+          if (entry.reconnectTimer) {
+            clearTimeout(entry.reconnectTimer);
+            entry.reconnectTimer = null;
+          }
+          if (entry.handshakeTimer) {
+            clearTimeout(entry.handshakeTimer);
+            entry.handshakeTimer = null;
+          }
+          entry.retryAttempts = 0;
+          return;
+        }
+        if (!entry.soyCaller || (estado !== 'failed' && estado !== 'disconnected')) return;
+        if (entry.reconnectTimer) return;
 
-      pc.addTransceiver(videoTrack || 'video', { direction: 'sendrecv' });
-      pc.addTransceiver(audioTrack || 'audio', { direction: 'sendrecv' });
-      if (audioTrack) priorizarAudioPeer(pc);
+        const espera = estado === 'failed' ? 1400 : 7000;
+        entry.reconnectTimer = setTimeout(() => {
+          entry.reconnectTimer = null;
+          if (peerConnections[otherId] !== entry || entry.pc !== pc || !inRoom || !participantsMap[otherId]) return;
+          const estadoActual = pc.connectionState || pc.iceConnectionState;
+          if (estadoActual === 'connected' || estadoActual === 'completed') return;
+          if ((entry.retryAttempts || 0) >= 4) return;
+          entry.retryAttempts = (entry.retryAttempts || 0) + 1;
+          lanzarOfferHermano(otherId, entry);
+        }, espera);
+      };
+      pc.oniceconnectionstatechange = revisar;
+      pc.onconnectionstatechange = revisar;
+    }
+
+    // Reserva transceptores sendrecv para ambos medios. En el extremo que
+    // responde, reutiliza primero los transceptores recibidos en la oferta;
+    // así audio y video quedan negociados en ambos sentidos desde el inicio.
+    async function adjuntarTracksLocalesAPeer(pc) {
+      const pistas = {
+        video: myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended' ? localVideoTrack : null,
+        audio: myMicOn && localAudioTrack && localAudioTrack.readyState !== 'ended' ? localAudioTrack : null
+      };
+      const transceivers = pc.getTransceivers();
+
+      for (const kind of ['video', 'audio']) {
+        let transceiver = transceivers.find((t) => t.receiver && t.receiver.track && t.receiver.track.kind === kind);
+        if (transceiver) {
+          if (transceiver.sender.track !== pistas[kind]) {
+            await transceiver.sender.replaceTrack(pistas[kind]).catch(() => {});
+          }
+        } else {
+          pc.addTransceiver(pistas[kind] || kind, { direction: 'sendrecv' });
+        }
+      }
+
+      if (pistas.audio) priorizarAudioPeer(pc);
     }
 
     // Sustituye solo las pistas locales. La conexión RTCPeerConnection y el video
@@ -2747,8 +2804,7 @@
     }
 
     function iniciarConexionConHermano(otherId, peerVersionSig) {
-      cerrarPeerHermano(otherId);
-      if (!db || !inRoom) return;
+      if (!db || !inRoom || peerConnections[otherId]) return;
 
       const ids = [mySalaId, otherId].sort();
       const soyCaller = (mySalaId === ids[0]);
@@ -2759,7 +2815,12 @@
         roomPath,
         soyCaller,
         versionSig: peerVersionSig,
-        lastOfferId: null
+        lastOfferId: null,
+        remoteMedia: new MediaStream(),
+        creatingOffer: false,
+        reconnectTimer: null,
+        handshakeTimer: null,
+        retryAttempts: 0
       };
       peerConnections[otherId] = entry;
 
@@ -2771,38 +2832,56 @@
     }
 
     async function lanzarOfferHermano(otherId, entry) {
-      if (peerConnections[otherId] !== entry || !inRoom) return;
+      if (peerConnections[otherId] !== entry || !inRoom || entry.creatingOffer) return;
+      entry.creatingOffer = true;
       const roomPath = entry.roomPath;
-      db.ref(roomPath + '/answer').off();
-      db.ref(roomPath + '/calleeCandidates').off();
-      if (entry.pc) {
-        entry.pc.close();
-        entry.pc = null;
-      }
-
-      const offerId = mySalaId + '_' + Date.now() + '_' + myMediaVersion;
-      entry.lastOfferId = offerId;
-
-      const pc = new RTCPeerConnection(servers);
-      entry.pc = pc;
-      const iceQueue = [];
-      const remoteMedia = new MediaStream();
-
-      adjuntarTracksLocalesAPeer(pc);
-
-      pc.onicecandidate = (e) => {
-        if (e.candidate && peerConnections[otherId] === entry && entry.lastOfferId === offerId) {
-          db.ref(roomPath + '/callerCandidates').push({ offerId, candidate: e.candidate.toJSON() });
-        }
-      };
-
-      pc.ontrack = (ev) => {
-        if (peerConnections[otherId] !== entry) return;
-        remoteMedia.addTrack(ev.track);
-        aplicarMediaRemotaATile(otherId, remoteMedia);
-      };
 
       try {
+        if (entry.reconnectTimer) {
+          clearTimeout(entry.reconnectTimer);
+          entry.reconnectTimer = null;
+        }
+        if (entry.handshakeTimer) {
+          clearTimeout(entry.handshakeTimer);
+          entry.handshakeTimer = null;
+        }
+        db.ref(roomPath + '/answer').off();
+        db.ref(roomPath + '/calleeCandidates').off();
+
+        if (entry.pc) {
+          entry.pc.onicecandidate = null;
+          entry.pc.ontrack = null;
+          entry.pc.oniceconnectionstatechange = null;
+          entry.pc.onconnectionstatechange = null;
+          entry.pc.close();
+          entry.pc = null;
+        }
+
+        const offerId = mySalaId + '_' + Date.now() + '_' + myMediaVersion;
+        entry.lastOfferId = offerId;
+
+        const pc = new RTCPeerConnection(servers);
+        entry.pc = pc;
+        const iceQueue = [];
+        const remoteMedia = entry.remoteMedia = new MediaStream();
+
+        await adjuntarTracksLocalesAPeer(pc);
+        if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
+
+        vigilarEstadoPeerHermano(otherId, entry, pc);
+
+        pc.onicecandidate = (e) => {
+          if (e.candidate && peerConnections[otherId] === entry && entry.pc === pc && entry.lastOfferId === offerId) {
+            db.ref(roomPath + '/callerCandidates').push({ offerId, candidate: e.candidate.toJSON() });
+          }
+        };
+
+        pc.ontrack = (ev) => {
+          if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
+          if (!remoteMedia.getTracks().includes(ev.track)) remoteMedia.addTrack(ev.track);
+          aplicarMediaRemotaATile(otherId, remoteMedia);
+        };
+
         await db.ref(roomPath).remove();
         db.ref(roomPath).onDisconnect().remove();
 
@@ -2810,25 +2889,45 @@
         await pc.setLocalDescription(offer);
         await db.ref(roomPath + '/offer').set({ offerId, type: offer.type, sdp: offer.sdp });
 
+        // Si el otro extremo no responde, se vuelve a ofrecer sin pedirle al
+        // hermano que recargue la página.
+        entry.handshakeTimer = setTimeout(() => {
+          entry.handshakeTimer = null;
+          if (peerConnections[otherId] !== entry || entry.pc !== pc || pc.currentRemoteDescription) return;
+          if ((entry.retryAttempts || 0) >= 4 || !participantsMap[otherId]) return;
+          entry.retryAttempts = (entry.retryAttempts || 0) + 1;
+          lanzarOfferHermano(otherId, entry);
+        }, 14000);
+
         db.ref(roomPath + '/answer').on('value', async (snap) => {
           const data = snap.val();
-          if (!data || data.offerId !== offerId || peerConnections[otherId] !== entry || pc.currentRemoteDescription) return;
+          if (!data || data.offerId !== offerId || peerConnections[otherId] !== entry || entry.pc !== pc || pc.currentRemoteDescription) return;
           try {
             await pc.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
+            if (entry.handshakeTimer) {
+              clearTimeout(entry.handshakeTimer);
+              entry.handshakeTimer = null;
+            }
+            entry.retryAttempts = 0;
             while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
           } catch (_) {}
         });
 
         db.ref(roomPath + '/calleeCandidates').on('child_added', async (cSnap) => {
           const item = cSnap.val();
-          if (!item || item.offerId !== offerId || !item.candidate || peerConnections[otherId] !== entry) return;
+          if (!item || item.offerId !== offerId || !item.candidate || peerConnections[otherId] !== entry || entry.pc !== pc) return;
           try {
             const cand = new RTCIceCandidate(item.candidate);
             if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
             else iceQueue.push(cand);
           } catch (_) {}
         });
-      } catch (_) {}
+      } catch (_) {
+        // El monitor ICE y el temporizador de handshake intentarán recuperar
+        // la conexión si el intercambio inicial no pudo completarse.
+      } finally {
+        entry.creatingOffer = false;
+      }
     }
 
     function escucharOfferHermano(otherId, entry) {
@@ -2842,6 +2941,10 @@
 
         db.ref(roomPath + '/callerCandidates').off();
         if (entry.pc) {
+          entry.pc.onicecandidate = null;
+          entry.pc.ontrack = null;
+          entry.pc.oniceconnectionstatechange = null;
+          entry.pc.onconnectionstatechange = null;
           entry.pc.close();
           entry.pc = null;
         }
@@ -2850,31 +2953,30 @@
         const pc = new RTCPeerConnection(servers);
         entry.pc = pc;
         const iceQueue = [];
-        const remoteMedia = new MediaStream();
-
-        adjuntarTracksLocalesAPeer(pc);
+        const remoteMedia = entry.remoteMedia = new MediaStream();
 
         pc.onicecandidate = (e) => {
-          if (e.candidate && peerConnections[otherId] === entry && entry.lastOfferId === offerId) {
+          if (e.candidate && peerConnections[otherId] === entry && entry.pc === pc && entry.lastOfferId === offerId) {
             db.ref(roomPath + '/calleeCandidates').push({ offerId, candidate: e.candidate.toJSON() });
           }
         };
 
         pc.ontrack = (ev) => {
-          if (peerConnections[otherId] !== entry) return;
-          remoteMedia.addTrack(ev.track);
+          if (peerConnections[otherId] !== entry || entry.pc !== pc) return;
+          if (!remoteMedia.getTracks().includes(ev.track)) remoteMedia.addTrack(ev.track);
           aplicarMediaRemotaATile(otherId, remoteMedia);
         };
 
         try {
           await pc.setRemoteDescription(new RTCSessionDescription({ type: offerData.type, sdp: offerData.sdp }));
+          await adjuntarTracksLocalesAPeer(pc);
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           await db.ref(roomPath + '/answer').set({ offerId, type: answer.type, sdp: answer.sdp });
 
           db.ref(roomPath + '/callerCandidates').on('child_added', async (cSnap) => {
             const item = cSnap.val();
-            if (!item || item.offerId !== offerId || !item.candidate || peerConnections[otherId] !== entry) return;
+            if (!item || item.offerId !== offerId || !item.candidate || peerConnections[otherId] !== entry || entry.pc !== pc) return;
             try {
               const cand = new RTCIceCandidate(item.candidate);
               if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
@@ -2901,29 +3003,21 @@
       });
 
       const yoActivo = myCamOn || myMicOn;
+      const sig = 'stable-media-transceivers-v2';
 
       Object.entries(participantsMap).forEach(([uid, data]) => {
         if (uid === mySalaId) return;
         const otroActivo = !!(data && (data.camOn || data.micOn));
         const requiereMedia = yoActivo || otroActivo;
-
-        if (!requiereMedia) {
-          if (peerConnections[uid]) cerrarPeerHermano(uid);
-          return;
-        }
-
-        // La conexión conserva transceptores sendrecv estables; los cambios
-        // de estado de micrófono/cámara se aplican con replaceTrack(), sin oferta nueva.
-        const sig = 'stable-media-transceivers-v1';
         const existente = peerConnections[uid];
 
-        if (!existente) {
+        // Se crea el peer cuando al menos uno necesita enviar media. Una vez
+        // abierto, se conserva aunque ambos silencien o apaguen temporalmente
+        // sus dispositivos; así no se pierde la ruta de audio/video.
+        if (!existente && requiereMedia) {
           iniciarConexionConHermano(uid, sig);
-        } else if (existente.versionSig !== sig) {
+        } else if (existente) {
           existente.versionSig = sig;
-          if (existente.soyCaller) {
-            lanzarOfferHermano(uid, existente);
-          }
         }
       });
     }
