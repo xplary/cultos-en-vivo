@@ -128,6 +128,7 @@
       .container { grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr); align-items: start; }
     }
 
+    /* --- REPRODUCTOR PROPIO MINIMALISTA --- */
     .player-panel { display: flex; flex-direction: column; gap: 12px; }
     .player-stage {
       position: relative;
@@ -138,18 +139,315 @@
       overflow: hidden;
       border: 1px solid rgba(244, 198, 212, 0.16);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
-    .player-stage iframe {
+    .player-stage:fullscreen,
+    .player-stage:-webkit-full-screen {
+      border-radius: 0;
+      border: none;
+      width: 100vw;
+      height: 100vh;
+    }
+    .player-stage.fs-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      width: 100vw;
+      height: 100dvh;
+      border-radius: 0;
+      border: none;
+    }
+
+    .yt-mount,
+    .yt-mount iframe {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       border: 0;
+      pointer-events: none;
       background: #000000;
     }
+
+    /* Poster limpio cuando está pausado o cargando (oculta sugerencias de YouTube) */
+    .player-poster {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background-size: cover;
+      background-position: center;
+      background-color: #090406;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .player-poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(14, 7, 10, 0.25) 0%, rgba(8, 4, 6, 0.72) 100%);
+    }
+    .player-stage.show-poster .player-poster {
+      opacity: 1;
+    }
+
+    /* Capa interactiva para click / doble click */
+    .player-click-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      cursor: pointer;
+    }
+    .player-stage.hide-cursor .player-click-shield {
+      cursor: none;
+    }
+
+    /* Botón central y spinner */
+    .player-center-ui {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .center-play-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(20, 8, 12, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 0.22s ease, transform 0.22s ease, background 0.18s ease;
+    }
+    .center-play-btn:hover {
+      background: rgba(138, 22, 50, 0.82);
+      transform: scale(1.04);
+    }
+    .center-play-btn svg {
+      width: 26px;
+      height: 26px;
+      margin-left: 3px;
+    }
+    .player-stage.is-paused .center-play-btn,
+    .player-stage.is-ended .center-play-btn {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .player-stage.is-buffering .center-play-btn {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .player-spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #fb7185;
+      animation: spin 0.75s linear infinite;
+      display: none;
+    }
+    .player-stage.is-buffering .player-spinner {
+      display: block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Barra inferior minimalista */
+    .custom-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 8;
+      padding: 28px 14px 12px;
+      background: linear-gradient(to top, rgba(8, 4, 6, 0.92) 0%, rgba(8, 4, 6, 0.55) 58%, transparent 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .player-stage.controls-visible .custom-controls,
+    .player-stage.is-paused .custom-controls,
+    .player-stage.is-ended .custom-controls {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Barra de progreso */
+    .seek-wrap {
+      position: relative;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .seek-track {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+      transition: height 0.15s ease;
+    }
+    .seek-wrap:hover .seek-track,
+    .seek-wrap.dragging .seek-track {
+      height: 6px;
+    }
+    .seek-buffered {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.34);
+    }
+    .seek-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
+      border-radius: 999px;
+    }
+    .seek-thumb {
+      position: absolute;
+      left: 0%;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.38);
+      transform: translate(-50%, -50%) scale(0);
+      transition: transform 0.15s ease;
+      pointer-events: none;
+    }
+    .seek-wrap:hover .seek-thumb,
+    .seek-wrap.dragging .seek-thumb {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .controls-left,
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ctrl-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.92);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .ctrl-btn:active {
+      transform: scale(0.92);
+    }
+    .ctrl-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .speed-btn {
+      width: auto;
+      padding: 0 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #f9d7e0;
+    }
+
+    .time-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.86);
+      font-variant-numeric: tabular-nums;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+    .time-sep {
+      opacity: 0.45;
+      margin: 0 3px;
+    }
+
+    .volume-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 64px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+    }
+    .volume-slider::-moz-range-thumb {
+      width: 11px;
+      height: 11px;
+      border: none;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+    }
+    @media (max-width: 520px) {
+      .volume-slider { display: none; }
+      .skip-btn { display: none; }
+    }
+
     .player-placeholder {
       position: absolute;
       inset: 0;
+      z-index: 10;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -194,9 +492,21 @@
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
     .action-btn:hover { background: rgba(138, 22, 50, 0.45); }
+    .action-btn.danger {
+      background: rgba(185, 28, 28, 0.18);
+      border-color: rgba(248, 113, 113, 0.3);
+      color: #fecaca;
+    }
+    .action-btn.danger:hover {
+      background: rgba(185, 28, 28, 0.36);
+      border-color: rgba(248, 113, 113, 0.55);
+    }
 
+    /* --- LISTA DE VODS --- */
     .playlist-panel {
       background: rgba(23, 10, 15, 0.82);
       border: 1px solid rgba(244, 198, 212, 0.12);
@@ -231,6 +541,7 @@
     }
     .vod-item {
       display: flex;
+      align-items: center;
       gap: 10px;
       padding: 8px;
       border-radius: 12px;
@@ -247,7 +558,7 @@
 
     .vod-thumb-box {
       position: relative;
-      width: 120px;
+      width: 114px;
       aspect-ratio: 16 / 9;
       border-radius: 8px;
       overflow: hidden;
@@ -283,9 +594,34 @@
       overflow: hidden;
     }
     .vod-item-sub { font-size: 11.5px; color: #c2a7b1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .vod-delete-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #a88793;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .vod-delete-btn:hover {
+      background: rgba(220, 38, 38, 0.2);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #fca5a5;
+    }
+    .vod-delete-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
     .list-state { padding: 24px 10px; text-align: center; color: #b498a2; font-size: 13px; line-height: 1.5; }
 
-    /* Modal para agregar enlace de YouTube desde vod/index.html */
+    /* Modales */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -330,6 +666,12 @@
       text-transform: uppercase;
       color: #6b1227;
     }
+    .modal-desc {
+      font-size: 13.5px;
+      color: #4b343c;
+      line-height: 1.5;
+    }
+    .modal-desc strong { color: #1c1014; }
     .field-label {
       font-size: 11.5px;
       font-weight: 700;
@@ -388,6 +730,9 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .btn-primary.danger-solid {
+      background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+    }
     .btn-primary:disabled { opacity: 0.6; cursor: wait; }
     .btn-cancel {
       flex: 1;
@@ -422,14 +767,83 @@
 
   <main class="container">
     <section class="player-panel">
-      <div class="player-stage">
-        <iframe
-          id="ytPlayer"
-          title="Reproductor VOD"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerpolicy="strict-origin-when-cross-origin"
-          allowfullscreen
-        ></iframe>
+      <div id="playerStage" class="player-stage is-paused show-poster controls-visible">
+        <div id="ytMount" class="yt-mount"></div>
+        <div id="playerPoster" class="player-poster"></div>
+        <div id="playerClickShield" class="player-click-shield"></div>
+
+        <div class="player-center-ui">
+          <button type="button" id="centerPlayBtn" class="center-play-btn" onclick="togglePlayPause()" aria-label="Reproducir">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          </button>
+          <div class="player-spinner" aria-hidden="true"></div>
+        </div>
+
+        <div id="customControls" class="custom-controls">
+          <div id="seekWrap" class="seek-wrap" role="slider" aria-label="Progreso del video">
+            <div class="seek-track">
+              <div id="seekBuffered" class="seek-buffered"></div>
+              <div id="seekFill" class="seek-fill"></div>
+            </div>
+            <div id="seekThumb" class="seek-thumb"></div>
+          </div>
+
+          <div class="controls-row">
+            <div class="controls-left">
+              <button type="button" id="playPauseBtn" class="ctrl-btn" onclick="togglePlayPause()" aria-label="Reproducir o pausar">
+                <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                <svg id="iconPause" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+              </button>
+
+              <button type="button" class="ctrl-btn skip-btn" onclick="saltarSegundos(-10)" title="Retroceder 10s" aria-label="Retroceder 10 segundos">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+              </button>
+
+              <button type="button" class="ctrl-btn skip-btn" onclick="saltarSegundos(10)" title="Adelantar 10s" aria-label="Adelantar 10 segundos">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
+                  <path d="M21 3v5h-5"></path>
+                </svg>
+              </button>
+
+              <div class="volume-group">
+                <button type="button" id="muteBtn" class="ctrl-btn" onclick="toggleMute()" aria-label="Silenciar">
+                  <svg id="iconVolOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                  </svg>
+                  <svg id="iconVolOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                  </svg>
+                </button>
+                <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="100" oninput="cambiarVolumen(this.value)" aria-label="Volumen">
+              </div>
+
+              <span class="time-label">
+                <span id="timeCurrent">00:00</span><span class="time-sep">/</span><span id="timeTotal">00:00</span>
+              </span>
+            </div>
+
+            <div class="controls-right">
+              <button type="button" id="speedBtn" class="ctrl-btn speed-btn" onclick="cambiarVelocidad()" title="Velocidad de reproducción">1x</button>
+              <button type="button" id="fsBtn" class="ctrl-btn" onclick="toggleFullscreen()" aria-label="Pantalla completa">
+                <svg id="iconFsEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                </svg>
+                <svg id="iconFsExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                  <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div id="playerPlaceholder" class="player-placeholder">Cargando transmisiones...</div>
       </div>
 
@@ -443,6 +857,7 @@
         <div class="player-actions">
           <button type="button" id="shareBtn" class="action-btn" onclick="compartirVODActual()">Copiar enlace de este culto</button>
           <a id="openYtBtn" class="action-btn" href="#" target="_blank" rel="noopener noreferrer">Ver en YouTube</a>
+          <button type="button" class="action-btn danger" onclick="solicitarEliminarActual()">Eliminar VOD</button>
         </div>
       </div>
     </section>
@@ -458,8 +873,8 @@
     </aside>
   </main>
 
-  <!-- Modal para pegar enlace de YouTube directamente en vod/index.html -->
-  <div id="addModalOverlay" class="modal-overlay" onclick="cerrarModalPorFondo(event)">
+  <!-- Modal para agregar VOD -->
+  <div id="addModalOverlay" class="modal-overlay" onclick="cerrarModalPorFondo(event, 'addModalOverlay')">
     <form class="modal-card" onsubmit="guardarNuevoVOD(event)">
       <h3 class="modal-title">Agregar VOD de YouTube</h3>
 
@@ -495,6 +910,22 @@
     </form>
   </div>
 
+  <!-- Modal de confirmación para eliminar VOD -->
+  <div id="deleteModalOverlay" class="modal-overlay" onclick="cerrarModalPorFondo(event, 'deleteModalOverlay')">
+    <div class="modal-card">
+      <h3 class="modal-title">Eliminar VOD</h3>
+      <p class="modal-desc">
+        ¿Seguro que deseas eliminar <strong id="deleteVodName">este culto</strong>? Esta acción no se puede deshacer.
+      </p>
+      <div id="deleteModalStatus" class="modal-status"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="cerrarModalEliminar()">Cancelar</button>
+        <button type="button" id="confirmDeleteBtn" class="btn-primary danger-solid" onclick="confirmarEliminarVOD()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
@@ -510,7 +941,9 @@
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    const ytPlayerEl = document.getElementById("ytPlayer");
+    const playerStageEl = document.getElementById("playerStage");
+    const playerPosterEl = document.getElementById("playerPoster");
+    const playerClickShieldEl = document.getElementById("playerClickShield");
     const placeholderEl = document.getElementById("playerPlaceholder");
     const infoCardEl = document.getElementById("playerInfoCard");
     const vodListEl = document.getElementById("vodList");
@@ -518,10 +951,331 @@
     const openYtBtnEl = document.getElementById("openYtBtn");
     const addModalOverlayEl = document.getElementById("addModalOverlay");
     const addStatusEl = document.getElementById("addModalStatus");
+    const deleteModalOverlayEl = document.getElementById("deleteModalOverlay");
+    const deleteModalStatusEl = document.getElementById("deleteModalStatus");
+
+    const seekWrapEl = document.getElementById("seekWrap");
+    const seekFillEl = document.getElementById("seekFill");
+    const seekBufferedEl = document.getElementById("seekBuffered");
+    const seekThumbEl = document.getElementById("seekThumb");
+    const timeCurrentEl = document.getElementById("timeCurrent");
+    const timeTotalEl = document.getElementById("timeTotal");
+    const iconPlayEl = document.getElementById("iconPlay");
+    const iconPauseEl = document.getElementById("iconPause");
+    const iconVolOnEl = document.getElementById("iconVolOn");
+    const iconVolOffEl = document.getElementById("iconVolOff");
+    const volumeSliderEl = document.getElementById("volumeSlider");
+    const speedBtnEl = document.getElementById("speedBtn");
+    const iconFsEnterEl = document.getElementById("iconFsEnter");
+    const iconFsExitEl = document.getElementById("iconFsExit");
 
     let todosLosVODs = [];
     let vodActualId = null;
+    let vodPendienteEliminar = null;
 
+    // Estado del reproductor propio
+    let ytApiReady = false;
+    let ytPlayer = null;
+    let ytPlayerReady = false;
+    let pendingVideoLoad = null;
+    let progressTimer = null;
+    let hideControlsTimer = null;
+    let isDraggingSeek = false;
+    let lastVolume = 100;
+    const velocidades = [1, 1.25, 1.5, 2, 0.75];
+    let velocidadIdx = 0;
+
+    function onYouTubeIframeAPIReady() {
+      ytApiReady = true;
+      if (pendingVideoLoad) {
+        cargarVideoEnPlayer(pendingVideoLoad.ytId, pendingVideoLoad.autoPlay);
+      }
+    }
+    window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+
+    function cargarVideoEnPlayer(ytId, autoPlay) {
+      pendingVideoLoad = { ytId, autoPlay };
+      if (!ytApiReady) return;
+
+      if (!ytPlayer) {
+        ytPlayer = new YT.Player("ytMount", {
+          videoId: ytId,
+          playerVars: {
+            autoplay: autoPlay ? 1 : 0,
+            controls: 0,
+            modestbranding: 1,
+            rel: 0,
+            iv_load_policy: 3,
+            disablekb: 1,
+            fs: 0,
+            playsinline: 1
+          },
+          events: {
+            onReady: (e) => {
+              ytPlayerReady = true;
+              e.target.setVolume(lastVolume);
+              actualizarTiempoUI();
+              if (pendingVideoLoad && pendingVideoLoad.autoPlay) {
+                e.target.playVideo();
+              }
+            },
+            onStateChange: manejarEstadoYT
+          }
+        });
+      } else if (ytPlayerReady) {
+        if (autoPlay) {
+          ytPlayer.loadVideoById(ytId);
+        } else {
+          ytPlayer.cueVideoById(ytId);
+          marcarEstadoPausa(true);
+        }
+        seekFillEl.style.width = "0%";
+        seekThumbEl.style.left = "0%";
+        seekBufferedEl.style.width = "0%";
+        timeCurrentEl.textContent = "00:00";
+      }
+    }
+
+    function manejarEstadoYT(event) {
+      const st = event.data;
+      playerStageEl.classList.remove("is-buffering", "is-ended");
+
+      if (st === YT.PlayerState.PLAYING) {
+        playerStageEl.classList.remove("is-paused", "show-poster");
+        iconPlayEl.style.display = "none";
+        iconPauseEl.style.display = "block";
+        iniciarProgreso();
+        mostrarControlesTemporalmente();
+      } else if (st === YT.PlayerState.BUFFERING) {
+        playerStageEl.classList.add("is-buffering");
+      } else if (st === YT.PlayerState.PAUSED) {
+        marcarEstadoPausa(false);
+        detenerProgreso();
+      } else if (st === YT.PlayerState.ENDED) {
+        playerStageEl.classList.add("is-ended", "is-paused", "show-poster");
+        iconPlayEl.style.display = "block";
+        iconPauseEl.style.display = "none";
+        detenerProgreso();
+      } else if (st === YT.PlayerState.CUED) {
+        marcarEstadoPausa(true);
+        actualizarTiempoUI();
+      }
+    }
+
+    function marcarEstadoPausa(conPoster) {
+      playerStageEl.classList.add("is-paused");
+      if (conPoster) playerStageEl.classList.add("show-poster");
+      iconPlayEl.style.display = "block";
+      iconPauseEl.style.display = "none";
+      playerStageEl.classList.remove("hide-cursor");
+    }
+
+    function togglePlayPause() {
+      if (!ytPlayer || !ytPlayerReady) return;
+      const st = ytPlayer.getPlayerState();
+      if (st === YT.PlayerState.PLAYING) {
+        ytPlayer.pauseVideo();
+      } else {
+        ytPlayer.playVideo();
+      }
+      mostrarControlesTemporalmente();
+    }
+
+    function saltarSegundos(delta) {
+      if (!ytPlayer || !ytPlayerReady) return;
+      const dur = ytPlayer.getDuration() || 0;
+      const actual = ytPlayer.getCurrentTime() || 0;
+      const destino = Math.max(0, Math.min(dur, actual + delta));
+      ytPlayer.seekTo(destino, true);
+      actualizarTiempoUI();
+      mostrarControlesTemporalmente();
+    }
+
+    function toggleMute() {
+      if (!ytPlayer || !ytPlayerReady) return;
+      if (ytPlayer.isMuted() || ytPlayer.getVolume() === 0) {
+        ytPlayer.unMute();
+        const v = lastVolume > 0 ? lastVolume : 80;
+        ytPlayer.setVolume(v);
+        volumeSliderEl.value = v;
+        actualizarIconoVolumen(false);
+      } else {
+        lastVolume = ytPlayer.getVolume() || 100;
+        ytPlayer.mute();
+        volumeSliderEl.value = 0;
+        actualizarIconoVolumen(true);
+      }
+      mostrarControlesTemporalmente();
+    }
+
+    function cambiarVolumen(val) {
+      const v = Number(val);
+      if (!ytPlayer || !ytPlayerReady) return;
+      if (v <= 0) {
+        ytPlayer.mute();
+        actualizarIconoVolumen(true);
+      } else {
+        lastVolume = v;
+        ytPlayer.unMute();
+        ytPlayer.setVolume(v);
+        actualizarIconoVolumen(false);
+      }
+    }
+
+    function actualizarIconoVolumen(silenciado) {
+      iconVolOnEl.style.display = silenciado ? "none" : "block";
+      iconVolOffEl.style.display = silenciado ? "block" : "none";
+    }
+
+    function cambiarVelocidad() {
+      velocidadIdx = (velocidadIdx + 1) % velocidades.length;
+      const vel = velocidades[velocidadIdx];
+      speedBtnEl.textContent = vel + "x";
+      if (ytPlayer && ytPlayerReady) {
+        ytPlayer.setPlaybackRate(vel);
+      }
+      mostrarControlesTemporalmente();
+    }
+
+    async function toggleFullscreen() {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fsEl && !playerStageEl.classList.contains("fs-fallback")) {
+        try {
+          if (playerStageEl.requestFullscreen) await playerStageEl.requestFullscreen();
+          else if (playerStageEl.webkitRequestFullscreen) await playerStageEl.webkitRequestFullscreen();
+          else playerStageEl.classList.add("fs-fallback");
+        } catch (_) {
+          playerStageEl.classList.add("fs-fallback");
+        }
+      } else {
+        try {
+          if (document.exitFullscreen && document.fullscreenElement) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen && document.webkitFullscreenElement) await document.webkitExitFullscreen();
+          playerStageEl.classList.remove("fs-fallback");
+        } catch (_) {
+          playerStageEl.classList.remove("fs-fallback");
+        }
+      }
+      actualizarIconoFS();
+    }
+
+    function actualizarIconoFS() {
+      const activo = !!(document.fullscreenElement || document.webkitFullscreenElement || playerStageEl.classList.contains("fs-fallback"));
+      iconFsEnterEl.style.display = activo ? "none" : "block";
+      iconFsExitEl.style.display = activo ? "block" : "none";
+    }
+    document.addEventListener("fullscreenchange", actualizarIconoFS);
+    document.addEventListener("webkitfullscreenchange", actualizarIconoFS);
+
+    function iniciarProgreso() {
+      detenerProgreso();
+      actualizarTiempoUI();
+      progressTimer = setInterval(actualizarTiempoUI, 250);
+    }
+
+    function detenerProgreso() {
+      if (progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+      }
+    }
+
+    function actualizarTiempoUI() {
+      if (!ytPlayer || !ytPlayerReady || isDraggingSeek) return;
+      const actual = ytPlayer.getCurrentTime() || 0;
+      const dur = ytPlayer.getDuration() || 0;
+      const pct = dur > 0 ? Math.min(100, (actual / dur) * 100) : 0;
+      const buf = (ytPlayer.getVideoLoadedFraction() || 0) * 100;
+
+      seekFillEl.style.width = pct + "%";
+      seekThumbEl.style.left = pct + "%";
+      seekBufferedEl.style.width = Math.min(100, buf) + "%";
+      timeCurrentEl.textContent = formatearDuracion(actual) || "00:00";
+      if (dur > 0) timeTotalEl.textContent = formatearDuracion(dur);
+    }
+
+    // Interacción barra de progreso (ratón y táctil)
+    function buscarEnBarra(clientX) {
+      if (!ytPlayer || !ytPlayerReady) return;
+      const rect = seekWrapEl.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const pct = ratio * 100;
+      seekFillEl.style.width = pct + "%";
+      seekThumbEl.style.left = pct + "%";
+      const dur = ytPlayer.getDuration() || 0;
+      if (dur > 0) {
+        timeCurrentEl.textContent = formatearDuracion(dur * ratio) || "00:00";
+      }
+      return ratio;
+    }
+
+    seekWrapEl.addEventListener("pointerdown", (e) => {
+      isDraggingSeek = true;
+      seekWrapEl.classList.add("dragging");
+      seekWrapEl.setPointerCapture(e.pointerId);
+      buscarEnBarra(e.clientX);
+    });
+    seekWrapEl.addEventListener("pointermove", (e) => {
+      if (!isDraggingSeek) return;
+      buscarEnBarra(e.clientX);
+    });
+    seekWrapEl.addEventListener("pointerup", (e) => {
+      if (!isDraggingSeek) return;
+      const ratio = buscarEnBarra(e.clientX);
+      isDraggingSeek = false;
+      seekWrapEl.classList.remove("dragging");
+      if (ytPlayer && ytPlayerReady && typeof ratio === "number") {
+        const dur = ytPlayer.getDuration() || 0;
+        if (dur > 0) ytPlayer.seekTo(dur * ratio, true);
+      }
+      mostrarControlesTemporalmente();
+    });
+
+    // Auto-ocultar controles
+    function mostrarControlesTemporalmente() {
+      playerStageEl.classList.add("controls-visible");
+      playerStageEl.classList.remove("hide-cursor");
+      if (hideControlsTimer) clearTimeout(hideControlsTimer);
+      hideControlsTimer = setTimeout(() => {
+        if (ytPlayer && ytPlayerReady && ytPlayer.getPlayerState() === YT.PlayerState.PLAYING && !isDraggingSeek) {
+          playerStageEl.classList.remove("controls-visible");
+          playerStageEl.classList.add("hide-cursor");
+        }
+      }, 2800);
+    }
+
+    playerStageEl.addEventListener("mousemove", mostrarControlesTemporalmente);
+    playerStageEl.addEventListener("touchstart", mostrarControlesTemporalmente, { passive: true });
+    playerClickShieldEl.addEventListener("click", togglePlayPause);
+    playerClickShieldEl.addEventListener("dblclick", toggleFullscreen);
+
+    // Atajos de teclado
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (addModalOverlayEl.classList.contains("open")) cerrarModalAgregar();
+        if (deleteModalOverlayEl.classList.contains("open")) cerrarModalEliminar();
+        return;
+      }
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea" || !vodActualId) return;
+
+      if (e.code === "Space" || e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        saltarSegundos(-10);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        saltarSegundos(10);
+      } else if (e.key.toLowerCase() === "m") {
+        toggleMute();
+      } else if (e.key.toLowerCase() === "f") {
+        toggleFullscreen();
+      }
+    });
+
+    // --- UTILIDADES VOD ---
     function extraerYouTubeId(valor) {
       if (!valor) return "";
       const str = String(valor).trim();
@@ -571,19 +1325,16 @@
       vodActualId = vod.id;
       filtrarVODs();
 
-      const params = new URLSearchParams({
-        rel: "0",
-        playsinline: "1",
-        autoplay: autoPlay ? "1" : "0"
-      });
-      ytPlayerEl.src = `https://www.youtube-nocookie.com/embed/${ytId}?${params.toString()}`;
+      playerPosterEl.style.backgroundImage = `url('${obtenerMiniaturaYT(vod)}')`;
       placeholderEl.classList.add("hidden");
+      cargarVideoEnPlayer(ytId, autoPlay);
 
       document.getElementById("vodNowTitle").textContent = vod.title || "Culto grabado";
       document.getElementById("vodNowPreacher").textContent = vod.preacher || "I.E.B Cuerpo de Cristo";
       document.getElementById("vodNowDate").textContent = formatearFecha(vod.createdAt);
       const dur = formatearDuracion(vod.duration);
       document.getElementById("vodNowDuration").textContent = dur ? `Duración: ${dur}` : "";
+      timeTotalEl.textContent = dur || "00:00";
       openYtBtnEl.href = `https://www.youtube.com/watch?v=${ytId}`;
       infoCardEl.classList.add("visible");
 
@@ -609,10 +1360,17 @@
       }
 
       lista.forEach((vod) => {
-        const item = document.createElement("button");
-        item.type = "button";
+        const item = document.createElement("div");
         item.className = "vod-item" + (vod.id === vodActualId ? " active" : "");
+        item.setAttribute("role", "button");
+        item.setAttribute("tabindex", "0");
         item.onclick = () => reproducirVOD(vod, true);
+        item.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            reproducirVOD(vod, true);
+          }
+        };
 
         const thumbBox = document.createElement("div");
         thumbBox.className = "vod-thumb-box";
@@ -643,8 +1401,21 @@
 
         body.appendChild(title);
         body.appendChild(sub);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "vod-delete-btn";
+        delBtn.title = "Eliminar VOD";
+        delBtn.setAttribute("aria-label", "Eliminar " + (vod.title || "VOD"));
+        delBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          abrirModalEliminar(vod);
+        };
+
         item.appendChild(thumbBox);
         item.appendChild(body);
+        item.appendChild(delBtn);
         vodListEl.appendChild(item);
       });
     }
@@ -668,6 +1439,45 @@
       }
     }
 
+    // --- ELIMINAR VOD ---
+    function solicitarEliminarActual() {
+      const actual = todosLosVODs.find((v) => v.id === vodActualId);
+      if (actual) abrirModalEliminar(actual);
+    }
+
+    function abrirModalEliminar(vod) {
+      vodPendienteEliminar = vod;
+      document.getElementById("deleteVodName").textContent = `"${vod.title || "Culto grabado"}"`;
+      deleteModalStatusEl.className = "modal-status";
+      deleteModalStatusEl.textContent = "";
+      const btn = document.getElementById("confirmDeleteBtn");
+      btn.disabled = false;
+      btn.textContent = "Eliminar";
+      deleteModalOverlayEl.classList.add("open");
+    }
+
+    function cerrarModalEliminar() {
+      vodPendienteEliminar = null;
+      deleteModalOverlayEl.classList.remove("open");
+    }
+
+    async function confirmarEliminarVOD() {
+      if (!vodPendienteEliminar) return;
+      const btn = document.getElementById("confirmDeleteBtn");
+      btn.disabled = true;
+      btn.textContent = "Eliminando...";
+      try {
+        await db.ref("vods/" + vodPendienteEliminar.id).remove();
+        cerrarModalEliminar();
+      } catch (_) {
+        deleteModalStatusEl.className = "modal-status error";
+        deleteModalStatusEl.textContent = "No se pudo eliminar. Verifica las reglas de Firebase en /vods.";
+        btn.disabled = false;
+        btn.textContent = "Eliminar";
+      }
+    }
+
+    // --- AGREGAR VOD ---
     function abrirModalAgregar() {
       addStatusEl.className = "modal-status";
       addStatusEl.textContent = "";
@@ -686,15 +1496,12 @@
       addModalOverlayEl.classList.remove("open");
     }
 
-    function cerrarModalPorFondo(event) {
-      if (event.target === addModalOverlayEl) cerrarModalAgregar();
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && addModalOverlayEl.classList.contains("open")) {
-        cerrarModalAgregar();
+    function cerrarModalPorFondo(event, overlayId) {
+      if (event.target.id === overlayId) {
+        if (overlayId === "addModalOverlay") cerrarModalAgregar();
+        if (overlayId === "deleteModalOverlay") cerrarModalEliminar();
       }
-    });
+    }
 
     function actualizarVistaPreviaYT() {
       const ytId = extraerYouTubeId(document.getElementById("addYoutubeInput").value);
@@ -772,7 +1579,10 @@
 
       if (todosLosVODs.length === 0) {
         vodActualId = null;
-        ytPlayerEl.src = "";
+        if (ytPlayer && ytPlayerReady) {
+          try { ytPlayer.stopVideo(); } catch (_) {}
+        }
+        detenerProgreso();
         placeholderEl.textContent = 'Aún no hay transmisiones guardadas. Usa "+ Agregar VOD" arriba para añadir un enlace de YouTube.';
         placeholderEl.classList.remove("hidden");
         infoCardEl.classList.remove("visible");
