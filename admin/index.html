@@ -720,10 +720,153 @@
 
     /* En modo VERTICAL se elimina/oculta el chat por completo */
     .chat-section {
-      display: none;
+      display: none !important;
       flex-direction: column;
       background: #faf7f8;
       color: #1c1014;
+    }
+
+    /* Cuadraditos de hermanos: tira inferior en vertical y columna lateral en horizontal. */
+    .admin-brothers-panel {
+      width: 100%;
+      height: 112px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px 8px 7px;
+      overflow: hidden;
+      background: rgba(18, 8, 12, 0.88);
+      border-top: 1px solid rgba(244, 198, 212, 0.12);
+    }
+    .admin-brothers-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+      flex-shrink: 0;
+    }
+    .admin-brothers-title {
+      color: #9e838c;
+      font-size: 9px !important;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .admin-brothers-count {
+      color: #d7b7c2;
+      background: rgba(138, 22, 50, 0.25);
+      border: 1px solid rgba(251, 182, 206, 0.18);
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 9px !important;
+      font-weight: 700;
+    }
+    .admin-brothers-list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0 0 2px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(244, 198, 212, 0.18) transparent;
+    }
+    .admin-brothers-list::-webkit-scrollbar { width: 3px; height: 3px; }
+    .admin-brothers-list::-webkit-scrollbar-thumb { background: rgba(244, 198, 212, 0.2); border-radius: 999px; }
+    .admin-brothers-empty {
+      align-self: center;
+      padding: 0 4px;
+      color: #a99199;
+      font-size: 10.5px !important;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .admin-brothers-panel .hermano-tile {
+      position: relative;
+      width: 92px;
+      height: 76px;
+      aspect-ratio: auto;
+      flex-shrink: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #241017 0%, #14080c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .admin-brothers-panel .hermano-tile.mic-active {
+      border-color: rgba(74, 222, 128, 0.55);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.18);
+    }
+    .admin-brothers-panel .hermano-tile.speaking {
+      border-color: #4ade80;
+      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.65), 0 0 16px rgba(34, 197, 94, 0.42);
+    }
+    .admin-brothers-panel .hermano-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4a0c1d 0%, #8a1632 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff1f4;
+      font-size: 10.5px !important;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .admin-brothers-panel .hermano-name {
+      position: absolute;
+      left: 4px;
+      right: 22px;
+      bottom: 3px;
+      max-width: calc(100% - 10px);
+      width: fit-content;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      background: rgba(14, 6, 9, 0.7);
+      color: #f4e6ea;
+      padding: 1.5px 4px;
+      border-radius: 5px;
+      font-size: 8.5px !important;
+      font-weight: 600;
+      z-index: 2;
+    }
+    .admin-brothers-panel .hermano-mic-badge {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(14, 6, 9, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fda4af;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+    .admin-brothers-panel .hermano-mic-badge svg { width: 9px; height: 9px; }
+    .admin-brothers-panel .hermano-mic-badge.on {
+      background: rgba(22, 163, 74, 0.88);
+      border-color: rgba(187, 247, 208, 0.55);
+      color: #ffffff;
+    }
+    .admin-brothers-panel .hermano-mic-badge.speaking {
+      background: #16a34a;
+      box-shadow: 0 0 9px rgba(34, 197, 94, 0.8);
+    }
+    @media (max-width: 420px) {
+      .admin-brothers-panel .hermano-tile { width: 84px; height: 70px; }
     }
 
     .chat-topbar {
@@ -827,7 +970,7 @@
     }
     .send-btn:active { transform: scale(0.96); }
 
-    /* Modo HORIZONTAL: cámaras lado a lado + chat habilitado a la derecha */
+    /* Modo HORIZONTAL: cámaras lado a lado + hermanos a la derecha */
     @media (orientation: landscape) {
       header { height: 40px; }
       h1 { font-size: 14px !important; }
@@ -844,13 +987,46 @@
       .ctrl-btn { width: 40px; height: 40px; }
       .ctrl-btn svg { width: 18px; height: 18px; }
       .btn-live-pill { height: 40px; min-width: 70px; padding: 0 13px; font-size: 11px !important; }
-      .chat-section {
-        display: flex;
-        width: 245px;
+      .chat-section { display: none !important; }
+      .admin-brothers-panel {
+        width: 168px;
         height: auto;
-        border-left: 1px solid #301720;
-        flex-shrink: 0;
+        min-height: 0;
+        border-top: none;
+        border-left: 1px solid rgba(244, 198, 212, 0.08);
+        padding: 8px 7px;
       }
+      .admin-brothers-list {
+        flex-direction: column;
+        align-items: stretch;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding-right: 1px;
+      }
+      .admin-brothers-panel .hermano-tile {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 3;
+      }
+      .admin-brothers-panel .hermano-avatar {
+        width: 34px;
+        height: 34px;
+        font-size: 12px !important;
+      }
+      .admin-brothers-panel .hermano-name {
+        left: 5px;
+        bottom: 4px;
+        right: 22px;
+        padding: 2px 5px;
+        font-size: 9.5px !important;
+      }
+      .admin-brothers-panel .hermano-mic-badge {
+        width: 18px;
+        height: 18px;
+        top: 4px;
+        right: 4px;
+      }
+      .admin-brothers-panel .hermano-mic-badge svg { width: 10px; height: 10px; }
     }
 
     /* Botón y Modal de Gestión de Sala de Hermanos (/sala) */
@@ -1358,7 +1534,7 @@
             </svg>
           </button>
 
-          <button type="button" id="rotateBtn" class="ctrl-btn" onclick="toggleOrientacion()" title="Girar a horizontal (ver chat)" aria-label="Girar a horizontal">
+          <button type="button" id="rotateBtn" class="ctrl-btn" onclick="toggleOrientacion()" title="Girar a horizontal (ver hermanos)" aria-label="Girar a horizontal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="6" y="2" width="12" height="20" rx="2" ry="2" transform="rotate(90 12 12)"></rect>
               <path d="M4 18a9 9 0 0 0 5 3"></path>
@@ -1382,6 +1558,16 @@
         </div>
       </div>
     </div>
+
+    <aside id="adminBrothersPanel" class="admin-brothers-panel" aria-label="Hermanos conectados">
+      <div class="admin-brothers-head">
+        <span class="admin-brothers-title">Hermanos</span>
+        <span id="adminBrothersCount" class="admin-brothers-count">0</span>
+      </div>
+      <div id="adminBrothersList" class="admin-brothers-list">
+        <div class="admin-brothers-empty">Esperando hermanos...</div>
+      </div>
+    </aside>
 
     <div class="chat-section">
       <div class="chat-topbar">
@@ -1444,6 +1630,43 @@
     const SCREEN_FPS = isMobileDevice ? 20 : 30;
     const AUDIO_BITRATE = 44000;
     const SCREEN_AUDIO_BITRATE = 96000;
+
+    // Selección predeterminada del sistema + perfil de voz de baja latencia para móviles.
+    function obtenerRestriccionesAudioVoz() {
+      return {
+        echoCancellation: { ideal: true },
+        noiseSuppression: { ideal: true },
+        autoGainControl: { ideal: true },
+        channelCount: { ideal: 1 },
+        sampleRate: { ideal: 48000 },
+        latency: { ideal: 0.02 }
+      };
+    }
+
+    async function prepararPistaMicrofonoVoz(track) {
+      if (!track) return;
+      try { track.contentHint = 'speech'; } catch (_) {}
+      try {
+        await track.applyConstraints({
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: { ideal: 1 },
+          sampleRate: { ideal: 48000 }
+        });
+      } catch (_) {}
+    }
+
+    function prepararSalidaAudioSala(audioEl) {
+      if (!audioEl) return;
+      audioEl.volume = 1;
+      audioEl.autoplay = true;
+      audioEl.playsInline = true;
+      audioEl.muted = !salaAudioEnabled;
+      if (typeof audioEl.setSinkId === 'function') {
+        audioEl.setSinkId('default').catch(() => {});
+      }
+    }
 
     const myAdminId = 'adm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
 
@@ -2779,11 +3002,7 @@
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("Tu navegador bloquea los dispositivos. Abre este enlace en Chrome o Safari.");
       }
-      const audioConfig = incluirAudio ? {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      } : false;
+      const audioConfig = incluirAudio ? obtenerRestriccionesAudioVoz() : false;
 
       try {
         return await navigator.mediaDevices.getUserMedia({
@@ -2798,7 +3017,7 @@
       } catch (e) {
         return await navigator.mediaDevices.getUserMedia({
           video: { facingMode: facingMode },
-          audio: incluirAudio
+          audio: incluirAudio ? obtenerRestriccionesAudioVoz() : false
         });
       }
     }
@@ -2810,11 +3029,7 @@
       try {
         return await navigator.mediaDevices.getUserMedia({
           video: false,
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          }
+          audio: obtenerRestriccionesAudioVoz()
         });
       } catch (_) {
         return await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
@@ -2825,6 +3040,7 @@
       try {
         const s = await obtenerStreamCamara(true);
         aplicarHintNitidez(s);
+        for (const track of s.getAudioTracks()) await prepararPistaMicrofonoVoz(track);
         hasRealCamera = true;
         hasRealMic = s.getAudioTracks().length > 0;
         return s;
@@ -2835,7 +3051,10 @@
         const combined = new MediaStream();
         const noCamTrack = crearPistaNoCam();
         if (noCamTrack) combined.addTrack(noCamTrack);
-        audioOnly.getAudioTracks().forEach(t => combined.addTrack(t));
+        for (const track of audioOnly.getAudioTracks()) {
+          await prepararPistaMicrofonoVoz(track);
+          combined.addTrack(track);
+        }
         hasRealCamera = false;
         hasRealMic = combined.getAudioTracks().length > 0;
         return combined;
@@ -3523,6 +3742,7 @@
           const micStream = await obtenerSoloMicrofono();
           const newMic = micStream.getAudioTracks()[0];
           if (!newMic) throw new Error('Sin micro');
+          await prepararPistaMicrofonoVoz(newMic);
 
           const oldAudio = savedMicTrack || localStream.getAudioTracks()[0];
           hasRealMic = true;
@@ -4427,6 +4647,9 @@
     const salaStageConnections = {};
     let salaAudioEnabled = true;
     const salaVoiceConnections = {};
+    const salaAdminTileElements = {};
+    let salaVADAudioContext = null;
+    let salaVADTimer = null;
 
     function obtenerEstadoEscenarioSala() {
       let mode = 'cam';
@@ -4623,6 +4846,156 @@
       });
     }
 
+    function asegurarContextoVozSala() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      try {
+        if (!salaVADAudioContext || salaVADAudioContext.state === 'closed') {
+          salaVADAudioContext = new AudioContextClass({ latencyHint: 'interactive' });
+        }
+        if (salaVADAudioContext.state === 'suspended') {
+          salaVADAudioContext.resume().catch(() => {});
+        }
+        return salaVADAudioContext;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function crearTileHermanoAdmin(uid, data) {
+      const tile = document.createElement('div');
+      tile.className = 'hermano-tile';
+      tile.dataset.uid = uid;
+      tile.title = data.name || 'Hermano';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'hermano-avatar';
+      avatar.textContent = obtenerInicialesSala(data.name);
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'hermano-name';
+      nameEl.textContent = data.name || 'Hermano';
+
+      const micBadge = document.createElement('span');
+      micBadge.className = 'hermano-mic-badge off';
+
+      tile.appendChild(avatar);
+      tile.appendChild(nameEl);
+      tile.appendChild(micBadge);
+      const obj = { tile, avatar, nameEl, micBadge };
+      salaAdminTileElements[uid] = obj;
+      return obj;
+    }
+
+    function pintarMicTileAdmin(micBadge, activo, hablando = false) {
+      micBadge.classList.toggle('on', !!activo);
+      micBadge.classList.toggle('off', !activo);
+      micBadge.classList.toggle('speaking', !!hablando);
+      micBadge.innerHTML = activo
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path></svg>';
+    }
+
+    function renderizarCuadraditosAdminSala() {
+      const listEl = document.getElementById('adminBrothersList');
+      const countEl = document.getElementById('adminBrothersCount');
+      if (!listEl || !countEl) return;
+
+      const entries = Object.entries(salaParticipantsMap).sort((a, b) => {
+        if (!!a[1].micOn !== !!b[1].micOn) return a[1].micOn ? -1 : 1;
+        return (a[1].joinedAt || 0) - (b[1].joinedAt || 0);
+      });
+      countEl.textContent = String(entries.length);
+
+      Object.keys(salaAdminTileElements).forEach((uid) => {
+        if (!salaParticipantsMap[uid]) {
+          const tile = salaAdminTileElements[uid].tile;
+          if (tile) tile.remove();
+          delete salaAdminTileElements[uid];
+        }
+      });
+
+      if (!salaConfigState.open || entries.length === 0) {
+        listEl.innerHTML = '<div class="admin-brothers-empty">' + (salaConfigState.open ? 'Esperando hermanos...' : 'Crea la sala para ver a los hermanos.') + '</div>';
+        return;
+      }
+
+      const empty = listEl.querySelector('.admin-brothers-empty');
+      if (empty) empty.remove();
+
+      entries.forEach(([uid, data]) => {
+        const obj = salaAdminTileElements[uid] || crearTileHermanoAdmin(uid, data);
+        const micOn = !!data.micOn;
+        const voiceEntry = salaVoiceConnections[uid];
+        const speaking = !!(voiceEntry && voiceEntry.isSpeaking);
+        obj.avatar.textContent = obtenerInicialesSala(data.name);
+        obj.nameEl.textContent = data.name || 'Hermano';
+        obj.tile.title = data.name || 'Hermano';
+        obj.tile.classList.toggle('mic-active', micOn);
+        obj.tile.classList.toggle('speaking', speaking);
+        pintarMicTileAdmin(obj.micBadge, micOn, speaking);
+        listEl.appendChild(obj.tile);
+      });
+    }
+
+    function iniciarDetectorVozHermanoSala(uid, entry, stream) {
+      const ctx = asegurarContextoVozSala();
+      if (!ctx || !stream) return;
+      try {
+        if (entry.vadSource) entry.vadSource.disconnect();
+        if (entry.vadAnalyser) entry.vadAnalyser.disconnect();
+        if (entry.vadSilentGain) entry.vadSilentGain.disconnect();
+
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        const silentGain = ctx.createGain();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.55;
+        silentGain.gain.value = 0;
+        source.connect(analyser);
+        analyser.connect(silentGain);
+        silentGain.connect(ctx.destination);
+
+        entry.vadSource = source;
+        entry.vadAnalyser = analyser;
+        entry.vadSilentGain = silentGain;
+        entry.vadBuffer = new Float32Array(analyser.fftSize);
+        entry.lastVoiceAt = 0;
+        entry.isSpeaking = false;
+
+        if (!salaVADTimer) {
+          salaVADTimer = setInterval(actualizarActividadVozSala, 120);
+        }
+      } catch (_) {}
+    }
+
+    function actualizarActividadVozSala() {
+      const ahora = performance.now();
+      Object.entries(salaVoiceConnections).forEach(([uid, entry]) => {
+        if (!entry || !entry.vadAnalyser || !entry.vadBuffer) return;
+        try {
+          entry.vadAnalyser.getFloatTimeDomainData(entry.vadBuffer);
+          let suma = 0;
+          for (let i = 0; i < entry.vadBuffer.length; i++) {
+            const sample = entry.vadBuffer[i];
+            suma += sample * sample;
+          }
+          const rms = Math.sqrt(suma / entry.vadBuffer.length);
+          const participante = salaParticipantsMap[uid];
+          if (participante && participante.micOn && rms > 0.022) entry.lastVoiceAt = ahora;
+          const hablando = !!(participante && participante.micOn && entry.lastVoiceAt && (ahora - entry.lastVoiceAt) < 480);
+          if (entry.isSpeaking !== hablando) {
+            entry.isSpeaking = hablando;
+            const obj = salaAdminTileElements[uid];
+            if (obj) {
+              obj.tile.classList.toggle('speaking', hablando);
+              pintarMicTileAdmin(obj.micBadge, !!participante.micOn, hablando);
+            }
+          }
+        } catch (_) {}
+      });
+    }
+
     function limpiarAudioHermanoSala(uid, borrarNodo = false) {
       const entry = salaVoiceConnections[uid];
       if (!entry) return;
@@ -4631,11 +5004,19 @@
         entry.ref.child('childCandidates').off();
         if (borrarNodo) entry.ref.remove().catch(() => {});
       }
+      if (entry.vadSource) { try { entry.vadSource.disconnect(); } catch (_) {} }
+      if (entry.vadAnalyser) { try { entry.vadAnalyser.disconnect(); } catch (_) {} }
+      if (entry.vadSilentGain) { try { entry.vadSilentGain.disconnect(); } catch (_) {} }
       if (entry.pc) {
         entry.pc.onicecandidate = null;
         entry.pc.ontrack = null;
         entry.pc.oniceconnectionstatechange = null;
         entry.pc.close();
+      }
+      const tileObj = salaAdminTileElements[uid];
+      if (tileObj) {
+        tileObj.tile.classList.remove('speaking');
+        tileObj.micBadge.classList.remove('speaking');
       }
       if (entry.audioEl) {
         try {
@@ -4650,6 +5031,11 @@
     function detenerAudioHermanosSala() {
       if (db) db.ref('sala/adminAudio/' + myAdminId).off();
       Object.keys(salaVoiceConnections).forEach((uid) => limpiarAudioHermanoSala(uid));
+      if (salaVADTimer) { clearInterval(salaVADTimer); salaVADTimer = null; }
+      if (salaVADAudioContext && salaVADAudioContext.state !== 'closed') {
+        salaVADAudioContext.close().catch(() => {});
+        salaVADAudioContext = null;
+      }
     }
 
     function escucharAudioHermanosSala() {
@@ -4678,8 +5064,10 @@
           const audioEl = document.createElement('audio');
           audioEl.autoplay = true;
           audioEl.playsInline = true;
+          audioEl.volume = 1;
           audioEl.muted = !salaAudioEnabled;
           audioEl.style.display = 'none';
+          prepararSalidaAudioSala(audioEl);
           document.body.appendChild(audioEl);
 
           const entry = { pc, ref, audioEl, offerId: offerData.offerId || '' };
@@ -4689,7 +5077,8 @@
             if (salaVoiceConnections[uid] !== entry) return;
             const st = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
             audioEl.srcObject = st;
-            audioEl.muted = !salaAudioEnabled;
+            prepararSalidaAudioSala(audioEl);
+            iniciarDetectorVozHermanoSala(uid, entry, st);
             audioEl.play().catch(() => {
               const unlock = () => {
                 if (salaVoiceConnections[uid] === entry) {
@@ -4748,6 +5137,7 @@
       Object.values(salaVoiceConnections).forEach((entry) => {
         if (entry && entry.audioEl) {
           entry.audioEl.muted = !salaAudioEnabled;
+          entry.audioEl.volume = 1;
           if (salaAudioEnabled) entry.audioEl.play().catch(() => {});
         }
       });
@@ -4871,6 +5261,7 @@
 
         salaParticipantsMap = activos;
         renderizarPanelSala();
+        renderizarCuadraditosAdminSala();
       });
     }
 
@@ -4880,6 +5271,7 @@
         return;
       }
       if (!salaGestionIniciada) iniciarGestionSala();
+      asegurarContextoVozSala();
       renderizarPanelSala();
       document.getElementById('salaModalOverlay').classList.add('open');
     }
@@ -5041,6 +5433,7 @@
       if (swMic) swMic.classList.toggle('on', !!salaConfigState.allowMic);
       if (swCam) swCam.classList.toggle('on', !!salaConfigState.allowCam);
       if (swHear) swHear.classList.toggle('on', !!salaAudioEnabled);
+      renderizarCuadraditosAdminSala();
 
       const countEl = document.getElementById('salaModalCount');
       if (countEl) countEl.textContent = count + (count === 1 ? ' conectado' : ' conectados');
