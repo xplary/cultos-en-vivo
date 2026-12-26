@@ -21,9 +21,30 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: rgba(17, 24, 39, 0.78);
+      --bg-elevated: rgba(30, 41, 59, 0.65);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-glow: rgba(59, 130, 246, 0.35);
+      --live-red: #ef4444;
+    }
+
     html { font-size: 16px !important; height: 100%; overflow: hidden; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
-    body { background: #f8fafc; color: #0f172a; height: 100%; overflow: hidden; }
+    body {
+      background: radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.14), transparent 40%),
+                  radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.10), transparent 45%),
+                  var(--bg-base);
+      color: var(--text-primary);
+      height: 100%;
+      overflow: hidden;
+    }
 
     .app-shell {
       height: 100dvh;
@@ -31,27 +52,98 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: #f8fafc;
     }
 
     header {
-      background: #ffffff;
-      height: 54px;
+      background: rgba(11, 15, 25, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      height: 58px;
       padding: 0 24px;
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #eef2f6;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px var(--accent-glow);
       flex-shrink: 0;
     }
+    .brand-badge svg {
+      width: 17px;
+      height: 17px;
+      color: #ffffff;
+    }
+
     h1 {
-      font-size: 16.5px !important;
+      font-size: 16px !important;
       font-weight: 700;
       letter-spacing: -0.02em;
-      color: #0f172a;
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .status-pill.live {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .status-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .status-pill.live .dot {
+      background: var(--live-red);
+      box-shadow: 0 0 8px var(--live-red);
+      animation: livePulse 1.6s infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
     }
 
     /* Distribución de escritorio: video amplio a la izquierda, chat a la derecha */
@@ -59,7 +151,7 @@
       flex: 1;
       min-height: 0;
       width: 100%;
-      max-width: 1680px;
+      max-width: 1720px;
       margin: 0 auto;
       padding: 18px 22px;
       display: flex;
@@ -71,19 +163,20 @@
       flex: 1;
       min-width: 0;
       min-height: 0;
-      background: #000000;
-      border-radius: 16px;
+      background: #02040a;
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
       overflow: hidden;
       display: flex;
       justify-content: center;
       align-items: center;
-      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
     }
 
     .video-box {
       width: 100%;
       height: 100%;
-      background: #000000;
+      background: #02040a;
       position: relative;
       display: flex;
       align-items: center;
@@ -103,15 +196,18 @@
     }
 
     .offline-msg {
-      color: #94a3b8;
-      font-size: 15px !important;
+      color: var(--text-secondary);
+      font-size: 14.5px !important;
       font-weight: 500;
       letter-spacing: -0.01em;
       text-align: center;
-      padding: 16px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
     }
     .offline-dot {
       width: 9px;
@@ -150,13 +246,13 @@
       z-index: 15;
       background: linear-gradient(
         to bottom,
-        rgba(0, 0, 0, 0.08) 0%,
-        rgba(0, 0, 0, 0.04) 60%,
-        rgba(0, 0, 0, 0.62) 100%
+        rgba(0, 0, 0, 0.06) 0%,
+        rgba(0, 0, 0, 0.02) 60%,
+        rgba(0, 0, 0, 0.72) 100%
       );
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.22s ease;
     }
     .player-overlay.visible {
       opacity: 1;
@@ -175,36 +271,42 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 14px 11px 16px;
+      padding: 0 16px 12px 18px;
     }
 
     .live-indicator {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       color: #ffffff;
       font-size: 13px !important;
       font-weight: 600;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       pointer-events: none;
     }
     .live-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #ef4444;
-      box-shadow: 0 0 6px rgba(239, 68, 68, 0.9);
+      background: var(--live-red);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
       flex-shrink: 0;
+      animation: livePulse 1.6s infinite;
     }
     .live-sep {
-      opacity: 0.55;
+      opacity: 0.45;
       font-weight: 400;
     }
     .live-viewers {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      color: rgba(255, 255, 255, 0.9);
+      color: rgba(255, 255, 255, 0.92);
       font-weight: 500;
       font-size: 12.5px !important;
     }
@@ -221,39 +323,40 @@
     }
 
     .overlay-icon-btn {
-      width: 36px;
-      height: 36px;
-      border: none;
-      background: transparent;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       color: #ffffff;
-      border-radius: 8px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       pointer-events: none;
-      transition: background 0.15s ease, transform 0.15s ease;
+      transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
     }
     .player-overlay.visible .overlay-icon-btn {
       pointer-events: auto;
     }
     .overlay-icon-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(59, 130, 246, 0.35);
+      border-color: rgba(96, 165, 250, 0.5);
     }
     .overlay-icon-btn:active {
-      background: rgba(255, 255, 255, 0.24);
       transform: scale(0.93);
     }
     .overlay-icon-btn svg {
-      width: 20px;
-      height: 20px;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+      width: 19px;
+      height: 19px;
     }
 
     .live-progress-bar {
       width: 100%;
       height: 3px;
-      background: #ef4444;
+      background: linear-gradient(90deg, #dc2626, #ef4444, #f87171);
       position: relative;
     }
     .live-progress-bar::after {
@@ -266,27 +369,27 @@
       height: 9px;
       border-radius: 50%;
       background: #ef4444;
-      box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
     }
 
     /* Indicador sutil de reconexión */
     .soft-reconnect {
       position: absolute;
-      top: 14px;
-      left: 14px;
+      top: 16px;
+      left: 16px;
       z-index: 16;
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       color: #f1f5f9;
-      padding: 5px 12px;
+      padding: 6px 13px;
       border-radius: 999px;
       font-size: 12px !important;
       font-weight: 500;
       display: flex;
       align-items: center;
       gap: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.25s ease;
@@ -295,8 +398,8 @@
     .soft-spin {
       width: 12px;
       height: 12px;
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      border-top-color: #38bdf8;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-top-color: #60a5fa;
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
       flex-shrink: 0;
@@ -306,22 +409,23 @@
       position: absolute;
       inset: 0;
       z-index: 12;
-      background: rgba(0, 0, 0, 0.58);
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      color: #ffffff;
+      gap: 13px;
+      color: #e2e8f0;
       font-size: 14px !important;
       font-weight: 500;
       pointer-events: none;
     }
     .spinner {
-      width: 34px;
-      height: 34px;
-      border: 3px solid rgba(255, 255, 255, 0.2);
-      border-top-color: #ffffff;
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -329,16 +433,43 @@
 
     /* Panel de chat lateral */
     .chat-panel {
-      width: 370px;
+      width: 380px;
       flex-shrink: 0;
       min-height: 0;
-      background: #ffffff;
-      border: 1px solid #eef2f6;
-      border-radius: 16px;
-      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .chat-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .chat-title svg {
+      width: 16px;
+      height: 16px;
+      color: #60a5fa;
     }
 
     .chat-area {
@@ -346,58 +477,61 @@
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: 16px;
+      padding: 14px 15px;
       display: flex;
       flex-direction: column;
       gap: 9px;
-      background: #f8fafc;
+      background: transparent;
     }
     .chat-area::-webkit-scrollbar {
-      width: 6px;
+      width: 5px;
     }
     .chat-area::-webkit-scrollbar-track {
       background: transparent;
     }
     .chat-area::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
+      background: rgba(148, 163, 184, 0.25);
       border-radius: 999px;
     }
     .chat-area::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      background: rgba(148, 163, 184, 0.45);
     }
 
     .msg {
-      background: #ffffff;
+      background: var(--bg-elevated);
       padding: 10px 13px;
       border-radius: 14px;
-      border: 1px solid #eef2f6;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-      font-size: 14px !important;
+      border: 1px solid var(--border-subtle);
+      font-size: 13.5px !important;
       font-weight: 400;
-      color: #1e293b;
+      color: #e2e8f0;
       line-height: 1.45;
       letter-spacing: -0.005em;
       word-break: break-word;
-      animation: msgIn 0.16s ease-out;
+      animation: msgIn 0.18s ease-out;
+      transition: border-color 0.15s ease;
+    }
+    .msg:hover {
+      border-color: var(--border-strong);
     }
     .msg strong {
-      color: #2563eb;
+      color: #60a5fa;
       display: block;
-      font-size: 12px !important;
+      font-size: 11.5px !important;
       font-weight: 600;
-      letter-spacing: -0.01em;
-      margin-bottom: 2px;
+      letter-spacing: 0.01em;
+      margin-bottom: 3px;
     }
     @keyframes msgIn {
-      from { opacity: 0; transform: translateY(4px); }
+      from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Barra de escritura adaptada al ancho lateral */
+    /* Barra de escritura */
     .chat-form {
-      background: #ffffff;
+      background: rgba(11, 15, 25, 0.55);
       padding: 12px 14px;
-      border-top: 1px solid #eef2f6;
+      border-top: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -413,21 +547,22 @@
 
     input {
       padding: 0 14px;
-      background: #f1f5f9;
-      color: #0f172a;
-      border: 1.5px solid transparent;
-      border-radius: 20px;
-      font-size: 14px !important;
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      font-size: 13.5px !important;
       font-weight: 400;
       outline: none;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
     input::placeholder {
-      color: #94a3b8;
+      color: #64748b;
     }
     input:focus {
-      background: #ffffff;
-      border-color: #2563eb;
+      background: rgba(30, 41, 59, 0.95);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
     }
     #nombreInput {
       width: 100%;
@@ -442,22 +577,22 @@
     button.send-btn {
       width: 40px;
       height: 40px;
-      background: #2563eb;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
       color: #ffffff;
       border: none;
-      border-radius: 50%;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background 0.15s ease, transform 0.12s ease;
+      box-shadow: 0 4px 14px var(--accent-glow);
+      transition: transform 0.12s ease, filter 0.15s ease;
     }
     button.send-btn:hover {
-      background: #1d4ed8;
+      filter: brightness(1.1);
     }
     button.send-btn:active {
-      background: #1e40af;
       transform: scale(0.94);
     }
     button.send-btn svg {
@@ -488,7 +623,21 @@
 <body>
   <div id="appShell" class="app-shell">
     <header>
-      <h1>I.E.B Cuerpo de Cristo</h1>
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="23 7 16 12 23 17 23 7"></polygon>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+        </div>
+        <h1>I.E.B Cuerpo de Cristo</h1>
+      </div>
+      <div class="header-meta">
+        <div id="headerStatus" class="status-pill">
+          <span class="dot"></span>
+          <span id="headerStatusText">Desconectado</span>
+        </div>
+      </div>
     </header>
 
     <main class="desktop-main">
@@ -559,6 +708,15 @@
       </div>
 
       <aside class="chat-panel">
+        <div class="chat-header">
+          <div class="chat-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Chat en vivo</span>
+          </div>
+        </div>
+
         <div id="chatArea" class="chat-area"></div>
 
         <form class="chat-form" onsubmit="enviarMensaje(event)">
@@ -639,6 +797,8 @@
     }
 
     const viewerCountEl = document.getElementById('viewerCount');
+    const headerStatus = document.getElementById('headerStatus');
+    const headerStatusText = document.getElementById('headerStatusText');
     const videoBox = document.getElementById('videoBox');
     const videoEl = document.getElementById('remoteVideo');
     const offlineText = document.getElementById('offlineText');
@@ -1470,6 +1630,8 @@
     db.ref('stream/isLive').on('value', (snapshot) => {
       isCurrentlyLive = !!snapshot.val();
       if (isCurrentlyLive) {
+        headerStatus.classList.add('live');
+        headerStatusText.textContent = 'En vivo';
         actualizarConteoVisible();
         offlineText.style.display = 'none';
         loaderBox.style.display = 'flex';
@@ -1478,6 +1640,8 @@
         conectarAlStream(false, true);
         iniciarWatchdog();
       } else {
+        headerStatus.classList.remove('live');
+        headerStatusText.textContent = 'Desconectado';
         videoEl.style.display = 'none';
         ocultarIndicadoresCarga();
         offlineText.style.display = 'flex';
