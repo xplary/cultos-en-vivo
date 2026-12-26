@@ -11,7 +11,7 @@
         || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
         || (window.innerWidth <= 820 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
       if (!esMovil) {
-        window.location.replace('pc.html' + window.location.search + window.location.hash);
+        window.location.replace('pc' + window.location.search + window.location.hash);
       }
     })();
   </script>
