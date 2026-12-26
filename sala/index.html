@@ -555,6 +555,10 @@
       border-color: rgba(74, 222, 128, 0.55);
       box-shadow: 0 0 10px rgba(34, 197, 94, 0.18);
     }
+    .hermano-tile.speaking {
+      border-color: #4ade80;
+      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.65), 0 0 16px rgba(34, 197, 94, 0.42);
+    }
     .hermano-tile video {
       position: absolute;
       inset: 0;
@@ -622,6 +626,10 @@
       background: rgba(22, 163, 74, 0.88);
       border-color: rgba(187, 247, 208, 0.55);
       color: #ffffff;
+    }
+    .hermano-mic-badge.speaking {
+      background: #16a34a;
+      box-shadow: 0 0 9px rgba(34, 197, 94, 0.8);
     }
     .hermano-mic-badge.off { color: #fda4af; }
 
@@ -1164,6 +1172,8 @@
     const peerConnections = {};
     const tileElements = {};
     let participantsRenderFrame = 0;
+    let salaVADAudioContext = null;
+    let salaVADTimer = null;
 
     // Estado de envío de voz del hermano al admin
     let pcAdminAudio = null;
@@ -2404,14 +2414,117 @@
       return obj;
     }
 
-    function pintarIconoMicTile(micBadge, activo) {
+    function pintarIconoMicTile(micBadge, activo, hablando = false) {
       micBadge.classList.toggle('on', !!activo);
       micBadge.classList.toggle('off', !activo);
+      micBadge.classList.toggle('speaking', !!hablando);
       if (activo) {
         micBadge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path></svg>';
       } else {
         micBadge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path></svg>';
       }
+    }
+
+    function asegurarContextoVozSala() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      try {
+        if (!salaVADAudioContext || salaVADAudioContext.state === 'closed') {
+          salaVADAudioContext = new AudioContextClass({ latencyHint: 'interactive' });
+        }
+        if (salaVADAudioContext.state === 'suspended') {
+          salaVADAudioContext.resume().catch(() => {});
+        }
+        return salaVADAudioContext;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function limpiarDetectorVozTile(uid) {
+      const obj = tileElements[uid];
+      if (!obj) return;
+      if (obj.vadSource) { try { obj.vadSource.disconnect(); } catch (_) {} }
+      if (obj.vadAnalyser) { try { obj.vadAnalyser.disconnect(); } catch (_) {} }
+      if (obj.vadSilentGain) { try { obj.vadSilentGain.disconnect(); } catch (_) {} }
+      obj.vadSource = null;
+      obj.vadAnalyser = null;
+      obj.vadSilentGain = null;
+      obj.vadBuffer = null;
+      obj.vadTrack = null;
+      obj.lastVoiceAt = 0;
+      obj.isSpeaking = false;
+      obj.tile.classList.remove('speaking');
+      obj.micBadge.classList.remove('speaking');
+
+      const quedanDetectores = Object.values(tileElements).some((tile) => tile && tile.vadAnalyser);
+      if (!quedanDetectores && salaVADTimer) {
+        clearInterval(salaVADTimer);
+        salaVADTimer = null;
+      }
+      if (!quedanDetectores && salaVADAudioContext && salaVADAudioContext.state !== 'closed') {
+        const ctx = salaVADAudioContext;
+        salaVADAudioContext = null;
+        ctx.close().catch(() => {});
+      }
+    }
+
+    function iniciarDetectorVozTile(uid, track) {
+      const obj = tileElements[uid];
+      if (!obj || !track || track.kind !== 'audio' || track.readyState === 'ended') return;
+      if (obj.vadTrack === track && obj.vadAnalyser) return;
+
+      limpiarDetectorVozTile(uid);
+      const ctx = asegurarContextoVozSala();
+      if (!ctx) return;
+      try {
+        const source = ctx.createMediaStreamSource(new MediaStream([track]));
+        const analyser = ctx.createAnalyser();
+        const silentGain = ctx.createGain();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.55;
+        silentGain.gain.value = 0;
+        source.connect(analyser);
+        analyser.connect(silentGain);
+        silentGain.connect(ctx.destination);
+
+        obj.vadTrack = track;
+        obj.vadSource = source;
+        obj.vadAnalyser = analyser;
+        obj.vadSilentGain = silentGain;
+        obj.vadBuffer = new Float32Array(analyser.fftSize);
+        obj.lastVoiceAt = 0;
+        obj.isSpeaking = false;
+
+        if (!salaVADTimer) {
+          salaVADTimer = setInterval(actualizarActividadVozTiles, 120);
+        }
+      } catch (_) {}
+    }
+
+    function actualizarActividadVozTiles() {
+      const ahora = performance.now();
+      Object.entries(tileElements).forEach(([uid, obj]) => {
+        if (!obj || !obj.vadAnalyser || !obj.vadBuffer) return;
+        try {
+          obj.vadAnalyser.getFloatTimeDomainData(obj.vadBuffer);
+          let suma = 0;
+          for (let i = 0; i < obj.vadBuffer.length; i++) {
+            const sample = obj.vadBuffer[i];
+            suma += sample * sample;
+          }
+          const rms = Math.sqrt(suma / obj.vadBuffer.length);
+          const participante = participantsMap[uid];
+          const micActivo = uid === mySalaId ? myMicOn : !!(participante && participante.micOn);
+          if (micActivo && rms > 0.022) obj.lastVoiceAt = ahora;
+          const hablando = !!(micActivo && obj.lastVoiceAt && (ahora - obj.lastVoiceAt) < 480);
+          if (obj.isSpeaking !== hablando) {
+            obj.isSpeaking = hablando;
+            obj.tile.classList.toggle('speaking', hablando);
+            pintarIconoMicTile(obj.micBadge, micActivo, hablando);
+          }
+        } catch (_) {}
+      });
     }
 
     function actualizarMiCuadroLocal() {
@@ -2420,7 +2533,14 @@
       obj.avatar.textContent = obtenerIniciales(myDisplayName);
       obj.nameEl.textContent = 'Tú';
       obj.tile.classList.toggle('mic-active', myMicOn);
-      pintarIconoMicTile(obj.micBadge, myMicOn);
+      if (myMicOn && localAudioTrack && localAudioTrack.readyState !== 'ended') {
+        iniciarDetectorVozTile(mySalaId, localAudioTrack);
+      } else {
+        limpiarDetectorVozTile(mySalaId);
+      }
+      const hablando = !!(myMicOn && obj.isSpeaking);
+      obj.tile.classList.toggle('speaking', hablando);
+      pintarIconoMicTile(obj.micBadge, myMicOn, hablando);
 
       if (myCamOn && localVideoTrack && localVideoTrack.readyState !== 'ended') {
         const previewStream = new MediaStream([localVideoTrack]);
@@ -2443,6 +2563,7 @@
       Object.keys(tileElements).forEach((uid) => {
         if (!participantsMap[uid]) {
           const t = tileElements[uid];
+          limpiarDetectorVozTile(uid);
           if (t && t.tile) t.tile.remove();
           delete tileElements[uid];
         }
@@ -2468,7 +2589,10 @@
           obj.nameEl.textContent = data.name || 'Hermano';
           obj.tile.title = data.name || 'Hermano';
           obj.tile.classList.toggle('mic-active', !!data.micOn);
-          pintarIconoMicTile(obj.micBadge, !!data.micOn);
+          const hablando = !!(data.micOn && obj.isSpeaking);
+          if (!data.micOn) obj.isSpeaking = false;
+          obj.tile.classList.toggle('speaking', hablando);
+          pintarIconoMicTile(obj.micBadge, !!data.micOn, hablando);
 
           const hasRemoteVideo = !!(obj.video.srcObject && obj.video.srcObject.getVideoTracks().some((t) => t.readyState !== 'ended'));
           obj.tile.classList.toggle('cam-live', !!data.camOn && hasRemoteVideo);
@@ -2496,6 +2620,7 @@
       }
       const tileObj = tileElements[otherId];
       if (tileObj) {
+        limpiarDetectorVozTile(otherId);
         tileObj.video.srcObject = null;
         tileObj.tile.classList.remove('cam-live');
         if (tileObj.audioEl) tileObj.audioEl.srcObject = null;
@@ -2569,6 +2694,7 @@
       }
 
       if (aTracks.length > 0 && tileObj.audioEl) {
+        iniciarDetectorVozTile(otherId, aTracks[0]);
         tileObj.audioEl.srcObject = new MediaStream(aTracks);
         prepararSalidaAudioRemoto(tileObj.audioEl);
         tileObj.audioEl.play().catch(() => {
