@@ -1070,6 +1070,7 @@
 
   <div id="toast" class="toast"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
   <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
@@ -1487,7 +1488,7 @@
     iniciarEscuchaConfigSala();
 
     // --- INGRESO Y SALIDA DE LA SALA ---
-    async function entrarSalaHermanos() {
+    async function entrarSalaHermanosLegacy() {
       if (inRoom) return;
 
       if (!salaConfig.open) {
@@ -1558,7 +1559,7 @@
       iniciarEscuchaParticipantes();
     }
 
-    function salirDeSala(pedirConfirmacion = false, mensajeAviso = '', fueManual = false, fueExpulsado = false) {
+    function salirDeSalaLegacy(pedirConfirmacion = false, mensajeAviso = '', fueManual = false, fueExpulsado = false) {
       if (pedirConfirmacion && inRoom) {
         if (!confirm('¿Deseas salir de la sala?')) return;
       }
@@ -1704,7 +1705,7 @@
       flipBtn.style.display = (camPermitida && myCamOn) ? 'flex' : 'none';
     }
 
-    function aplicarPermisosEfectivos(notificar = false) {
+    function aplicarPermisosEfectivosLegacy(notificar = false) {
       let cambio = false;
 
       if (!puedoUsarMic() && myMicOn) {
@@ -1762,7 +1763,7 @@
       myMicOn = false;
     }
 
-    async function toggleMic() {
+    async function toggleMicLegacy() {
       if (!inRoom) return;
       if (!puedoUsarMic()) {
         mostrarToast('El administrador tiene el micrófono desactivado');
@@ -1815,7 +1816,7 @@
       }
     }
 
-    async function toggleCam() {
+    async function toggleCamLegacy() {
       if (!inRoom) return;
       if (!puedoUsarCam()) {
         mostrarToast('El administrador tiene la cámara desactivada');
@@ -1878,7 +1879,7 @@
       }
     }
 
-    async function voltearCamara() {
+    async function voltearCamaraLegacy() {
       if (!inRoom || !myCamOn || !puedoUsarCam()) return;
       const anterior = facingMode;
       facingMode = (facingMode === 'user') ? 'environment' : 'user';
@@ -2340,7 +2341,7 @@
 
     // Las pistas se cambian con replaceTrack: no se reinicia la cámara ni el
     // audio cuando el hermano silencia el micrófono o enciende/apaga la cámara.
-    function iniciarAudioHaciaAdmin() {
+    function iniciarAudioHaciaAdminLegacy() {
       adminMediaSyncQueue = adminMediaSyncQueue
         .then(() => sincronizarMediaHaciaAdmin())
         .catch(() => {});
@@ -2819,7 +2820,7 @@
       }
     }
 
-    function renderizarCuadraditosHermanos() {
+    function renderizarCuadraditosHermanosLegacy() {
       const entries = Object.entries(participantsMap);
       const total = entries.length;
       railCount.textContent = String(total);
@@ -3268,7 +3269,7 @@
       sincronizarConexionesHermanos();
     }
 
-    function sincronizarConexionesHermanos() {
+    function sincronizarConexionesHermanosLegacy() {
       if (!inRoom) return;
 
       Object.keys(peerConnections).forEach((uid) => {
@@ -3294,6 +3295,467 @@
         }
       });
     }
+
+
+    // ================================================================
+    // LIVEKIT SFU — reemplaza la malla entre hermanos sin tocar el escenario.
+    // Configura el endpoint del Worker en esta constante en ambos HTML.
+    // Deja el marcador tal cual para seguir usando el transporte antiguo.
+    // ================================================================
+const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
+    const LIVEKIT_API_KEY = 'APIJc6som5etL27';
+    // ATENCIÓN: esta variante de prueba firma tokens en el navegador.
+    // El API Secret será visible para cualquier persona que pueda abrir este HTML.
+    const LIVEKIT_API_SECRET = 'mO8xx5aBCBJirQMiVK6m6Iu8vmUL2BZSXbRGz969mZE';
+    const LIVEKIT_ROOM_NAME = 'ieb-cuerpo-cristo-sala-principal';
+
+    function liveKitBase64UrlBytes(bytes) {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+      }
+      return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    }
+
+    function liveKitBase64UrlJson(value) {
+      return liveKitBase64UrlBytes(new TextEncoder().encode(JSON.stringify(value)));
+    }
+
+    async function liveKitCrearToken(identity, name, role) {
+      if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
+        throw new Error('LiveKit necesita HTTPS y Web Crypto habilitado en este navegador.');
+      }
+      const now = Math.floor(Date.now() / 1000);
+      const isAdminViewer = role === 'admin';
+      const header = liveKitBase64UrlJson({ alg: 'HS256', typ: 'JWT' });
+      const payload = liveKitBase64UrlJson({
+        iss: LIVEKIT_API_KEY,
+        sub: String(identity),
+        name: String(name || (isAdminViewer ? 'Administración' : 'Hermano')).slice(0, 80),
+        nbf: now - 5,
+        iat: now,
+        exp: now + 60 * 60,
+        video: {
+          room: LIVEKIT_ROOM_NAME,
+          roomJoin: true,
+          canPublish: !isAdminViewer,
+          canSubscribe: true,
+          canPublishData: false
+        }
+      });
+      const signingInput = header + '.' + payload;
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(LIVEKIT_API_SECRET),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      const signature = new Uint8Array(await crypto.subtle.sign(
+        'HMAC', cryptoKey, new TextEncoder().encode(signingInput)
+      ));
+      return signingInput + '.' + liveKitBase64UrlBytes(signature);
+    }
+    let liveKitRoom = null;
+    let liveKitConnectPromise = null;
+    let liveKitSyncQueue = Promise.resolve();
+    let liveKitConnected = false;
+    let liveKitFallbackToP2P = false;
+    let liveKitClosing = false;
+    let liveKitReconnectTimer = null;
+    let liveKitReconnectAttempts = 0;
+    const liveKitRemoteTracks = Object.create(null);
+    let liveKitActiveSpeakerIds = new Set();
+
+    function liveKitConfigurado() {
+      return /^wss:\/\//i.test(LIVEKIT_URL)
+        && !!LIVEKIT_API_KEY && !!LIVEKIT_API_SECRET;
+    }
+
+    function liveKitModoSFU() {
+      return liveKitConfigurado() && !liveKitFallbackToP2P;
+    }
+
+    function obtenerSDKLiveKit() {
+      return window.LivekitClient || window.LiveKitClient || null;
+    }
+
+    async function solicitarTokenLiveKit(role) {
+      if (!liveKitConfigurado()) throw new Error('Faltan las credenciales de LiveKit.');
+      const token = await liveKitCrearToken(mySalaId, myDisplayName || 'Hermano', role || 'participant');
+      return { url: LIVEKIT_URL, token };
+    }
+
+    function obtenerEstadoPublicacionLiveKit(participant, source, kind) {
+      if (!participant || !participant.trackPublications) return null;
+      const pubs = Array.from(participant.trackPublications.values());
+      return pubs.find((pub) => pub && (
+        pub.source === source || (pub.track && pub.track.mediaStreamTrack && pub.track.mediaStreamTrack.kind === kind)
+      )) || null;
+    }
+
+    function sincronizarPistasLiveKitHermano() {
+      if (!liveKitModoSFU() || !liveKitRoom || !liveKitConnected) return Promise.resolve();
+      liveKitSyncQueue = liveKitSyncQueue.then(async () => {
+        const sdk = obtenerSDKLiveKit();
+        const room = liveKitRoom;
+        if (!sdk || !room || !liveKitConnected) return;
+        const local = room.localParticipant;
+        const kinds = [
+          { kind: 'audio', source: sdk.Track.Source.Microphone, track: localAudioTrack, enabled: !!myMicOn },
+          { kind: 'video', source: sdk.Track.Source.Camera, track: localVideoTrack, enabled: !!myCamOn }
+        ];
+
+        for (const item of kinds) {
+          if (liveKitRoom !== room || !liveKitConnected) return;
+          const liveTrack = item.track && item.track.readyState !== 'ended' ? item.track : null;
+          let publication = obtenerEstadoPublicacionLiveKit(local, item.source, item.kind);
+          const sameTrack = !!(publication && publication.track
+            && (publication.track.mediaStreamTrack === liveTrack || publication.track === liveTrack));
+
+          if (!liveTrack) {
+            if (publication && publication.track) {
+              if (item.kind === 'audio' && localAudioTrack && localAudioTrack.readyState === 'live') {
+                if (!publication.isMuted && typeof publication.mute === 'function') await publication.mute();
+              } else {
+                await local.unpublishTrack(publication.track, false).catch(() => {});
+              }
+            }
+            continue;
+          }
+
+          if (!sameTrack) {
+            if (publication && publication.track) {
+              await local.unpublishTrack(publication.track, false).catch(() => {});
+            }
+            const publishOptions = {
+              source: item.source,
+              name: item.kind === 'audio' ? 'microfono-hermano' : 'camara-hermano'
+            };
+            // Prioriza H.264 en cámaras móviles sin cambiar resolución/FPS.
+            // Si el navegador no puede negociarlo, conserva compatibilidad con VP8.
+            if (item.kind === 'video') publishOptions.videoCodec = 'h264';
+            try {
+              publication = await local.publishTrack(liveTrack, publishOptions);
+            } catch (publishError) {
+              const alreadyPublished = obtenerEstadoPublicacionLiveKit(local, item.source, item.kind);
+              if (alreadyPublished) {
+                publication = alreadyPublished;
+              } else if (item.kind === 'video') {
+                console.warn('LiveKit: H.264 no disponible en este navegador; se usará el códec automático.', publishError);
+                delete publishOptions.videoCodec;
+                publication = await local.publishTrack(liveTrack, publishOptions);
+              } else {
+                throw publishError;
+              }
+            }
+          }
+
+          if (!publication) publication = obtenerEstadoPublicacionLiveKit(local, item.source, item.kind);
+          if (!publication) continue;
+          if (item.enabled) {
+            if (publication.isMuted && typeof publication.unmute === 'function') await publication.unmute();
+          } else if (!publication.isMuted && typeof publication.mute === 'function') {
+            await publication.mute();
+          }
+        }
+      }).catch((error) => {
+        console.warn('LiveKit: no se pudieron sincronizar las pistas locales.', error);
+      });
+      return liveKitSyncQueue;
+    }
+
+    function obtenerTracksLiveKitRemotos(uid) {
+      if (!liveKitRemoteTracks[uid]) liveKitRemoteTracks[uid] = { video: null, audio: null };
+      return liveKitRemoteTracks[uid];
+    }
+
+    function aplicarTracksLiveKitATile(uid) {
+      const tracks = liveKitRemoteTracks[uid];
+      const obj = tileElements[uid];
+      if (!tracks || !obj) return;
+
+      if (tracks.video && obj.video && obj.liveKitVideoTrack !== tracks.video) {
+        try { if (obj.liveKitVideoTrack) obj.liveKitVideoTrack.detach(obj.video); } catch (_) {}
+        try {
+          tracks.video.attach(obj.video);
+          obj.liveKitVideoTrack = tracks.video;
+          obj.video.muted = true;
+          obj.video.playsInline = true;
+          obj.video.autoplay = true;
+          obj.video.play().catch(() => {});
+        } catch (error) { console.warn('LiveKit video tile:', error); }
+        const revisar = () => {
+          if (obj.liveKitVideoTrack !== tracks.video) return;
+          const p = participantsMap[uid];
+          const mediaTrack = tracks.video.mediaStreamTrack;
+          const visible = !!(p && p.camOn && mediaTrack && mediaTrack.readyState === 'live'
+            && !mediaTrack.muted && obj.video.videoWidth > 0);
+          obj.tile.classList.toggle('cam-live', visible);
+        };
+        obj.video.onloadeddata = revisar;
+        obj.video.onplaying = revisar;
+        requestAnimationFrame(revisar);
+      }
+
+      if (tracks.audio && obj.audioEl && obj.liveKitAudioTrack !== tracks.audio) {
+        try { if (obj.liveKitAudioTrack) obj.liveKitAudioTrack.detach(obj.audioEl); } catch (_) {}
+        try {
+          tracks.audio.attach(obj.audioEl);
+          obj.liveKitAudioTrack = tracks.audio;
+          prepararSalidaAudioRemoto(obj.audioEl);
+          obj.audioEl.muted = false;
+          obj.audioEl.play().catch(() => {
+            const unlock = () => {
+              if (tileElements[uid] === obj && obj.liveKitAudioTrack === tracks.audio) {
+                obj.audioEl.muted = false;
+                obj.audioEl.play().catch(() => {});
+              }
+            };
+            document.addEventListener('pointerdown', unlock, { once: true });
+            document.addEventListener('touchstart', unlock, { once: true, passive: true });
+          });
+        } catch (error) { console.warn('LiveKit audio tile:', error); }
+      }
+
+      const p = participantsMap[uid];
+      const mediaTrack = tracks.video && tracks.video.mediaStreamTrack;
+      const videoReady = !!(mediaTrack && mediaTrack.readyState === 'live' && !mediaTrack.muted && obj.video.videoWidth > 0);
+      obj.tile.classList.toggle('cam-live', !!(p && p.camOn && videoReady));
+    }
+
+    function actualizarIndicadoresLiveKitSala() {
+      Object.entries(tileElements).forEach(([uid, obj]) => {
+        if (!obj) return;
+        const micOn = uid === mySalaId ? !!myMicOn : !!(participantsMap[uid] && participantsMap[uid].micOn);
+        const speaking = micOn && liveKitActiveSpeakerIds.has(uid);
+        obj.tile.classList.toggle('mic-active', micOn);
+        obj.tile.classList.toggle('speaking', speaking);
+        pintarIconoMicTile(obj.micBadge, micOn, speaking);
+      });
+    }
+
+    function manejarTrackRemotoLiveKit(track, participant) {
+      if (!track || !participant || !participant.identity) return;
+      const uid = participant.identity;
+      const tracks = obtenerTracksLiveKitRemotos(uid);
+      if (track.kind === 'video') tracks.video = track;
+      else if (track.kind === 'audio') tracks.audio = track;
+      aplicarTracksLiveKitATile(uid);
+      actualizarIndicadoresLiveKitSala();
+    }
+
+    function quitarTrackRemotoLiveKit(track, participant) {
+      if (!track || !participant || !participant.identity) return;
+      const uid = participant.identity;
+      const tracks = liveKitRemoteTracks[uid];
+      const obj = tileElements[uid];
+      if (!tracks) return;
+      if (tracks.video === track) {
+        try { track.detach(obj && obj.video); } catch (_) {}
+        if (obj && obj.video) {
+          obj.video.pause();
+          obj.video.srcObject = null;
+          obj.video.onloadeddata = null;
+          obj.video.onplaying = null;
+          obj.liveKitVideoTrack = null;
+          obj.tile.classList.remove('cam-live');
+        }
+        tracks.video = null;
+      }
+      if (tracks.audio === track) {
+        try { track.detach(obj && obj.audioEl); } catch (_) {}
+        if (obj && obj.audioEl) {
+          obj.audioEl.pause();
+          obj.audioEl.srcObject = null;
+          obj.liveKitAudioTrack = null;
+        }
+        tracks.audio = null;
+      }
+      if (!tracks.video && !tracks.audio) delete liveKitRemoteTracks[uid];
+      actualizarIndicadoresLiveKitSala();
+    }
+
+    function limpiarParticipanteLiveKitSala(participant) {
+      if (!participant || !participant.identity) return;
+      const uid = participant.identity;
+      const entry = liveKitRemoteTracks[uid];
+      if (entry) {
+        if (entry.video) quitarTrackRemotoLiveKit(entry.video, participant);
+        if (entry.audio) quitarTrackRemotoLiveKit(entry.audio, participant);
+      }
+      liveKitActiveSpeakerIds.delete(uid);
+      actualizarIndicadoresLiveKitSala();
+    }
+
+    async function conectarLiveKitHermano() {
+      if (!liveKitConfigurado()) return null;
+      if (liveKitRoom && liveKitConnected) return liveKitRoom;
+      if (liveKitConnectPromise) return liveKitConnectPromise;
+      liveKitFallbackToP2P = false;
+
+      liveKitConnectPromise = (async () => {
+        const sdk = obtenerSDKLiveKit();
+        if (!sdk || !sdk.Room || !sdk.RoomEvent) throw new Error('No se pudo cargar el SDK de LiveKit.');
+        const auth = await solicitarTokenLiveKit('participant');
+        const room = new sdk.Room({
+          adaptiveStream: true,
+          dynacast: true,
+          stopLocalTrackOnUnpublish: false
+        });
+        room.on(sdk.RoomEvent.TrackSubscribed, manejarTrackRemotoLiveKit);
+        room.on(sdk.RoomEvent.TrackUnsubscribed, quitarTrackRemotoLiveKit);
+        room.on(sdk.RoomEvent.ParticipantDisconnected, limpiarParticipanteLiveKitSala);
+        room.on(sdk.RoomEvent.ActiveSpeakersChanged, (speakers) => {
+          liveKitActiveSpeakerIds = new Set((speakers || []).map(p => p.identity));
+          actualizarIndicadoresLiveKitSala();
+        });
+        if (sdk.RoomEvent.Reconnected) {
+          room.on(sdk.RoomEvent.Reconnected, () => {
+            liveKitConnected = true;
+            sincronizarPistasLiveKitHermano();
+          });
+        }
+        room.on(sdk.RoomEvent.Disconnected, () => {
+          if (liveKitRoom !== room || liveKitClosing) return;
+          liveKitConnected = false;
+          liveKitRoom = null;
+          if (inRoom && liveKitModoSFU() && !liveKitReconnectTimer && liveKitReconnectAttempts < 8) {
+            liveKitReconnectAttempts++;
+            liveKitReconnectTimer = setTimeout(() => {
+              liveKitReconnectTimer = null;
+              conectarLiveKitHermano().catch(() => {});
+            }, Math.min(12000, 1500 * liveKitReconnectAttempts));
+          }
+        });
+
+        await room.connect(auth.url, auth.token);
+        if (!inRoom) {
+          await room.disconnect();
+          return null;
+        }
+        liveKitRoom = room;
+        liveKitConnected = true;
+        liveKitReconnectAttempts = 0;
+        liveKitClosing = false;
+
+        // Los participantes que ya estaban conectados publican antes de que
+        // terminemos de entrar; recuperar sus pistas ya suscritas evita perderlas.
+        room.remoteParticipants.forEach((participant) => {
+          participant.trackPublications.forEach((publication) => {
+            if (publication && publication.isSubscribed && publication.track) {
+              manejarTrackRemotoLiveKit(publication.track, participant);
+            }
+          });
+        });
+        await sincronizarPistasLiveKitHermano();
+        return room;
+      })();
+
+      try {
+        return await liveKitConnectPromise;
+      } catch (error) {
+        console.error('LiveKit hermano: conexión fallida; se activa el transporte anterior.', error);
+        liveKitFallbackToP2P = true;
+        liveKitConnected = false;
+        liveKitRoom = null;
+        liveKitConnectPromise = null;
+        sincronizarConexionesHermanosLegacy();
+        iniciarAudioHaciaAdminLegacy();
+        mostrarToast('No se pudo conectar al servidor de video. Se usará la conexión anterior.');
+        return null;
+      } finally {
+        liveKitConnectPromise = null;
+      }
+    }
+
+    async function cerrarLiveKitHermano() {
+      if (liveKitReconnectTimer) { clearTimeout(liveKitReconnectTimer); liveKitReconnectTimer = null; }
+      const room = liveKitRoom;
+      liveKitClosing = true;
+      liveKitConnected = false;
+      liveKitRoom = null;
+      liveKitActiveSpeakerIds.clear();
+      Object.entries(liveKitRemoteTracks).forEach(([uid, entry]) => {
+        const pseudo = { identity: uid };
+        if (entry.video) quitarTrackRemotoLiveKit(entry.video, pseudo);
+        if (entry.audio) quitarTrackRemotoLiveKit(entry.audio, pseudo);
+      });
+      if (room) {
+        try { await room.disconnect(); } catch (_) {}
+      }
+      liveKitClosing = false;
+      liveKitConnectPromise = null;
+      liveKitSyncQueue = Promise.resolve();
+    }
+
+    // En modo SFU, no se crea una conexión P2P por cada hermano ni otra hacia admin.
+    // El flujo de escenario (pcStage/relays) sigue intacto.
+    async function entrarSalaHermanos() {
+      const result = await entrarSalaHermanosLegacy();
+      if (inRoom && liveKitConfigurado()) await conectarLiveKitHermano();
+      return result;
+    }
+
+    function sincronizarConexionesHermanos() {
+      if (liveKitModoSFU()) {
+        Object.keys(peerConnections).forEach((uid) => cerrarPeerHermano(uid));
+        return;
+      }
+      return sincronizarConexionesHermanosLegacy();
+    }
+
+    function iniciarAudioHaciaAdmin() {
+      if (liveKitModoSFU()) return Promise.resolve();
+      return iniciarAudioHaciaAdminLegacy();
+    }
+
+    function cerrarAudioHaciaAdmin(borrarNodo = false) {
+      return cerrarAudioHaciaAdminLegacy(borrarNodo);
+    }
+
+    function renderizarCuadraditosHermanos() {
+      renderizarCuadraditosHermanosLegacy();
+      if (liveKitModoSFU()) {
+        Object.keys(liveKitRemoteTracks).forEach(aplicarTracksLiveKitATile);
+        actualizarIndicadoresLiveKitSala();
+      }
+    }
+
+    async function toggleMic() {
+      const result = await toggleMicLegacy();
+      if (liveKitModoSFU()) await sincronizarPistasLiveKitHermano();
+      return result;
+    }
+
+    async function toggleCam() {
+      const result = await toggleCamLegacy();
+      if (liveKitModoSFU()) await sincronizarPistasLiveKitHermano();
+      return result;
+    }
+
+    async function voltearCamara() {
+      const result = await voltearCamaraLegacy();
+      if (liveKitModoSFU()) await sincronizarPistasLiveKitHermano();
+      return result;
+    }
+
+    function aplicarPermisosEfectivos(notificar = false) {
+      const result = aplicarPermisosEfectivosLegacy(notificar);
+      if (liveKitModoSFU()) sincronizarPistasLiveKitHermano();
+      return result;
+    }
+
+    function salirDeSala(pedirConfirmacion = false, mensajeAviso = '', fueManual = false, fueExpulsado = false) {
+      const estabaDentro = inRoom;
+      const result = salirDeSalaLegacy(pedirConfirmacion, mensajeAviso, fueManual, fueExpulsado);
+      if (estabaDentro && !inRoom) cerrarLiveKitHermano();
+      return result;
+    }
+
+    window.addEventListener('pagehide', () => { cerrarLiveKitHermano(); });
+    window.addEventListener('beforeunload', () => { cerrarLiveKitHermano(); });
+
   </script>
 </body>
 </html>
