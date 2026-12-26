@@ -138,7 +138,7 @@
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgba(244, 198, 212, 0.16);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
@@ -159,18 +159,26 @@
       border: none;
     }
 
-    .yt-mount,
-    .yt-mount iframe {
+    /* Recorte exacto vertical: mantiene el video 16:9 íntegro y empuja fuera del marco el título y la marca de YouTube */
+    .yt-mount {
       position: absolute;
-      inset: 0;
+      left: 0;
+      width: 100%;
+      top: -66px;
+      height: calc(100% + 132px);
+      pointer-events: none;
+      background: #000000;
+    }
+    .yt-mount iframe {
       width: 100%;
       height: 100%;
       border: 0;
       pointer-events: none;
+      display: block;
       background: #000000;
     }
 
-    /* Poster limpio cuando está pausado o cargando (oculta sugerencias de YouTube) */
+    /* Poster limpio al inicio, al finalizar o mientras carga el nuevo video */
     .player-poster {
       position: absolute;
       inset: 0;
@@ -186,9 +194,23 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at center, rgba(14, 7, 10, 0.25) 0%, rgba(8, 4, 6, 0.72) 100%);
+      background: radial-gradient(circle at center, rgba(14, 7, 10, 0.22) 0%, rgba(8, 4, 6, 0.72) 100%);
     }
     .player-stage.show-poster .player-poster {
+      opacity: 1;
+    }
+
+    /* Sutil velo oscuro cuando se pausa a mitad del video */
+    .player-pause-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: rgba(8, 4, 6, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .player-stage.is-paused:not(.show-poster) .player-pause-veil {
       opacity: 1;
     }
 
@@ -203,7 +225,41 @@
       cursor: none;
     }
 
-    /* Botón central y spinner */
+    /* Barra superior sutil con título */
+    .player-top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 7;
+      padding: 12px 16px 26px;
+      background: linear-gradient(to bottom, rgba(8, 4, 6, 0.78) 0%, rgba(8, 4, 6, 0.3) 60%, transparent 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .player-stage.controls-visible .player-top-bar,
+    .player-stage.is-paused .player-top-bar,
+    .player-stage.is-ended .player-top-bar {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .player-top-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 85%;
+    }
+
+    /* Centro exacto: ambos elementos con position: absolute para no desplazarse entre sí */
     .player-center-ui {
       position: absolute;
       inset: 0;
@@ -214,11 +270,12 @@
       pointer-events: none;
     }
     .center-play-btn {
+      position: absolute;
       width: 66px;
       height: 66px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      background: rgba(20, 8, 12, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(20, 8, 12, 0.64);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       color: #ffffff;
@@ -226,15 +283,15 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      pointer-events: auto;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
       opacity: 0;
       transform: scale(0.9);
       transition: opacity 0.22s ease, transform 0.22s ease, background 0.18s ease;
     }
     .center-play-btn:hover {
-      background: rgba(138, 22, 50, 0.82);
-      transform: scale(1.04);
+      background: rgba(138, 22, 50, 0.85);
+      transform: scale(1.05);
     }
     .center-play-btn svg {
       width: 26px;
@@ -245,6 +302,7 @@
     .player-stage.is-ended .center-play-btn {
       opacity: 1;
       transform: scale(1);
+      pointer-events: auto;
     }
     .player-stage.is-buffering .center-play-btn {
       opacity: 0;
@@ -252,18 +310,46 @@
     }
 
     .player-spinner {
-      width: 44px;
-      height: 44px;
+      position: absolute;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       border: 3px solid rgba(255, 255, 255, 0.16);
       border-top-color: #fb7185;
       animation: spin 0.75s linear infinite;
-      display: none;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
     }
     .player-stage.is-buffering .player-spinner {
-      display: block;
+      opacity: 1;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Notificación breve (ej. +10s, -10s, 1.5x) */
+    .player-toast {
+      position: absolute;
+      top: 18px;
+      right: 16px;
+      z-index: 9;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(20, 8, 12, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(253, 164, 175, 0.25);
+      color: #fff1f4;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .player-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
 
     /* Barra inferior minimalista */
     .custom-controls {
@@ -273,10 +359,10 @@
       bottom: 0;
       z-index: 8;
       padding: 28px 14px 12px;
-      background: linear-gradient(to top, rgba(8, 4, 6, 0.92) 0%, rgba(8, 4, 6, 0.55) 58%, transparent 100%);
+      background: linear-gradient(to top, rgba(8, 4, 6, 0.94) 0%, rgba(8, 4, 6, 0.56) 58%, transparent 100%);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       opacity: 0;
       transform: translateY(6px);
       pointer-events: none;
@@ -290,7 +376,7 @@
       pointer-events: auto;
     }
 
-    /* Barra de progreso */
+    /* Barra de progreso con tooltip de tiempo */
     .seek-wrap {
       position: relative;
       height: 16px;
@@ -298,6 +384,28 @@
       align-items: center;
       cursor: pointer;
       touch-action: none;
+    }
+    .seek-tooltip {
+      position: absolute;
+      bottom: 22px;
+      left: 0%;
+      transform: translateX(-50%);
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(15, 6, 10, 0.92);
+      border: 1px solid rgba(244, 198, 212, 0.2);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      white-space: nowrap;
+    }
+    .seek-wrap:hover .seek-tooltip,
+    .seek-wrap.dragging .seek-tooltip {
+      opacity: 1;
     }
     .seek-track {
       position: relative;
@@ -337,7 +445,7 @@
       height: 12px;
       border-radius: 50%;
       background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.38);
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.4);
       transform: translate(-50%, -50%) scale(0);
       transition: transform 0.15s ease;
       pointer-events: none;
@@ -397,7 +505,7 @@
     .time-label {
       font-size: 12px;
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.86);
+      color: rgba(255, 255, 255, 0.88);
       font-variant-numeric: tabular-nums;
       margin-left: 4px;
       white-space: nowrap;
@@ -770,7 +878,14 @@
       <div id="playerStage" class="player-stage is-paused show-poster controls-visible">
         <div id="ytMount" class="yt-mount"></div>
         <div id="playerPoster" class="player-poster"></div>
+        <div class="player-pause-veil"></div>
         <div id="playerClickShield" class="player-click-shield"></div>
+
+        <div class="player-top-bar">
+          <span id="playerTopTitle" class="player-top-title"></span>
+        </div>
+
+        <div id="playerToast" class="player-toast" aria-live="polite"></div>
 
         <div class="player-center-ui">
           <button type="button" id="centerPlayBtn" class="center-play-btn" onclick="togglePlayPause()" aria-label="Reproducir">
@@ -781,6 +896,7 @@
 
         <div id="customControls" class="custom-controls">
           <div id="seekWrap" class="seek-wrap" role="slider" aria-label="Progreso del video">
+            <div id="seekTooltip" class="seek-tooltip">00:00</div>
             <div class="seek-track">
               <div id="seekBuffered" class="seek-buffered"></div>
               <div id="seekFill" class="seek-fill"></div>
@@ -944,6 +1060,8 @@
     const playerStageEl = document.getElementById("playerStage");
     const playerPosterEl = document.getElementById("playerPoster");
     const playerClickShieldEl = document.getElementById("playerClickShield");
+    const playerTopTitleEl = document.getElementById("playerTopTitle");
+    const playerToastEl = document.getElementById("playerToast");
     const placeholderEl = document.getElementById("playerPlaceholder");
     const infoCardEl = document.getElementById("playerInfoCard");
     const vodListEl = document.getElementById("vodList");
@@ -955,6 +1073,7 @@
     const deleteModalStatusEl = document.getElementById("deleteModalStatus");
 
     const seekWrapEl = document.getElementById("seekWrap");
+    const seekTooltipEl = document.getElementById("seekTooltip");
     const seekFillEl = document.getElementById("seekFill");
     const seekBufferedEl = document.getElementById("seekBuffered");
     const seekThumbEl = document.getElementById("seekThumb");
@@ -980,10 +1099,34 @@
     let pendingVideoLoad = null;
     let progressTimer = null;
     let hideControlsTimer = null;
+    let toastTimer = null;
     let isDraggingSeek = false;
     let lastVolume = 100;
     const velocidades = [1, 1.25, 1.5, 2, 0.75];
     let velocidadIdx = 0;
+
+    function mostrarToast(texto) {
+      playerToastEl.textContent = texto;
+      playerToastEl.classList.add("visible");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        playerToastEl.classList.remove("visible");
+      }, 950);
+    }
+
+    function desactivarSubtitulosYT(player) {
+      if (!player) return;
+      try {
+        if (typeof player.unloadModule === "function") {
+          player.unloadModule("captions");
+          player.unloadModule("cc");
+        }
+        if (typeof player.setOption === "function") {
+          player.setOption("captions", "track", {});
+          player.setOption("cc", "track", {});
+        }
+      } catch (_) {}
+    }
 
     function onYouTubeIframeAPIReady() {
       ytApiReady = true;
@@ -998,37 +1141,50 @@
       if (!ytApiReady) return;
 
       if (!ytPlayer) {
+        const playerVars = {
+          autoplay: autoPlay ? 1 : 0,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0,
+          iv_load_policy: 3,
+          cc_load_policy: 0,
+          disablekb: 1,
+          fs: 0,
+          playsinline: 1
+        };
+        if (window.location.origin && window.location.origin.startsWith("http")) {
+          playerVars.origin = window.location.origin;
+        }
+
         ytPlayer = new YT.Player("ytMount", {
+          host: "https://www.youtube-nocookie.com",
           videoId: ytId,
-          playerVars: {
-            autoplay: autoPlay ? 1 : 0,
-            controls: 0,
-            modestbranding: 1,
-            rel: 0,
-            iv_load_policy: 3,
-            disablekb: 1,
-            fs: 0,
-            playsinline: 1
-          },
+          playerVars,
           events: {
             onReady: (e) => {
               ytPlayerReady = true;
               e.target.setVolume(lastVolume);
+              desactivarSubtitulosYT(e.target);
               actualizarTiempoUI();
               if (pendingVideoLoad && pendingVideoLoad.autoPlay) {
                 e.target.playVideo();
               }
+            },
+            onApiChange: (e) => {
+              desactivarSubtitulosYT(e.target);
             },
             onStateChange: manejarEstadoYT
           }
         });
       } else if (ytPlayerReady) {
         if (autoPlay) {
+          playerStageEl.classList.add("is-buffering", "show-poster");
           ytPlayer.loadVideoById(ytId);
         } else {
           ytPlayer.cueVideoById(ytId);
           marcarEstadoPausa(true);
         }
+        desactivarSubtitulosYT(ytPlayer);
         seekFillEl.style.width = "0%";
         seekThumbEl.style.left = "0%";
         seekBufferedEl.style.width = "0%";
@@ -1041,12 +1197,15 @@
       playerStageEl.classList.remove("is-buffering", "is-ended");
 
       if (st === YT.PlayerState.PLAYING) {
+        desactivarSubtitulosYT(event.target);
+        setTimeout(() => desactivarSubtitulosYT(event.target), 400);
         playerStageEl.classList.remove("is-paused", "show-poster");
         iconPlayEl.style.display = "none";
         iconPauseEl.style.display = "block";
         iniciarProgreso();
         mostrarControlesTemporalmente();
       } else if (st === YT.PlayerState.BUFFERING) {
+        desactivarSubtitulosYT(event.target);
         playerStageEl.classList.add("is-buffering");
       } else if (st === YT.PlayerState.PAUSED) {
         marcarEstadoPausa(false);
@@ -1057,6 +1216,7 @@
         iconPauseEl.style.display = "none";
         detenerProgreso();
       } else if (st === YT.PlayerState.CUED) {
+        desactivarSubtitulosYT(event.target);
         marcarEstadoPausa(true);
         actualizarTiempoUI();
       }
@@ -1088,6 +1248,7 @@
       const destino = Math.max(0, Math.min(dur, actual + delta));
       ytPlayer.seekTo(destino, true);
       actualizarTiempoUI();
+      mostrarToast(delta > 0 ? `+${delta}s` : `${delta}s`);
       mostrarControlesTemporalmente();
     }
 
@@ -1099,11 +1260,13 @@
         ytPlayer.setVolume(v);
         volumeSliderEl.value = v;
         actualizarIconoVolumen(false);
+        mostrarToast(`Volumen ${v}%`);
       } else {
         lastVolume = ytPlayer.getVolume() || 100;
         ytPlayer.mute();
         volumeSliderEl.value = 0;
         actualizarIconoVolumen(true);
+        mostrarToast("Silenciado");
       }
       mostrarControlesTemporalmente();
     }
@@ -1134,6 +1297,7 @@
       if (ytPlayer && ytPlayerReady) {
         ytPlayer.setPlaybackRate(vel);
       }
+      mostrarToast(`Velocidad ${vel}x`);
       mostrarControlesTemporalmente();
     }
 
@@ -1194,15 +1358,24 @@
       if (dur > 0) timeTotalEl.textContent = formatearDuracion(dur);
     }
 
-    // Interacción barra de progreso (ratón y táctil)
-    function buscarEnBarra(clientX) {
-      if (!ytPlayer || !ytPlayerReady) return;
+    // Interacción barra de progreso + tooltip
+    function actualizarTooltipBarra(clientX) {
+      if (!ytPlayer || !ytPlayerReady) return 0;
       const rect = seekWrapEl.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const pct = ratio * 100;
+      const dur = ytPlayer.getDuration() || 0;
+      seekTooltipEl.style.left = Math.max(4, Math.min(96, pct)) + "%";
+      seekTooltipEl.textContent = formatearDuracion(dur * ratio) || "00:00";
+      return ratio;
+    }
+
+    function buscarEnBarra(clientX) {
+      const ratio = actualizarTooltipBarra(clientX);
+      const pct = ratio * 100;
       seekFillEl.style.width = pct + "%";
       seekThumbEl.style.left = pct + "%";
-      const dur = ytPlayer.getDuration() || 0;
+      const dur = (ytPlayer && ytPlayerReady) ? (ytPlayer.getDuration() || 0) : 0;
       if (dur > 0) {
         timeCurrentEl.textContent = formatearDuracion(dur * ratio) || "00:00";
       }
@@ -1216,8 +1389,11 @@
       buscarEnBarra(e.clientX);
     });
     seekWrapEl.addEventListener("pointermove", (e) => {
-      if (!isDraggingSeek) return;
-      buscarEnBarra(e.clientX);
+      if (isDraggingSeek) {
+        buscarEnBarra(e.clientX);
+      } else {
+        actualizarTooltipBarra(e.clientX);
+      }
     });
     seekWrapEl.addEventListener("pointerup", (e) => {
       if (!isDraggingSeek) return;
@@ -1326,6 +1502,7 @@
       filtrarVODs();
 
       playerPosterEl.style.backgroundImage = `url('${obtenerMiniaturaYT(vod)}')`;
+      playerTopTitleEl.textContent = vod.title || "Culto grabado";
       placeholderEl.classList.add("hidden");
       cargarVideoEnPlayer(ytId, autoPlay);
 
