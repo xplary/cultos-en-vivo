@@ -25,7 +25,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
     body { background: #f8fafc; color: #0f172a; height: 100%; overflow: hidden; }
 
-    /* Contenedor fijo sincronizado con visualViewport para que el teclado nunca tape el video */
     .app-shell {
       position: fixed;
       top: 0;
@@ -98,7 +97,6 @@
       flex-shrink: 0;
     }
 
-    /* Al abrir el teclado se oculta el título y se mantiene visible la transmisión arriba */
     body.keyboard-open header {
       height: 0;
       opacity: 0;
@@ -128,7 +126,7 @@
       cursor: pointer;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
-      transition: max-height 0.2s ease;
+      contain: layout paint style;
     }
 
     body.keyboard-open .video-box {
@@ -141,7 +139,9 @@
       object-fit: contain;
       background: #000000;
       display: none;
-      transform: translateZ(0);
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
 
     .offline-msg {
@@ -189,7 +189,6 @@
       object-fit: contain;
     }
 
-    /* Overlay minimalista estilo reproductor al tocar la transmisión */
     .player-overlay {
       position: absolute;
       inset: 0;
@@ -202,7 +201,7 @@
       );
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.2s ease;
     }
     .player-overlay.visible {
       opacity: 1;
@@ -231,7 +230,7 @@
       color: #ffffff;
       font-size: 12px !important;
       font-weight: 600;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
       pointer-events: none;
     }
     .live-dot {
@@ -239,7 +238,6 @@
       height: 7px;
       border-radius: 50%;
       background: #ef4444;
-      box-shadow: 0 0 6px rgba(239, 68, 68, 0.9);
       flex-shrink: 0;
     }
     .live-sep {
@@ -290,7 +288,6 @@
     .overlay-icon-btn svg {
       width: 19px;
       height: 19px;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
     }
 
     .live-progress-bar {
@@ -309,18 +306,15 @@
       height: 9px;
       border-radius: 50%;
       background: #ef4444;
-      box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
     }
 
-    /* Indicador sutil de reconexión */
+    /* Sin backdrop-filter para no degradar la composición GPU del video en móviles */
     .soft-reconnect {
       position: absolute;
       top: 10px;
       left: 10px;
       z-index: 16;
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.86);
       color: #f1f5f9;
       padding: 4px 10px;
       border-radius: 999px;
@@ -329,10 +323,10 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.2s ease;
     }
     .soft-reconnect.visible { opacity: 1; }
     .soft-spin {
@@ -349,7 +343,7 @@
       position: absolute;
       inset: 0;
       z-index: 12;
-      background: rgba(0, 0, 0, 0.58);
+      background: rgba(0, 0, 0, 0.62);
       display: none;
       flex-direction: column;
       align-items: center;
@@ -370,20 +364,20 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Chat minimalista */
     .chat-area {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       background: #f8fafc;
+      contain: layout style;
     }
 
-    /* Esqueleto de carga profesional del chat */
     .chat-skeleton {
       display: flex;
       flex-direction: column;
@@ -398,7 +392,6 @@
       padding: 10px 13px;
       border-radius: 14px;
       border: 1px solid #eef2f6;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       display: flex;
       flex-direction: column;
       gap: 7px;
@@ -416,9 +409,7 @@
       background-size: 220% 100%;
       animation: skelShimmer 1.35s ease-in-out infinite;
     }
-    .skel-line {
-      height: 12px;
-    }
+    .skel-line { height: 12px; }
     .skel-msg:nth-child(2) .skel-bar,
     .skel-msg:nth-child(2) .skel-name { animation-delay: 0.12s; }
     .skel-msg:nth-child(3) .skel-bar,
@@ -438,14 +429,13 @@
       padding: 9px 13px;
       border-radius: 14px;
       border: 1px solid #eef2f6;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       font-size: 14.5px !important;
       font-weight: 400;
       color: #1e293b;
       line-height: 1.45;
       letter-spacing: -0.005em;
       word-break: break-word;
-      animation: msgIn 0.16s ease-out;
+      contain: content;
     }
     .msg strong {
       color: #2563eb;
@@ -455,12 +445,7 @@
       letter-spacing: -0.01em;
       margin-bottom: 2px;
     }
-    @keyframes msgIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
 
-    /* Barra de escritura minimalista */
     .chat-form {
       background: #ffffff;
       padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
@@ -489,9 +474,7 @@
       outline: none;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
-    input::placeholder {
-      color: #94a3b8;
-    }
+    input::placeholder { color: #94a3b8; }
     input:focus {
       background: #ffffff;
       border-color: #2563eb;
@@ -558,9 +541,8 @@
           <span>Reconectando...</span>
         </div>
 
-        <video id="remoteVideo" autoplay playsinline></video>
+        <video id="remoteVideo" autoplay playsinline webkit-playsinline disablepictureinpicture></video>
 
-        <!-- Controles minimalistas al tocar/clicar -->
         <div id="playerOverlay" class="player-overlay">
           <div class="overlay-bottom">
             <div class="overlay-controls-row">
@@ -671,34 +653,30 @@
       return Date.now() + serverOffset;
     }
 
+    // Configuración ICE optimizada para redes móviles (menos sockets y conexión más rápida)
     const servers = {
       iceServers: [
         {
           urls: [
             'stun:stun.l.google.com:19302',
-            'stun:stun1.l.google.com:19302',
-            'stun:stun2.l.google.com:19302',
-            'stun:stun3.l.google.com:19302',
-            'stun:stun4.l.google.com:19302',
             'stun:stun.cloudflare.com:3478'
           ]
         }
       ],
-      iceCandidatePoolSize: 6
+      iceCandidatePoolSize: 2,
+      bundlePolicy: 'max-bundle',
+      rtcpMuxPolicy: 'require'
     };
 
-    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const MAX_RELAY_CHILDREN = isMobileDevice ? 2 : 4;
-    const MAX_TREE_DEPTH = 3;
-    const RELAY_BITRATE = 2200000;
-
-    // Perfiles de calidad adaptativa (3 = máxima nitidez, 0 = rescate fluido anti-cortes)
-    const QUALITY_PROFILES = {
-      3: { scale: 1,    maxBitrate: 2200000, maxFps: 30, audioBitrate: 64000, pref: 'balanced',           bufferSec: 0.10 },
-      2: { scale: 1.25, maxBitrate: 1100000, maxFps: 25, audioBitrate: 48000, pref: 'maintain-framerate', bufferSec: 0.20 },
-      1: { scale: 1.65, maxBitrate: 460000,  maxFps: 20, audioBitrate: 32000, pref: 'maintain-framerate', bufferSec: 0.32 },
-      0: { scale: 2.2,  maxBitrate: 160000,  maxFps: 15, audioBitrate: 24000, pref: 'maintain-framerate', bufferSec: 0.45 }
+    // Perfiles calibrados para pantallas y redes móviles (colchón de buffer anti-congelamiento)
+    const MOBILE_BUFFER_SEC = {
+      3: 0.20,
+      2: 0.26,
+      1: 0.36,
+      0: 0.50
     };
+    const DEFAULT_MOBILE_QUALITY = 2; // Inicia fluido en 2 y sube a 3 si la red está limpia
+    const MAX_CHAT_DOM_MESSAGES = 60;
 
     const myViewerNodeId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
 
@@ -724,14 +702,12 @@
     const iconFsEnter = document.getElementById('iconFsEnter');
     const iconFsExit = document.getElementById('iconFsExit');
 
-    // Estado global declarado antes de cualquier función de inicialización
     let cachedNodes = {};
     let nodesListenerActive = false;
 
     let peerConnection = null;
     let currentParentId = null;
     let currentParentRole = 'admin';
-    let currentParentDepth = 0;
     let currentLinkId = null;
     let incomingStream = null;
 
@@ -741,6 +717,7 @@
     let isCurrentlyLive = false;
     let isVideoPlaying = false;
     let isUserMuted = false;
+    let autoplayMutedFallback = false;
     let isFullscreen = false;
     let controlsVisible = false;
     let hideControlsTimer = null;
@@ -748,14 +725,15 @@
     let watchdogTimer = null;
     let lastFrameCount = -1;
     let lastVideoTime = -1;
+    let lastStatsFramesDecoded = -1;
     let stalledTicks = 0;
     let connectingTicks = 0;
     let serverViewerCount = 0;
     let exitCleaned = false;
     const failedParents = {};
 
-    // Estado de calidad adaptativa automática
-    let adaptiveQualityLevel = 3;
+    // Estado de calidad adaptativa
+    let adaptiveQualityLevel = DEFAULT_MOBILE_QUALITY;
     let lastSentQualityLevel = null;
     let qualityMonitorTimer = null;
     let qualityMonitorBusy = false;
@@ -763,40 +741,38 @@
     let qualityBadStreak = 0;
     let qualityGoodStreak = 0;
     let lastDowngradeAt = 0;
-    let currentBufferSec = 0.10;
+    let appliedBufferSec = -1;
 
-    let relayActive = false;
-    let relayHeartbeatTimer = null;
-    const relayConnections = {};
-
-    // --- ADAPTACIÓN AL TECLADO MÓVIL (MANTIENE SIEMPRE VISIBLE LA TRANSMISIÓN) ---
+    // --- ADAPTACIÓN AL TECLADO MÓVIL SIN LAYOUT THRASHING ---
     let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    let layoutRafId = null;
 
     function ajustarLayoutConTeclado() {
-      if (isFullscreen) return;
-      const vv = window.visualViewport;
-      const currentH = vv ? vv.height : window.innerHeight;
-      const offsetTop = vv ? vv.offsetTop : 0;
+      if (isFullscreen || layoutRafId) return;
+      layoutRafId = requestAnimationFrame(() => {
+        layoutRafId = null;
+        const vv = window.visualViewport;
+        const currentH = vv ? vv.height : window.innerHeight;
+        const offsetTop = vv ? vv.offsetTop : 0;
 
-      if (currentH > maxViewportHeight) {
-        maxViewportHeight = currentH;
-      }
+        if (currentH > maxViewportHeight) {
+          maxViewportHeight = currentH;
+        }
 
-      appShell.style.height = currentH + 'px';
-      appShell.style.top = offsetTop + 'px';
+        appShell.style.height = currentH + 'px';
+        appShell.style.top = offsetTop + 'px';
 
-      const inputEnfocado = (document.activeElement === msgInput || document.activeElement === nombreInput);
-      const alturaReducida = (maxViewportHeight - currentH) > 100;
-      const tecladoAbierto = inputEnfocado && (alturaReducida || isMobileDevice);
+        const inputEnfocado = (document.activeElement === msgInput || document.activeElement === nombreInput);
+        const alturaReducida = (maxViewportHeight - currentH) > 100;
+        const tecladoAbierto = inputEnfocado && alturaReducida;
 
-      document.body.classList.toggle('keyboard-open', tecladoAbierto);
+        document.body.classList.toggle('keyboard-open', tecladoAbierto);
 
-      if (tecladoAbierto) {
-        if (window.scrollY !== 0) window.scrollTo(0, 0);
-        requestAnimationFrame(() => {
+        if (tecladoAbierto) {
+          if (window.scrollY !== 0) window.scrollTo(0, 0);
           chatArea.scrollTop = chatArea.scrollHeight;
-        });
-      }
+        }
+      });
     }
 
     if (window.visualViewport) {
@@ -813,11 +789,11 @@
 
     [nombreInput, msgInput].forEach((el) => {
       el.addEventListener('focus', () => {
-        setTimeout(ajustarLayoutConTeclado, 80);
-        setTimeout(ajustarLayoutConTeclado, 300);
+        setTimeout(ajustarLayoutConTeclado, 100);
+        setTimeout(ajustarLayoutConTeclado, 320);
       });
       el.addEventListener('blur', () => {
-        setTimeout(ajustarLayoutConTeclado, 120);
+        setTimeout(ajustarLayoutConTeclado, 150);
       });
     });
     ajustarLayoutConTeclado();
@@ -874,12 +850,35 @@
       db.ref('stream/presence/' + myViewerNodeId).remove().catch(() => {});
     }
 
-    // --- MOTOR DE CALIDAD ADAPTATIVA SUAVE (PRIORIZA SIEMPRE BUENA CALIDAD SIN PARALIZARSE) ---
-    function aplicarBufferSuave(pc, targetSec) {
+    // --- PREFERENCIA DE CÓDEC H.264 (ACELERACIÓN POR HARDWARE EN MÓVILES) ---
+    function preferirH264(transceiver) {
+      try {
+        if (typeof RTCRtpReceiver === 'undefined' || !RTCRtpReceiver.getCapabilities) return;
+        if (typeof transceiver.setCodecPreferences !== 'function') return;
+        const caps = RTCRtpReceiver.getCapabilities('video');
+        if (!caps || !caps.codecs || caps.codecs.length === 0) return;
+
+        const h264 = [];
+        const otros = [];
+        caps.codecs.forEach((codec) => {
+          const mime = (codec.mimeType || '').toLowerCase();
+          if (mime === 'video/h264') h264.push(codec);
+          else otros.push(codec);
+        });
+
+        if (h264.length > 0) {
+          transceiver.setCodecPreferences([...h264, ...otros]);
+        }
+      } catch (_) {}
+    }
+
+    // --- MOTOR DE CALIDAD ADAPTATIVA PARA MÓVILES ---
+    function aplicarBufferSuave(pc, targetSec, forzar = false) {
       if (!pc || typeof pc.getReceivers !== 'function') return;
-      const delta = targetSec - currentBufferSec;
-      currentBufferSec += Math.max(-0.05, Math.min(0.10, delta));
-      const valorSec = Math.max(0.08, Math.min(0.50, currentBufferSec));
+      const valorSec = Math.max(0.18, Math.min(0.60, targetSec));
+      // Evita micro-saltos por reajustes mínimos constantes
+      if (!forzar && appliedBufferSec > 0 && Math.abs(valorSec - appliedBufferSec) < 0.04) return;
+      appliedBufferSec = valorSec;
 
       pc.getReceivers().forEach((receiver) => {
         try {
@@ -897,11 +896,6 @@
       if (!forzar && lastSentQualityLevel === adaptiveQualityLevel) return;
       lastSentQualityLevel = adaptiveQualityLevel;
       db.ref('stream/links/' + currentParentId + '/' + currentLinkId + '/q').set(adaptiveQualityLevel).catch(() => {});
-
-      if (relayActive) {
-        const nodoSaludable = !document.hidden && adaptiveQualityLevel >= 2;
-        db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(nodoSaludable).catch(() => {});
-      }
     }
 
     function detenerMonitorCalidad() {
@@ -913,21 +907,22 @@
       prevQualitySample = null;
       qualityBadStreak = 0;
       qualityGoodStreak = 0;
+      appliedBufferSec = -1;
     }
 
-    function iniciarMonitorCalidad(nivelInicial = 3) {
+    function iniciarMonitorCalidad(nivelInicial = DEFAULT_MOBILE_QUALITY) {
       detenerMonitorCalidad();
       adaptiveQualityLevel = Math.max(0, Math.min(3, nivelInicial));
       lastSentQualityLevel = null;
-      const perfil = QUALITY_PROFILES[adaptiveQualityLevel] || QUALITY_PROFILES[3];
-      currentBufferSec = perfil.bufferSec;
 
+      const baseBuf = MOBILE_BUFFER_SEC[adaptiveQualityLevel] || 0.26;
       if (peerConnection) {
-        aplicarBufferSuave(peerConnection, perfil.bufferSec);
+        aplicarBufferSuave(peerConnection, baseBuf, true);
       }
       publicarCalidadDeseada(true);
 
-      qualityMonitorTimer = setInterval(evaluarCalidadRed, 2000);
+      // 3.5s reduce picos de CPU/GC en celulares de gama media/baja
+      qualityMonitorTimer = setInterval(evaluarCalidadRed, 3500);
     }
 
     async function evaluarCalidadRed() {
@@ -962,6 +957,12 @@
           }
         });
 
+        // Alimenta al watchdog con los frames decodificados reales (útil en iOS/Android)
+        if (framesDecoded > lastStatsFramesDecoded) {
+          lastStatsFramesDecoded = framesDecoded;
+          stalledTicks = 0;
+        }
+
         const now = performance.now();
         const curr = { now, packetsRecv, packetsLost, freezeCount, freezeDur, framesDecoded, framesDropped, jbDelay, jbEmitted };
 
@@ -971,18 +972,18 @@
         }
 
         const dtSec = (now - prevQualitySample.now) / 1000;
-        if (dtSec < 0.8) return;
+        if (dtSec < 1.2) return;
 
         const dRecv = Math.max(0, curr.packetsRecv - prevQualitySample.packetsRecv);
         const dLost = Math.max(0, curr.packetsLost - prevQualitySample.packetsLost);
         const dTotalPkts = dRecv + dLost;
-        const lossPct = dTotalPkts >= 12 ? (dLost / dTotalPkts) * 100 : 0;
+        const lossPct = dTotalPkts >= 15 ? (dLost / dTotalPkts) * 100 : 0;
 
         const dFreeze = Math.max(0, curr.freezeCount - prevQualitySample.freezeCount);
         const dFreezeDur = Math.max(0, curr.freezeDur - prevQualitySample.freezeDur);
         const dDecoded = Math.max(0, curr.framesDecoded - prevQualitySample.framesDecoded);
         const dDropped = Math.max(0, curr.framesDropped - prevQualitySample.framesDropped);
-        const dropPct = (dDecoded + dDropped) >= 12 ? (dDropped / (dDecoded + dDropped)) * 100 : 0;
+        const dropPct = (dDecoded + dDropped) >= 15 ? (dDropped / (dDecoded + dDropped)) * 100 : 0;
 
         const dJbEmitted = Math.max(0, curr.jbEmitted - prevQualitySample.jbEmitted);
         const dJbDelay = Math.max(0, curr.jbDelay - prevQualitySample.jbDelay);
@@ -990,9 +991,9 @@
 
         prevQualitySample = curr;
 
-        const problemaSevero = (dFreezeDur >= 0.45) || (dFreeze >= 2) || (lossPct >= 9.5) || (rttMs >= 750) || (jbDelayMs >= 520);
-        const problemaModerado = (lossPct >= 3.2) || (dFreeze >= 1) || (dropPct >= 14) || (rttMs >= 430) || (jbDelayMs >= 300) || (jitterMs >= 65);
-        const redLimpia = (lossPct < 1.2) && (dFreeze === 0) && (dropPct < 5) && (rttMs < 320) && (jbDelayMs < 230) && (jitterMs < 40);
+        const problemaSevero = (dFreezeDur >= 0.45) || (dFreeze >= 2) || (lossPct >= 8.0) || (dropPct >= 18) || (rttMs >= 700);
+        const problemaModerado = (lossPct >= 2.8) || (dFreeze >= 1) || (dropPct >= 10) || (rttMs >= 420) || (jbDelayMs >= 380) || (jitterMs >= 65);
+        const redLimpia = (lossPct < 1.0) && (dFreeze === 0) && (dropPct < 4) && (rttMs < 260) && (jbDelayMs < 260) && (jitterMs < 35);
 
         if (problemaSevero) {
           qualityGoodStreak = 0;
@@ -1016,7 +1017,7 @@
           qualityBadStreak = 0;
           qualityGoodStreak = 0;
           lastDowngradeAt = ahoraMs;
-        } else if (qualityGoodStreak >= 3 && adaptiveQualityLevel < 3 && (ahoraMs - lastDowngradeAt) >= 8000) {
+        } else if (qualityGoodStreak >= 4 && adaptiveQualityLevel < 3 && (ahoraMs - lastDowngradeAt) >= 14000) {
           nuevoNivel = adaptiveQualityLevel + 1;
           qualityGoodStreak = 0;
         }
@@ -1026,16 +1027,16 @@
           publicarCalidadDeseada(false);
         }
 
-        const baseBuf = (QUALITY_PROFILES[adaptiveQualityLevel] || QUALITY_PROFILES[3]).bufferSec;
+        const baseBuf = MOBILE_BUFFER_SEC[adaptiveQualityLevel] || 0.26;
         const extraBuf = problemaModerado ? 0.08 : 0;
-        aplicarBufferSuave(pc, baseBuf + extraBuf);
+        aplicarBufferSuave(pc, baseBuf + extraBuf, false);
       } catch (_) {
       } finally {
         qualityMonitorBusy = false;
       }
     }
 
-    // --- CONTROLES DEL REPRODUCTOR (MOSTRAR / OCULTAR AL TOCAR + MUTE) ---
+    // --- CONTROLES DEL REPRODUCTOR ---
     function actualizarIconoMute() {
       const silenciado = videoEl.muted;
       iconVolOn.style.display = silenciado ? 'none' : 'block';
@@ -1045,6 +1046,7 @@
     function toggleMute(e) {
       if (e) e.stopPropagation();
       if (!isCurrentlyLive) return;
+      autoplayMutedFallback = false;
       isUserMuted = !videoEl.muted;
       videoEl.muted = isUserMuted;
       if (!isUserMuted) {
@@ -1090,7 +1092,7 @@
     });
 
     function intentarReproducirConAudio() {
-      if (isUserMuted) {
+      if (isUserMuted || autoplayMutedFallback) {
         videoEl.muted = true;
         actualizarIconoMute();
         videoEl.play().catch(() => {});
@@ -1099,22 +1101,27 @@
 
       videoEl.muted = false;
       actualizarIconoMute();
-      videoEl.play().catch(() => {
-        videoEl.muted = true;
-        actualizarIconoMute();
-        videoEl.play().catch(() => {});
-        const desbloquear = () => {
-          if (!isUserMuted) {
-            videoEl.muted = false;
-            actualizarIconoMute();
-          }
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          autoplayMutedFallback = true;
+          videoEl.muted = true;
+          actualizarIconoMute();
           videoEl.play().catch(() => {});
-          document.removeEventListener('touchstart', desbloquear);
-          document.removeEventListener('click', desbloquear);
-        };
-        document.addEventListener('touchstart', desbloquear, { once: true });
-        document.addEventListener('click', desbloquear, { once: true });
-      });
+          const desbloquear = () => {
+            autoplayMutedFallback = false;
+            if (!isUserMuted) {
+              videoEl.muted = false;
+              actualizarIconoMute();
+            }
+            videoEl.play().catch(() => {});
+            document.removeEventListener('touchstart', desbloquear);
+            document.removeEventListener('click', desbloquear);
+          };
+          document.addEventListener('touchstart', desbloquear, { once: true });
+          document.addEventListener('click', desbloquear, { once: true });
+        });
+      }
     }
 
     videoEl.onvolumechange = actualizarIconoMute;
@@ -1130,10 +1137,6 @@
 
       if (!qualityMonitorTimer && peerConnection) {
         iniciarMonitorCalidad(adaptiveQualityLevel);
-      }
-
-      if (currentParentDepth < MAX_TREE_DEPTH && !document.hidden && adaptiveQualityLevel >= 2) {
-        iniciarRelay();
       }
     };
 
@@ -1191,218 +1194,6 @@
     });
     document.addEventListener('webkitfullscreenchange', actualizarBotonFS);
 
-    // --- REPETIDOR CON ADAPTACIÓN INDIVIDUAL POR HIJO ---
-    async function optimizarCalidadRelay(pc, qualityLevel = 3) {
-      if (!pc) return;
-      const lvl = Math.max(0, Math.min(3, Number(qualityLevel)));
-      const profile = QUALITY_PROFILES[lvl] || QUALITY_PROFILES[3];
-      const videoBitrate = Math.min(RELAY_BITRATE, profile.maxBitrate);
-
-      for (const sender of pc.getSenders()) {
-        if (!sender.track) continue;
-        try {
-          const params = sender.getParameters();
-          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
-          if (sender.track.kind === 'video') {
-            params.encodings[0].maxBitrate = videoBitrate;
-            params.encodings[0].maxFramerate = profile.maxFps;
-            params.encodings[0].scaleResolutionDownBy = profile.scale;
-            params.degradationPreference = profile.pref;
-          } else if (sender.track.kind === 'audio') {
-            params.encodings[0].maxBitrate = profile.audioBitrate;
-          }
-          await sender.setParameters(params);
-
-          if (sender.track.kind === 'audio') {
-            try {
-              const p2 = sender.getParameters();
-              if (p2.encodings && p2.encodings[0]) {
-                p2.encodings[0].priority = 'high';
-                p2.encodings[0].networkPriority = 'high';
-                await sender.setParameters(p2);
-              }
-            } catch (_) {}
-          }
-        } catch (_) {
-          try {
-            const pFallback = sender.getParameters();
-            if (!pFallback.encodings || pFallback.encodings.length === 0) pFallback.encodings = [{}];
-            if (sender.track.kind === 'video') {
-              pFallback.encodings[0].maxBitrate = videoBitrate;
-              pFallback.encodings[0].maxFramerate = profile.maxFps;
-            } else if (sender.track.kind === 'audio') {
-              pFallback.encodings[0].maxBitrate = profile.audioBitrate;
-            }
-            await sender.setParameters(pFallback);
-          } catch (_) {}
-        }
-      }
-    }
-
-    function actualizarTracksRelay(nuevoStream) {
-      if (!nuevoStream) return;
-      const newVideoTrack = nuevoStream.getVideoTracks()[0];
-      const newAudioTrack = nuevoStream.getAudioTracks()[0];
-      Object.values(relayConnections).forEach((entry) => {
-        if (!entry || !entry.pc) return;
-        entry.pc.getSenders().forEach((sender) => {
-          if (sender.track && sender.track.kind === 'video' && newVideoTrack) {
-            sender.replaceTrack(newVideoTrack).catch(() => {});
-          }
-          if (sender.track && sender.track.kind === 'audio' && newAudioTrack) {
-            sender.replaceTrack(newAudioTrack).catch(() => {});
-          }
-        });
-      });
-    }
-
-    function actualizarHijosRelay() {
-      if (!relayActive) return;
-      const count = Object.keys(relayConnections).length;
-      db.ref('stream/nodes/' + myViewerNodeId + '/activeChildren').set(count).catch(() => {});
-    }
-
-    function limpiarHijoRelay(childId) {
-      const entry = relayConnections[childId];
-      if (!entry) return;
-      if (entry.disconnectTimer) clearTimeout(entry.disconnectTimer);
-      if (entry.ref) {
-        entry.ref.child('offer').off();
-        entry.ref.child('childCandidates').off();
-        entry.ref.child('q').off();
-      }
-      if (entry.pc) {
-        entry.pc.onicecandidate = null;
-        entry.pc.oniceconnectionstatechange = null;
-        entry.pc.close();
-      }
-      delete relayConnections[childId];
-      actualizarHijosRelay();
-    }
-
-    function detenerRelay() {
-      relayActive = false;
-      if (relayHeartbeatTimer) {
-        clearInterval(relayHeartbeatTimer);
-        relayHeartbeatTimer = null;
-      }
-      db.ref('stream/nodes/' + myViewerNodeId).remove().catch(() => {});
-      db.ref('stream/links/' + myViewerNodeId).off();
-      Object.keys(relayConnections).forEach(id => limpiarHijoRelay(id));
-      db.ref('stream/links/' + myViewerNodeId).remove().catch(() => {});
-    }
-
-    function iniciarRelay() {
-      if (relayActive || !isCurrentlyLive || !isVideoPlaying || !incomingStream || document.hidden) return;
-      relayActive = true;
-
-      const myNodeRef = db.ref('stream/nodes/' + myViewerNodeId);
-      const myLinksRef = db.ref('stream/links/' + myViewerNodeId);
-      myNodeRef.onDisconnect().remove();
-      myLinksRef.onDisconnect().remove();
-
-      myNodeRef.set({
-        role: 'viewer',
-        isDesktop: !isMobileDevice,
-        depth: currentParentDepth + 1,
-        maxSlots: MAX_RELAY_CHILDREN,
-        activeChildren: 0,
-        ready: !document.hidden && adaptiveQualityLevel >= 2,
-        lastSeen: ahoraServidor()
-      }).catch(() => {});
-
-      if (relayHeartbeatTimer) clearInterval(relayHeartbeatTimer);
-      relayHeartbeatTimer = setInterval(() => {
-        if (!relayActive || !isCurrentlyLive) return;
-        myNodeRef.child('lastSeen').set(ahoraServidor()).catch(() => {});
-      }, 10000);
-
-      myLinksRef.off();
-      myLinksRef.on('child_removed', (snap) => {
-        limpiarHijoRelay(snap.key);
-      });
-
-      myLinksRef.on('child_added', (snap) => {
-        if (!relayActive || !isCurrentlyLive || !incomingStream) return;
-        const childId = snap.key;
-        const childRef = myLinksRef.child(childId);
-
-        childRef.child('offer').on('value', async (offerSnap) => {
-          const offerData = offerSnap.val();
-          if (!offerData || relayConnections[childId] || !incomingStream) return;
-
-          const pc = new RTCPeerConnection(servers);
-          const iceQueue = [];
-          const entry = { pc: pc, ref: childRef, disconnectTimer: null, qualityLevel: 3 };
-          relayConnections[childId] = entry;
-          actualizarHijosRelay();
-
-          incomingStream.getTracks().forEach(track => pc.addTrack(track, incomingStream));
-
-          childRef.child('q').on('value', (qSnap) => {
-            const qVal = qSnap.val();
-            if (qVal === null || qVal === undefined || relayConnections[childId] !== entry) return;
-            const nivel = Math.max(0, Math.min(3, Number(qVal)));
-            if (!isNaN(nivel) && nivel !== entry.qualityLevel) {
-              entry.qualityLevel = nivel;
-              if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
-                optimizarCalidadRelay(pc, entry.qualityLevel);
-              }
-            }
-          });
-
-          pc.onicecandidate = (e) => {
-            if (e.candidate && relayConnections[childId] === entry) {
-              childRef.child('parentCandidates').push(e.candidate.toJSON());
-            }
-          };
-
-          pc.oniceconnectionstatechange = () => {
-            if (relayConnections[childId] !== entry) return;
-            const st = pc.iceConnectionState;
-            if (st === 'connected' || st === 'completed') {
-              if (entry.disconnectTimer) {
-                clearTimeout(entry.disconnectTimer);
-                entry.disconnectTimer = null;
-              }
-              optimizarCalidadRelay(pc, entry.qualityLevel);
-            } else if (st === 'failed' || st === 'closed') {
-              limpiarHijoRelay(childId);
-            } else if (st === 'disconnected') {
-              if (!entry.disconnectTimer) {
-                entry.disconnectTimer = setTimeout(() => {
-                  if (relayConnections[childId] === entry && pc.iceConnectionState === 'disconnected') {
-                    limpiarHijoRelay(childId);
-                  }
-                }, 4000);
-              }
-            }
-          };
-
-          childRef.child('childCandidates').on('child_added', async (candSnap) => {
-            if (!candSnap.val() || relayConnections[childId] !== entry) return;
-            try {
-              const cand = new RTCIceCandidate(candSnap.val());
-              if (pc.currentRemoteDescription) await pc.addIceCandidate(cand);
-              else iceQueue.push(cand);
-            } catch (_) {}
-          });
-
-          try {
-            await pc.setRemoteDescription(new RTCSessionDescription(offerData));
-            const answer = await pc.createAnswer();
-            await pc.setLocalDescription(answer);
-            await childRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
-            while (iceQueue.length > 0) {
-              await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
-            }
-          } catch (_) {
-            limpiarHijoRelay(childId);
-          }
-        });
-      });
-    }
-
     function iniciarCambioRapido(padreCaidoId, forzar = false) {
       if (!isCurrentlyLive) return;
       if (!forzar && pendingConn && pendingConn.parentId !== padreCaidoId) return;
@@ -1413,7 +1204,7 @@
       conectarAlStream(true, forzar);
     }
 
-    // --- WATCHDOG (RESPETA SEGUNDO PLANO) ---
+    // --- WATCHDOG TOLERANTE PARA NAVEGADORES MÓVILES ---
     function obtenerFramesDecodificados() {
       if (typeof videoEl.getVideoPlaybackQuality === 'function') {
         return videoEl.getVideoPlaybackQuality().totalVideoFrames || 0;
@@ -1430,6 +1221,7 @@
       connectingTicks = 0;
       lastFrameCount = -1;
       lastVideoTime = -1;
+      lastStatsFramesDecoded = -1;
     }
 
     function iniciarWatchdog() {
@@ -1439,7 +1231,7 @@
 
         if (!videoEl.srcObject) {
           connectingTicks++;
-          if (connectingTicks >= 6) {
+          if (connectingTicks >= 7) {
             connectingTicks = 0;
             if (currentParentId) failedParents[currentParentId] = Date.now();
             conectarAlStream(false, true);
@@ -1447,13 +1239,13 @@
           return;
         }
 
-        if (videoEl.paused) {
-          intentarReproducirConAudio();
+        if (videoEl.paused && videoEl.readyState >= 2) {
+          videoEl.play().catch(() => {});
         }
 
         const frames = obtenerFramesDecodificados();
         const tiempo = videoEl.currentTime;
-        const avanzo = (frames > lastFrameCount) || (tiempo > lastVideoTime + 0.04);
+        const avanzo = (frames > lastFrameCount) || (tiempo > lastVideoTime + 0.03);
 
         if (avanzo && videoEl.readyState >= 2) {
           stalledTicks = 0;
@@ -1461,7 +1253,8 @@
           if (!pendingConn) ocultarIndicadoresCarga();
         } else {
           stalledTicks++;
-          const limiteTicks = (currentParentRole !== 'admin') ? 2 : 5;
+          // Márgenes más realistas para evitar reconexiones falsas en móviles
+          const limiteTicks = (currentParentRole !== 'admin') ? 4 : 7;
           if (stalledTicks === limiteTicks) {
             if (currentParentId) failedParents[currentParentId] = Date.now();
             iniciarCambioRapido(currentParentId, false);
@@ -1531,11 +1324,10 @@
     function cerrarConexionTotal() {
       connectAttemptId++;
       isVideoPlaying = false;
-      adaptiveQualityLevel = 3;
+      adaptiveQualityLevel = DEFAULT_MOBILE_QUALITY;
       lastSentQualityLevel = null;
       ocultarControles();
       ocultarIndicadoresCarga();
-      detenerRelay();
       limpiarConexionPendiente();
 
       if (reconnectTimer) {
@@ -1559,12 +1351,7 @@
     window.addEventListener('beforeunload', limpiarAlSalirPagina);
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        if (relayActive) {
-          db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(false).catch(() => {});
-        }
-        return;
-      }
+      if (document.hidden) return;
 
       stalledTicks = 0;
       prevQualitySample = null;
@@ -1583,10 +1370,6 @@
           const cst = peerConnection ? (peerConnection.connectionState || '') : 'closed';
           if (!peerConnection || st === 'failed' || st === 'disconnected' || st === 'closed' || cst === 'failed' || cst === 'closed') {
             programarReconexion(150, isVideoPlaying, true);
-          } else if (relayActive) {
-            db.ref('stream/nodes/' + myViewerNodeId + '/ready').set(adaptiveQualityLevel >= 2).catch(() => {});
-          } else if (isVideoPlaying && currentParentDepth < MAX_TREE_DEPTH && adaptiveQualityLevel >= 2) {
-            iniciarRelay();
           }
         }, 350);
       }
@@ -1638,7 +1421,7 @@
           role: info.role || 'viewer',
           isDesktop: !!info.isDesktop,
           depth: esAdmin ? 0 : (Number(info.depth) || 1),
-          maxSlots: Number(info.maxSlots) || MAX_RELAY_CHILDREN,
+          maxSlots: Number(info.maxSlots) || 4,
           activeChildren: Number(info.activeChildren) || 0,
           rand: Math.random()
         });
@@ -1719,11 +1502,17 @@
       const candidateQueue = [];
       const fallbackStream = new MediaStream();
 
+      // Solo recepción (evita cargar codificadores en el celular) + preferencia H.264
+      try {
+        const vTransceiver = pc.addTransceiver('video', { direction: 'recvonly' });
+        pc.addTransceiver('audio', { direction: 'recvonly' });
+        preferirH264(vTransceiver);
+      } catch (_) {}
+
       const connObj = {
         pc: pc,
         parentId: parentId,
         parentRole: nodoElegido.role,
-        parentDepth: nodoElegido.depth,
         linkId: linkId,
         stream: null,
         iceConnected: false,
@@ -1747,7 +1536,7 @@
           if (pendingConn === connObj) limpiarConexionPendiente();
           programarReconexion(250, usarCambioSuave, true);
         }
-      }, 7000);
+      }, 7500);
 
       pc.onicecandidate = (event) => {
         if (event.candidate && (pendingConn === connObj || currentLinkId === linkId)) {
@@ -1769,13 +1558,12 @@
           if (connObj.iceConnected && connObj.timeout) { clearTimeout(connObj.timeout); connObj.timeout = null; }
           if (pendingConn === connObj) pendingConn = null;
 
-          const nivelArranque = usarCambioSuave ? Math.max(2, adaptiveQualityLevel) : 3;
+          const nivelArranque = usarCambioSuave ? Math.min(2, adaptiveQualityLevel) : DEFAULT_MOBILE_QUALITY;
           cerrarConexionActivaSoloStream();
 
           peerConnection = pc;
           currentParentId = parentId;
           currentParentRole = nodoElegido.role;
-          currentParentDepth = nodoElegido.depth;
           currentLinkId = linkId;
           iniciarMonitorCalidad(nivelArranque);
         }
@@ -1786,7 +1574,6 @@
         }
         intentarReproducirConAudio();
         if (connObj.iceConnected) ocultarIndicadoresCarga();
-        actualizarTracksRelay(incomingStream);
       };
 
       pc.ontrack = (event) => {
@@ -1821,8 +1608,8 @@
           intentarPromover();
           if (esActiva) {
             ocultarIndicadoresCarga();
-            const perfil = QUALITY_PROFILES[adaptiveQualityLevel] || QUALITY_PROFILES[3];
-            aplicarBufferSuave(pc, perfil.bufferSec);
+            const baseBuf = MOBILE_BUFFER_SEC[adaptiveQualityLevel] || 0.26;
+            aplicarBufferSuave(pc, baseBuf, true);
           }
         } else if (st === 'failed' || cst === 'failed') {
           failedParents[parentId] = Date.now();
@@ -1831,7 +1618,7 @@
             iniciarCambioRapido(parentId, true);
           }
         } else if (st === 'disconnected' || cst === 'disconnected') {
-          const espera = (nodoElegido.role !== 'admin') ? 600 : 2500;
+          const espera = (nodoElegido.role !== 'admin') ? 1000 : 3000;
           setTimeout(() => {
             if (isCurrentlyLive && !document.hidden && peerConnection === pc && currentLinkId === linkId) {
               if (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected') {
@@ -1847,7 +1634,7 @@
       pc.onconnectionstatechange = manejarEstadoICE;
 
       try {
-        const offer = await pc.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
+        const offer = await pc.createOffer();
         if (myAttempt !== connectAttemptId) {
           if (pendingConn === connObj) limpiarConexionPendiente();
           return;
@@ -1882,7 +1669,7 @@
       }
     }
 
-    // --- CHAT CON ESQUELETO DE CARGA ---
+    // --- CHAT OPTIMIZADO CON LÍMITE DE DOM Y AUTOSCROLL INTELIGENTE ---
     const chatSkeleton = document.getElementById('chatSkeleton');
     function quitarEsqueletoChat(inmediato = false) {
       if (!chatSkeleton || !chatSkeleton.parentNode) return;
@@ -1908,6 +1695,9 @@
       quitarEsqueletoChat(true);
       const data = snapshot.val();
       if (!data) return;
+
+      const estaCercaDelFondo = (chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight) < 85;
+
       const div = document.createElement('div');
       div.className = 'msg';
       const strong = document.createElement('strong');
@@ -1917,7 +1707,15 @@
       div.appendChild(strong);
       div.appendChild(span);
       chatArea.appendChild(div);
-      chatArea.scrollTop = chatArea.scrollHeight;
+
+      // Evita acumulación infinita de nodos en sesiones largas
+      while (chatArea.children.length > MAX_CHAT_DOM_MESSAGES) {
+        chatArea.removeChild(chatArea.firstElementChild);
+      }
+
+      if (estaCercaDelFondo) {
+        chatArea.scrollTop = chatArea.scrollHeight;
+      }
     }, (error) => {
       quitarEsqueletoChat(true);
       console.error('Error leyendo chat de Firebase:', error);
