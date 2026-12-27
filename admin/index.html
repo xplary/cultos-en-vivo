@@ -1347,50 +1347,6 @@
       font-weight: 800;
       font-size: 12px !important;
     }
-
-
-    /* Colores pastel sincronizados por sesión para hermanos con cámara apagada. */
-    .admin-brothers-panel .hermano-tile {
-      background: var(--tile-pastel, radial-gradient(circle at 50% 35%, #241017 0%, #14080c 100%));
-    }
-    .admin-brothers-panel .hermano-tile:not(.cam-live) .hermano-avatar {
-      background: rgba(255,255,255,.46);
-      border-color: rgba(255,255,255,.62);
-      color: rgba(35,31,42,.9);
-    }
-    #reactionFloatLayer {
-      position: fixed;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 9999;
-    }
-    .reaction-float-bubble {
-      position: absolute;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 13px;
-      border: 1px solid rgba(255,255,255,.58);
-      border-radius: 999px;
-      color: #403044;
-      background: linear-gradient(135deg, rgba(250,235,247,.97), rgba(229,239,255,.97));
-      box-shadow: 0 8px 28px rgba(0,0,0,.24);
-      white-space: nowrap;
-      transform: translate(-50%, 0);
-      animation: reactionFloatUp 2.15s cubic-bezier(.18,.68,.28,1) forwards;
-      will-change: transform, opacity;
-    }
-    .reaction-float-emoji { font-size: 28px; line-height: 1; }
-    .reaction-float-text { font-size: 16px !important; font-weight: 800; }
-    .reaction-float-sender { font-size: 10px !important; font-weight: 700; opacity: .72; }
-    @keyframes reactionFloatUp {
-      0% { opacity: 0; transform: translate(-50%, 12px) scale(.78); }
-      12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
-      72% { opacity: 1; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -96px) scale(1); }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -152px) scale(.94); }
-    }
-
   </style>
 </head>
 <body>
@@ -1648,9 +1604,7 @@
       </form>
     </div>
   </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script>
+<script>
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
@@ -2561,6 +2515,17 @@
       }
     }
 
+    function trazarRectRedondeado(ctx, x, y, w, h, r) {
+      const radio = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radio, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radio);
+      ctx.arcTo(x + w, y + h, x, y + h, radio);
+      ctx.arcTo(x, y + h, x, y, radio);
+      ctx.arcTo(x, y, x + w, y, radio);
+      ctx.closePath();
+    }
+
     function dibujarCuadroCompositor() {
       if (!compositeCanvas || !compositeConfig) return;
       const ctx = compositeCanvas.getContext('2d');
@@ -2568,28 +2533,31 @@
 
       const W = compositeCanvas.width;
       const H = compositeCanvas.height;
-      // Composición panorámica: pantalla 16:9 a la izquierda y cámara vertical
-      // 9:16 a la derecha. Las dos áreas son rectangulares, sin marcos redondeados.
-      const gap = Math.max(8, Math.round(H * 0.02));
-      const camW = Math.round(H * 9 / 16);
-      const screenX = 0;
-      const screenY = 0;
-      const screenW = Math.max(1, W - camW - gap);
-      const screenH = H;
+      const pad = Math.round(W * 0.012);
+      const gap = Math.round(W * 0.012);
+      const camW = Math.round(W * 0.24);
+      // Cuando un hermano comparte pantalla y la cámara lateral es
+      // la del administrador, colocar la pantalla amplia a la izquierda
+      // y la cámara vertical a la derecha, como en la distribución solicitada.
+      const screenX = pad;
+      const screenY = pad;
+      const screenW = W - (pad * 2) - gap - camW;
+      const screenH = H - (pad * 2);
 
-      ctx.fillStyle = '#000000';
+      ctx.fillStyle = '#0d0609';
       ctx.fillRect(0, 0, W, H);
 
-      // Pantalla compartida: contiene la imagen completa y deja barras laterales
-      // cuando la proporción de la fuente no coincide con el área 16:9.
+      ctx.save();
+      trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
+      ctx.fillStyle = '#000000';
+      ctx.fill();
+      ctx.clip();
+
       const sEl = compositeConfig.screenEl;
       if (sEl && sEl.readyState >= 2 && sEl.videoWidth > 0 && sEl.videoHeight > 0) {
         const sRatio = sEl.videoWidth / sEl.videoHeight;
         const boxRatio = screenW / screenH;
-        let dw = screenW;
-        let dh = screenH;
-        let dx = screenX;
-        let dy = screenY;
+        let dw = screenW, dh = screenH, dx = screenX, dy = screenY;
         if (sRatio > boxRatio) {
           dh = screenW / sRatio;
           dy = screenY + (screenH - dh) / 2;
@@ -2599,23 +2567,30 @@
         }
         ctx.drawImage(sEl, dx, dy, dw, dh);
       }
+      ctx.restore();
 
-      // Separación negra recta entre pantalla y cámara.
-      const camX = screenW + gap;
-      const camY = 0;
-      const camH = H;
+      ctx.save();
+      trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      const camX = screenX + screenW + gap;
+      const camH = Math.min(screenH, Math.round(camW * 1.32));
+      const camY = Math.round((H - camH) / 2);
+
+      ctx.save();
+      trazarRectRedondeado(ctx, camX, camY, camW, camH, 16);
       ctx.fillStyle = '#000000';
-      ctx.fillRect(camX, camY, camW, camH);
+      ctx.fill();
+      ctx.clip();
 
-      // Cámara vertical completa: no se recorta ni se redondean sus esquinas.
       const cEl = compositeConfig.camEl;
       if (cEl && cEl.readyState >= 2 && cEl.videoWidth > 0 && cEl.videoHeight > 0) {
         const cRatio = cEl.videoWidth / cEl.videoHeight;
         const boxRatio = camW / camH;
-        let dw = camW;
-        let dh = camH;
-        let dx = camX;
-        let dy = camY;
+        let dw = camW, dh = camH, dx = camX, dy = camY;
         if (cRatio > boxRatio) {
           dh = camW / cRatio;
           dy = camY + (camH - dh) / 2;
@@ -2626,24 +2601,32 @@
         ctx.drawImage(cEl, dx, dy, dw, dh);
       }
 
-      // Etiqueta rectangular discreta, sin bordes ni esquinas redondeadas.
       if (compositeConfig.camLabel) {
         const lbl = compositeConfig.camLabel;
         ctx.font = '600 ' + Math.round(W * 0.0135) + 'px Inter, system-ui, sans-serif';
-        const maxTextW = Math.max(40, camW - 20);
-        const textW = Math.min(maxTextW, ctx.measureText(lbl).width);
-        const labelW = Math.min(camW - 12, textW + 16);
-        const labelH = Math.max(22, Math.round(H * 0.042));
-        const labelX = camX + 6;
-        const labelY = camY + camH - labelH - 6;
+        const textW = Math.min(camW - 26, ctx.measureText(lbl).width);
+        const pillW = textW + 18;
+        const pillH = Math.round(H * 0.042);
+        const pillX = camX + 10;
+        const pillY = camY + camH - pillH - 10;
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
-        ctx.fillRect(labelX, labelY, labelW, labelH);
+        trazarRectRedondeado(ctx, pillX, pillY, pillW, pillH, 8);
+        ctx.fillStyle = 'rgba(18, 7, 11, 0.78)';
+        ctx.fill();
+
         ctx.fillStyle = '#ffffff';
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'left';
-        ctx.fillText(lbl, labelX + 8, labelY + labelH / 2, maxTextW - 8);
+        ctx.fillText(lbl, pillX + 9, pillY + pillH / 2, camW - 26);
       }
+      ctx.restore();
+
+      ctx.save();
+      trazarRectRedondeado(ctx, camX, camY, camW, camH, 16);
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
     }
 
     function detenerCompositorPantalla() {
@@ -2763,8 +2746,8 @@
       compositeKey = config.key;
 
       if (!compositeCanvas) compositeCanvas = document.createElement('canvas');
-      compositeCanvas.width = isMobileDevice ? 960 : 1440;
-      compositeCanvas.height = isMobileDevice ? 406 : 610;
+      compositeCanvas.width = isMobileDevice ? 960 : 1280;
+      compositeCanvas.height = isMobileDevice ? 540 : 720;
 
       dibujarCuadroCompositor();
 
@@ -4681,7 +4664,6 @@
     let salaAudioEnabled = true;
     const salaVoiceConnections = {};
     const salaAdminTileElements = {};
-    const salaSeenReactionIdsAdmin = Object.create(null);
     let salaVADAudioContext = null;
     let salaVADTimer = null;
 
@@ -4993,7 +4975,6 @@
         return (a[1].joinedAt || 0) - (b[1].joinedAt || 0);
       });
       countEl.textContent = String(entries.length);
-      const coloresPastel = calcularColoresPastelParticipantes(salaParticipantsMap, salaConfigState.sessionId);
 
       Object.keys(salaAdminTileElements).forEach((uid) => {
         if (!salaParticipantsMap[uid]) {
@@ -5013,7 +4994,6 @@
 
       entries.forEach(([uid, data]) => {
         const obj = salaAdminTileElements[uid] || crearTileHermanoAdmin(uid, data);
-        if (coloresPastel[uid]) obj.tile.style.setProperty('--tile-pastel', coloresPastel[uid]);
         const micOn = !!data.micOn;
         const voiceEntry = salaVoiceConnections[uid];
         const speaking = !!(voiceEntry && voiceEntry.isSpeaking);
@@ -5331,85 +5311,6 @@
       }, 2200);
     }
 
-    const COLORES_PASTEL_HERMANOS = [
-      '#F6D5E5', '#D7E8FA', '#D9F0E3', '#FCE6C8', '#E6DDF8', '#F7D9D2',
-      '#D5EEF0', '#F4E0F2', '#E9EDC9', '#DCE1FA', '#F8E2C9', '#D5E8D8',
-      '#F2D8DE', '#D6E9F4', '#E8DFF0', '#F5EACB', '#D4EDE8', '#F3DCEB',
-      '#DDEAD0', '#D8E0F2', '#F6DFD0', '#DBEBF7', '#EBDCF7', '#E1EFD9',
-      '#F4D8C9', '#D4E6E1', '#E8E4C8', '#DFD9F4', '#F5E0E5', '#D7E6EA',
-      '#E8E0D3', '#DCEBD9', '#F1DCE0', '#D9E1F5', '#E5E8D1', '#F3E1D2'
-    ];
-
-    function calcularColoresPastelParticipantes(mapa, sessionId) {
-      const ids = Object.keys(mapa || {}).sort((a, b) => {
-        const ta = Number((mapa[a] && mapa[a].joinedAt) || 0);
-        const tb = Number((mapa[b] && mapa[b].joinedAt) || 0);
-        return ta - tb || a.localeCompare(b);
-      });
-      let seed = 2166136261;
-      const seedText = String(sessionId || 'sala-cuerpo-de-cristo');
-      for (let i = 0; i < seedText.length; i++) {
-        seed ^= seedText.charCodeAt(i);
-        seed = Math.imul(seed, 16777619) >>> 0;
-      }
-      const colores = COLORES_PASTEL_HERMANOS.slice();
-      let state = seed >>> 0;
-      const random = () => {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        return state / 4294967296;
-      };
-      for (let i = colores.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [colores[i], colores[j]] = [colores[j], colores[i]];
-      }
-      const result = Object.create(null);
-      ids.forEach((uid, index) => {
-        if (index < colores.length) result[uid] = colores[index];
-        else result[uid] = `hsl(${((seed % 360) + index * 137.508) % 360} 62% 84%)`;
-      });
-      return result;
-    }
-
-    function mostrarReaccionFlotanteAdmin(uid, nombre) {
-      let layer = document.getElementById('reactionFloatLayer');
-      if (!layer) {
-        layer = document.createElement('div');
-        layer.id = 'reactionFloatLayer';
-        document.body.appendChild(layer);
-      }
-      const tileObj = salaAdminTileElements[uid];
-      const tile = tileObj && tileObj.tile;
-      const rect = tile && tile.isConnected ? tile.getBoundingClientRect() : null;
-      const bubble = document.createElement('div');
-      bubble.className = 'reaction-float-bubble';
-      bubble.style.left = Math.round(rect ? rect.left + rect.width * (0.42 + Math.random() * 0.16) : window.innerWidth * 0.5) + 'px';
-      bubble.style.top = Math.round(rect ? rect.top + rect.height * 0.64 : window.innerHeight * 0.68) + 'px';
-      bubble.style.setProperty('--reaction-drift', (Math.round(Math.random() * 48) - 24) + 'px');
-      const emoji = document.createElement('span');
-      emoji.className = 'reaction-float-emoji';
-      emoji.textContent = '🙌';
-      const text = document.createElement('span');
-      text.className = 'reaction-float-text';
-      text.textContent = '¡Amén!';
-      const sender = document.createElement('small');
-      sender.className = 'reaction-float-sender';
-      sender.textContent = nombre || 'Hermano';
-      bubble.append(emoji, text, sender);
-      layer.appendChild(bubble);
-      setTimeout(() => bubble.remove(), 2300);
-    }
-
-    function procesarReaccionParticipanteAdmin(uid, participantData) {
-      const reaction = participantData && participantData.lastReaction;
-      if (!reaction || reaction.type !== 'amen' || !reaction.id) return;
-      if (reaction.sessionId && salaConfigState.sessionId && reaction.sessionId !== salaConfigState.sessionId) return;
-      if (salaSeenReactionIdsAdmin[uid] === reaction.id) return;
-      salaSeenReactionIdsAdmin[uid] = reaction.id;
-      const age = ahoraServidor() - Number(reaction.createdAt || 0);
-      if (age < -5000 || age > 25000) return;
-      mostrarReaccionFlotanteAdmin(uid, participantData.name || reaction.name || 'Hermano');
-    }
-
     function iniciarGestionSala() {
       if (salaGestionIniciada || !db) return;
       salaGestionIniciada = true;
@@ -5445,7 +5346,6 @@
 
         Object.entries(raw).forEach(([uid, data]) => {
           if (!data || data.kicked) return;
-          procesarReaccionParticipanteAdmin(uid, data);
           const inactivoMs = data.lastSeen ? (ahora - data.lastSeen) : 0;
           if (inactivoMs < 30000) {
             activos[uid] = data;
@@ -5457,6 +5357,8 @@
         salaParticipantsMap = activos;
         renderizarPanelSala();
         renderizarCuadraditosAdminSala();
+        // Actualiza la suscripción SFU cuando entra/sale alguien o cambia su cámara/micrófono.
+        if (isSalaBroadcaster && salaConfigState.open) escucharAudioHermanosSala().catch(() => {});
       });
     }
 
@@ -5777,400 +5679,277 @@
 
 
     // ================================================================
-    // LIVEKIT SFU — receptor de cámaras y micrófonos de los hermanos.
-    // La emisión del escenario principal, grabación, chat y permisos Firebase
-    // permanecen usando la implementación existente.
+    // CLOUDFLARE REALTIME SFU — sin Durable Objects.
+    // Firebase conserva presencia/permisos; el Worker protege el App Secret.
     // ================================================================
-const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
-    const LIVEKIT_API_KEY = 'APIJc6som5etL27';
-    // ATENCIÓN: esta variante de prueba firma tokens en el navegador.
-    // El API Secret será visible para cualquier persona que pueda abrir este HTML.
-    const LIVEKIT_API_SECRET = 'mO8xx5aBCBJirQMiVK6m6Iu8vmUL2BZSXbRGz969mZE';
-    const LIVEKIT_ROOM_NAME = 'ieb-cuerpo-cristo-sala-principal';
+    const REALTIME_SFU_WORKER = 'https://cuerpo-cristo-sfu.p9092004.workers.dev';
+    const REALTIME_SFU_ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
-    function liveKitAdminBase64UrlBytes(bytes) {
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+    async function realtimeSfuRequest(path, method = 'GET', body) {
+      const options = { method, headers: { Accept: 'application/json' } };
+      if (body !== undefined) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
       }
-      return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-    }
-
-    function liveKitAdminBase64UrlJson(value) {
-      return liveKitAdminBase64UrlBytes(new TextEncoder().encode(JSON.stringify(value)));
-    }
-
-    async function liveKitAdminCrearToken(identity, name, role) {
-      if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
-        throw new Error('LiveKit necesita HTTPS y Web Crypto habilitado en este navegador.');
+      const response = await fetch(REALTIME_SFU_WORKER + path, options);
+      const raw = await response.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch (_) { data = { message: raw.slice(0, 300) }; }
+      if (!response.ok) {
+        throw new Error(data.message || data.error || ('Worker HTTP ' + response.status));
       }
-      const now = Math.floor(Date.now() / 1000);
-      const isAdminViewer = role === 'admin';
-      const header = liveKitAdminBase64UrlJson({ alg: 'HS256', typ: 'JWT' });
-      const payload = liveKitAdminBase64UrlJson({
-        iss: LIVEKIT_API_KEY,
-        sub: String(identity),
-        name: String(name || (isAdminViewer ? 'Administración' : 'Hermano')).slice(0, 80),
-        nbf: now - 5,
-        iat: now,
-        exp: now + 60 * 60,
-        video: {
-          room: LIVEKIT_ROOM_NAME,
-          roomJoin: true,
-          canPublish: !isAdminViewer,
-          canSubscribe: true,
-          canPublishData: false
-        }
-      });
-      const signingInput = header + '.' + payload;
-      const cryptoKey = await crypto.subtle.importKey(
-        'raw',
-        new TextEncoder().encode(LIVEKIT_API_SECRET),
-        { name: 'HMAC', hash: 'SHA-256' },
-        false,
-        ['sign']
-      );
-      const signature = new Uint8Array(await crypto.subtle.sign(
-        'HMAC', cryptoKey, new TextEncoder().encode(signingInput)
-      ));
-      return signingInput + '.' + liveKitAdminBase64UrlBytes(signature);
-    }
-    let liveKitAdminRoom = null;
-    let liveKitAdminConnectPromise = null;
-    let liveKitAdminFallbackToP2P = false;
-    let liveKitAdminClosing = false;
-    let liveKitAdminReconnectTimer = null;
-    let liveKitAdminReconnectAttempts = 0;
-    const liveKitAdminTracks = Object.create(null);
-    let liveKitAdminActiveSpeakerIds = new Set();
-    const liveKitAdminAudioElements = Object.create(null);
-
-    function liveKitAdminConfigurado() {
-      return /^wss:\/\//i.test(LIVEKIT_URL)
-        && !!LIVEKIT_API_KEY && !!LIVEKIT_API_SECRET;
+      return data;
     }
 
-    function obtenerSDKLiveKitAdmin() {
-      return window.LivekitClient || window.LiveKitClient || null;
-    }
-
-    async function solicitarTokenLiveKitAdmin() {
-      if (!liveKitAdminConfigurado()) throw new Error('Faltan las credenciales de LiveKit.');
-      const token = await liveKitAdminCrearToken(myAdminId, myDisplayName || 'Administración', 'admin');
-      return { url: LIVEKIT_URL, token };
-    }
-
-    function obtenerEntryTracksLiveKitAdmin(uid) {
-      if (!liveKitAdminTracks[uid]) {
-        liveKitAdminTracks[uid] = { video: null, audio: null, videoReady: false, isSpeaking: false };
-      }
-      return liveKitAdminTracks[uid];
-    }
-
-    function aplicarVideoLiveKitAdmin(uid) {
-      const entry = liveKitAdminTracks[uid];
-      const obj = salaAdminTileElements[uid];
-      if (!entry || !obj || !obj.videoEl) return;
-      if (entry.video && obj.liveKitVideoTrack !== entry.video) {
-        try { if (obj.liveKitVideoTrack) obj.liveKitVideoTrack.detach(obj.videoEl); } catch (_) {}
-        try {
-          entry.video.attach(obj.videoEl);
-          obj.liveKitVideoTrack = entry.video;
-          obj.videoEl.muted = true;
-          obj.videoEl.autoplay = true;
-          obj.videoEl.playsInline = true;
-          obj.videoEl.play().catch(() => {});
-        } catch (error) { console.warn('LiveKit admin video:', error); }
-        const refresh = () => {
-          if (obj.liveKitVideoTrack !== entry.video) return;
-          const mediaTrack = entry.video && entry.video.mediaStreamTrack;
-          entry.videoReady = !!(mediaTrack && mediaTrack.readyState === 'live'
-            && !mediaTrack.muted && obj.videoEl.videoWidth > 0);
-          actualizarVideoTileHermanoSala(uid, {
-            remoteVideoTrack: mediaTrack,
-            videoReady: entry.videoReady
-          });
+    function realtimeSfuWaitIce(pc, timeoutMs = 12000) {
+      if (pc.iceGatheringState === 'complete') return Promise.resolve();
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          pc.removeEventListener('icegatheringstatechange', check);
+          resolve();
         };
-        obj.videoEl.onloadeddata = refresh;
-        obj.videoEl.onplaying = refresh;
-      }
-      const mediaTrack = entry.video && entry.video.mediaStreamTrack;
-      entry.videoReady = !!(mediaTrack && mediaTrack.readyState === 'live'
-        && !mediaTrack.muted && obj.videoEl.videoWidth > 0);
-      actualizarVideoTileHermanoSala(uid, {
-        remoteVideoTrack: mediaTrack || null,
-        videoReady: entry.videoReady
+        const check = () => { if (pc.iceGatheringState === 'complete') finish(); };
+        const timer = setTimeout(finish, timeoutMs);
+        pc.addEventListener('icegatheringstatechange', check);
+        check();
       });
     }
 
-    function aplicarAudioLiveKitAdmin(uid) {
-      const entry = liveKitAdminTracks[uid];
-      if (!entry || !entry.audio) return;
-      let audioEl = liveKitAdminAudioElements[uid];
-      if (!audioEl) {
-        audioEl = document.createElement('audio');
-        audioEl.autoplay = true;
-        audioEl.playsInline = true;
-        audioEl.volume = 1;
+    function realtimeSfuWaitConnected(pc, timeoutMs = 22000) {
+      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        return Promise.resolve();
+      }
+      return new Promise((resolve, reject) => {
+        let done = false;
+        const finish = (error) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          pc.removeEventListener('connectionstatechange', check);
+          pc.removeEventListener('iceconnectionstatechange', check);
+          error ? reject(error) : resolve();
+        };
+        const check = () => {
+          if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') finish();
+          else if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') finish(new Error('No se pudo establecer la conexión con Cloudflare Realtime SFU.'));
+        };
+        const timer = setTimeout(() => finish(new Error('Tiempo de espera agotado al conectar con Cloudflare Realtime SFU.')), timeoutMs);
+        pc.addEventListener('connectionstatechange', check);
+        pc.addEventListener('iceconnectionstatechange', check);
+        check();
+      });
+    }
+
+    async function realtimeSfuCreateSession() {
+      // La Connection API exige /sessions/new sin cuerpo.
+      const data = await realtimeSfuRequest('/v1/sessions/new', 'POST');
+      if (!data || typeof data.sessionId !== 'string' || !data.sessionId) {
+        throw new Error('Cloudflare no devolvió un sessionId válido.');
+      }
+      return data.sessionId;
+    }
+
+    function realtimeSfuCheckTrackResults(data, requestedCount, strict = true) {
+      const tracks = Array.isArray(data && data.tracks) ? data.tracks : [];
+      if (tracks.length < requestedCount) throw new Error('Cloudflare devolvió una respuesta incompleta de pistas.');
+      const failed = strict && tracks.find((track) => track && (track.errorCode || track.errorDescription));
+      if (failed) throw new Error(failed.errorDescription || ('Error al crear pista: ' + failed.errorCode));
+      return tracks;
+    }
+
+    async function realtimeSfuAnswerRemoteOffer(pc, response) {
+      if (!response || !response.sessionDescription || response.sessionDescription.type !== 'offer') {
+        throw new Error('Cloudflare no devolvió la oferta SDP de recepción.');
+      }
+      await pc.setRemoteDescription(response.sessionDescription);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await realtimeSfuWaitIce(pc);
+      await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(pc.__sfuSessionId) + '/renegotiate', 'PUT', {
+        sessionDescription: { type: 'answer', sdp: pc.localDescription.sdp }
+      });
+    }
+
+    // Receptor SFU único de administración: permite recibir cámaras y audio
+    // de todos los hermanos usando una sola sesión suscriptora.
+    let cfAdminSubscriberPc = null;
+    let cfAdminSubscriberSessionId = null;
+    let cfAdminSubscriberKey = '';
+    let cfAdminSubscriberQueue = Promise.resolve();
+    let cfAdminSubscriberRevision = 0;
+    let cfAdminSubscriberDesiredKey = null;
+    const cfAdminMidOwners = Object.create(null);
+    const cfAdminAudioElements = Object.create(null);
+
+    function realtimeSfuAdminRemoteList() {
+      if (!isSalaBroadcaster || !salaConfigState.open) return [];
+      const result = [];
+      Object.entries(salaParticipantsMap || {}).forEach(([uid, data]) => {
+        if (!data || data.kicked) return;
+        if (data.sessionId && salaConfigState.sessionId && data.sessionId !== salaConfigState.sessionId) return;
+        if (!data.sfuSessionId || (data.sfuRoomSessionId && data.sfuRoomSessionId !== salaConfigState.sessionId)) return;
+        const available = data.sfuTracks || {};
+        if (data.camOn && available.camera !== false) result.push({ uid, sessionId: data.sfuSessionId, trackName: 'camera', kind: 'video' });
+        if (data.micOn && available.microphone !== false) result.push({ uid, sessionId: data.sfuSessionId, trackName: 'microphone', kind: 'audio' });
+      });
+      return result.sort((a, b) => (a.uid + a.trackName).localeCompare(b.uid + b.trackName));
+    }
+
+    function realtimeSfuAdminEnsureEntry(uid) {
+      const data = salaParticipantsMap[uid] || { name: 'Hermano' };
+      const obj = salaAdminTileElements[uid] || crearTileHermanoAdmin(uid, data);
+      let entry = salaVoiceConnections[uid];
+      if (!entry) {
+        entry = { videoEl: obj.videoEl, audioEl: null, pc: null, isSpeaking: false, videoReady: false };
+        salaVoiceConnections[uid] = entry;
+      }
+      entry.videoEl = obj.videoEl;
+      return entry;
+    }
+
+    function realtimeSfuAdminAttachTrack(uid, kind, track) {
+      const entry = realtimeSfuAdminEnsureEntry(uid);
+      if (kind === 'video') {
+        adjuntarVideoHermanoSala(uid, entry, track);
+      } else {
+        let audioEl = cfAdminAudioElements[uid];
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          audioEl.volume = 1;
+          audioEl.style.display = 'none';
+          audioEl.setAttribute('playsinline', '');
+          audioEl.setAttribute('webkit-playsinline', '');
+          document.body.appendChild(audioEl);
+          cfAdminAudioElements[uid] = audioEl;
+        }
+        entry.audioEl = audioEl;
+        entry.audioTrack = track;
+        const stream = new MediaStream([track]);
+        entry.audioStream = stream;
+        audioEl.srcObject = stream;
         audioEl.muted = !salaAudioEnabled;
-        audioEl.style.display = 'none';
-        audioEl.setAttribute('playsinline', '');
-        audioEl.setAttribute('webkit-playsinline', '');
-        document.body.appendChild(audioEl);
-        liveKitAdminAudioElements[uid] = audioEl;
-      }
-      if (entry.audioEl !== audioEl || entry.audioElTrack !== entry.audio) {
-        try { if (entry.audioElTrack) entry.audioElTrack.detach(audioEl); } catch (_) {}
-        try {
-          entry.audio.attach(audioEl);
-          entry.audioEl = audioEl;
-          entry.audioElTrack = entry.audio;
-        } catch (error) { console.warn('LiveKit admin audio:', error); }
-      }
-      audioEl.muted = !salaAudioEnabled;
-      audioEl.volume = 1;
-      audioEl.play().catch(() => {
-        const unlock = () => {
-          if (liveKitAdminAudioElements[uid] === audioEl && salaAudioEnabled) {
-            audioEl.muted = false;
-            audioEl.play().catch(() => {});
-          }
-        };
-        document.addEventListener('pointerdown', unlock, { once: true });
-        document.addEventListener('touchstart', unlock, { once: true, passive: true });
-      });
-    }
-
-    function aplicarTracksLiveKitAdmin(uid) {
-      aplicarVideoLiveKitAdmin(uid);
-      aplicarAudioLiveKitAdmin(uid);
-      const entry = liveKitAdminTracks[uid];
-      const obj = salaAdminTileElements[uid];
-      if (!entry || !obj) return;
-      const participante = salaParticipantsMap[uid];
-      const speaking = !!(participante && participante.micOn && entry.isSpeaking);
-      obj.tile.classList.toggle('speaking', speaking);
-      obj.tile.classList.toggle('mic-active', !!(participante && participante.micOn));
-      pintarMicTileAdmin(obj.micBadge, !!(participante && participante.micOn), speaking);
-    }
-
-    function manejarTrackLiveKitAdmin(track, publication, participant) {
-      if (!track || !participant || !participant.identity) return;
-      const uid = participant.identity;
-      const entry = obtenerEntryTracksLiveKitAdmin(uid);
-      if (track.kind === 'video') entry.video = track;
-      else if (track.kind === 'audio') entry.audio = track;
-      aplicarTracksLiveKitAdmin(uid);
-    }
-
-    function quitarTrackLiveKitAdmin(track, publication, participant) {
-      if (!track || !participant || !participant.identity) return;
-      const uid = participant.identity;
-      const entry = liveKitAdminTracks[uid];
-      if (!entry) return;
-      const obj = salaAdminTileElements[uid];
-      if (entry.video === track) {
-        try { track.detach(obj && obj.videoEl); } catch (_) {}
-        if (obj && obj.videoEl) {
-          obj.videoEl.pause();
-          obj.videoEl.srcObject = null;
-          obj.videoEl.onloadeddata = null;
-          obj.videoEl.onplaying = null;
-          obj.liveKitVideoTrack = null;
-          obj.tile.classList.remove('cam-live');
-        }
-        entry.video = null;
-        entry.videoReady = false;
-      }
-      if (entry.audio === track) {
-        const audioEl = liveKitAdminAudioElements[uid];
-        try { track.detach(audioEl); } catch (_) {}
-        if (audioEl) {
-          audioEl.pause();
-          audioEl.srcObject = null;
-        }
-        entry.audio = null;
-        entry.audioElTrack = null;
-      }
-      if (!entry.video && !entry.audio) {
-        const audioEl = liveKitAdminAudioElements[uid];
-        if (audioEl) { audioEl.pause(); audioEl.remove(); delete liveKitAdminAudioElements[uid]; }
-        delete liveKitAdminTracks[uid];
+        audioEl.play().catch(() => {});
+        iniciarDetectorVozHermanoSala(uid, entry, stream);
       }
       renderizarCuadraditosAdminSalaLegacy();
-      actualizarIndicadoresLiveKitAdmin();
     }
 
-    function actualizarIndicadoresLiveKitAdmin() {
-      Object.entries(salaAdminTileElements).forEach(([uid, obj]) => {
-        if (!obj) return;
-        const participant = salaParticipantsMap[uid];
-        const micOn = !!(participant && participant.micOn);
-        const entry = liveKitAdminTracks[uid];
-        const speaking = !!(micOn && entry && entry.isSpeaking);
-        obj.tile.classList.toggle('mic-active', micOn);
-        obj.tile.classList.toggle('speaking', speaking);
-        pintarMicTileAdmin(obj.micBadge, micOn, speaking);
-        if (entry) aplicarVideoLiveKitAdmin(uid);
-      });
-    }
-
-    function actualizarActividadLiveKitAdmin(speakers) {
-      const active = new Set((speakers || []).map(p => p.identity));
-      liveKitAdminActiveSpeakerIds = active;
-      Object.entries(liveKitAdminTracks).forEach(([uid, entry]) => {
-        entry.isSpeaking = active.has(uid);
-      });
-      actualizarIndicadoresLiveKitAdmin();
-    }
-
-    function limpiarParticipanteLiveKitAdmin(participant) {
-      if (!participant || !participant.identity) return;
-      const uid = participant.identity;
-      const entry = liveKitAdminTracks[uid];
-      if (entry) {
-        if (entry.video) quitarTrackLiveKitAdmin(entry.video, null, participant);
-        if (entry.audio) quitarTrackLiveKitAdmin(entry.audio, null, participant);
-      }
-      const audioEl = liveKitAdminAudioElements[uid];
-      if (audioEl) { audioEl.pause(); audioEl.remove(); delete liveKitAdminAudioElements[uid]; }
-      delete liveKitAdminTracks[uid];
-      liveKitAdminActiveSpeakerIds.delete(uid);
-      actualizarIndicadoresLiveKitAdmin();
-    }
-
-    async function conectarLiveKitAdmin() {
-      if (!liveKitAdminConfigurado()) return null;
-      if (liveKitAdminRoom) return liveKitAdminRoom;
-      if (liveKitAdminConnectPromise) return liveKitAdminConnectPromise;
-      liveKitAdminFallbackToP2P = false;
-      liveKitAdminConnectPromise = (async () => {
-        const sdk = obtenerSDKLiveKitAdmin();
-        if (!sdk || !sdk.Room || !sdk.RoomEvent) throw new Error('No se pudo cargar el SDK de LiveKit.');
-        const auth = await solicitarTokenLiveKitAdmin();
-        const room = new sdk.Room({ adaptiveStream: true, dynacast: true });
-        room.on(sdk.RoomEvent.TrackSubscribed, manejarTrackLiveKitAdmin);
-        room.on(sdk.RoomEvent.TrackUnsubscribed, quitarTrackLiveKitAdmin);
-        room.on(sdk.RoomEvent.ParticipantDisconnected, limpiarParticipanteLiveKitAdmin);
-        room.on(sdk.RoomEvent.ActiveSpeakersChanged, actualizarActividadLiveKitAdmin);
-        if (sdk.RoomEvent.Reconnected) {
-          room.on(sdk.RoomEvent.Reconnected, () => {
-            liveKitAdminReconnectAttempts = 0;
-            room.remoteParticipants.forEach((participant) => {
-              participant.trackPublications.forEach((publication) => {
-                if (publication && publication.isSubscribed && publication.track) {
-                  manejarTrackLiveKitAdmin(publication.track, publication, participant);
-                }
-              });
-            });
-            renderizarCuadraditosAdminSala();
-          });
-        }
-        room.on(sdk.RoomEvent.Disconnected, () => {
-          if (liveKitAdminRoom !== room || liveKitAdminClosing) return;
-          liveKitAdminRoom = null;
-          if (isSalaBroadcaster && salaConfigState.open && !liveKitAdminReconnectTimer && liveKitAdminReconnectAttempts < 8) {
-            liveKitAdminReconnectAttempts++;
-            liveKitAdminReconnectTimer = setTimeout(() => {
-              liveKitAdminReconnectTimer = null;
-              conectarLiveKitAdmin().catch(() => {});
-            }, Math.min(12000, 1500 * liveKitAdminReconnectAttempts));
-          }
-        });
-        await room.connect(auth.url, auth.token);
-        if (!isSalaBroadcaster || !salaConfigState.open) {
-          await room.disconnect();
-          return null;
-        }
-        liveKitAdminRoom = room;
-        liveKitAdminReconnectAttempts = 0;
-        // Recupera también las publicaciones ya activas antes de que admin entrara.
-        room.remoteParticipants.forEach((participant) => {
-          participant.trackPublications.forEach((publication) => {
-            if (publication && publication.isSubscribed && publication.track) {
-              manejarTrackLiveKitAdmin(publication.track, publication, participant);
-            }
-          });
-        });
-        renderizarCuadraditosAdminSala();
-        return room;
-      })();
-      try {
-        return await liveKitAdminConnectPromise;
-      } catch (error) {
-        console.error('LiveKit admin: conexión fallida; se conserva el receptor WebRTC anterior.', error);
-        liveKitAdminFallbackToP2P = true;
-        if (isSalaBroadcaster && salaConfigState.open && !liveKitAdminReconnectTimer && liveKitAdminReconnectAttempts < 5) {
-          liveKitAdminReconnectAttempts++;
-          liveKitAdminReconnectTimer = setTimeout(() => {
-            liveKitAdminReconnectTimer = null;
-            conectarLiveKitAdmin().catch(() => {});
-          }, Math.min(15000, 2500 * liveKitAdminReconnectAttempts));
-        }
-        return null;
-      } finally {
-        liveKitAdminConnectPromise = null;
-      }
-    }
-
-    async function cerrarLiveKitAdmin() {
-      if (liveKitAdminReconnectTimer) {
-        clearTimeout(liveKitAdminReconnectTimer);
-        liveKitAdminReconnectTimer = null;
-      }
-      const room = liveKitAdminRoom;
-      liveKitAdminClosing = true;
-      liveKitAdminRoom = null;
-      liveKitAdminActiveSpeakerIds.clear();
-      liveKitAdminReconnectAttempts = 0;
-      Object.entries(liveKitAdminTracks).forEach(([uid, entry]) => {
-        if (entry.video) {
-          try { entry.video.detach(salaAdminTileElements[uid] && salaAdminTileElements[uid].videoEl); } catch (_) {}
-        }
-      });
-      Object.entries(liveKitAdminAudioElements).forEach(([uid, audioEl]) => {
+    function realtimeSfuAdminClearRemote() {
+      Object.keys(cfAdminAudioElements).forEach((uid) => {
+        const audioEl = cfAdminAudioElements[uid];
         try { audioEl.pause(); audioEl.srcObject = null; audioEl.remove(); } catch (_) {}
-        delete liveKitAdminAudioElements[uid];
+        delete cfAdminAudioElements[uid];
       });
-      Object.keys(liveKitAdminTracks).forEach(uid => delete liveKitAdminTracks[uid]);
-      Object.values(salaAdminTileElements).forEach(obj => {
+      Object.keys(salaVoiceConnections).forEach((uid) => limpiarAudioHermanoSala(uid));
+      Object.keys(cfAdminMidOwners).forEach((mid) => delete cfAdminMidOwners[mid]);
+      Object.values(salaAdminTileElements).forEach((obj) => {
         if (!obj || !obj.videoEl) return;
         obj.videoEl.pause();
         obj.videoEl.srcObject = null;
-        obj.videoEl.onloadeddata = null;
-        obj.videoEl.onplaying = null;
-        obj.liveKitVideoTrack = null;
         obj.tile.classList.remove('cam-live', 'speaking');
       });
-      if (room) { try { await room.disconnect(); } catch (_) {} }
-      liveKitAdminConnectPromise = null;
-      liveKitAdminClosing = false;
     }
 
-    // El receptor antiguo queda disponible como respaldo para usuarios que,
-    // temporalmente, no puedan obtener token o cargar el SDK.
+    async function realtimeSfuAdminCloseSubscriber() {
+      const pc = cfAdminSubscriberPc;
+      cfAdminSubscriberPc = null;
+      cfAdminSubscriberSessionId = null;
+      cfAdminSubscriberKey = '';
+      if (pc) { try { pc.close(); } catch (_) {} }
+      realtimeSfuAdminClearRemote();
+    }
+
     function escucharAudioHermanosSala() {
-      if (!liveKitAdminConfigurado()) return escucharAudioHermanosSalaLegacy();
-      conectarLiveKitAdmin().catch(() => {});
-      escucharAudioHermanosSalaLegacy();
+      const descriptors = realtimeSfuAdminRemoteList();
+      const requestedKey = descriptors.map((x) => [x.uid, x.sessionId, x.trackName].join(':')).join('|');
+      if (requestedKey === cfAdminSubscriberKey && cfAdminSubscriberPc && cfAdminSubscriberPc.connectionState !== 'closed') return cfAdminSubscriberQueue;
+      // Firebase envía heartbeats frecuentes; la negociación solo cambia si cambia la lista de publicaciones.
+      if (requestedKey === cfAdminSubscriberDesiredKey) return cfAdminSubscriberQueue;
+      const revision = ++cfAdminSubscriberRevision;
+      cfAdminSubscriberDesiredKey = requestedKey;
+      cfAdminSubscriberQueue = cfAdminSubscriberQueue.catch(() => {}).then(async () => {
+        if (!isSalaBroadcaster || !salaConfigState.open) return null;
+        const key = requestedKey;
+        await realtimeSfuAdminCloseSubscriber();
+        if (revision !== cfAdminSubscriberRevision || !descriptors.length) return null;
+
+        const pc = new RTCPeerConnection({ iceServers: REALTIME_SFU_ICE });
+        pc.addEventListener('connectionstatechange', () => {
+          if (pc.connectionState === 'failed' && cfAdminSubscriberPc === pc) {
+            cfAdminSubscriberPc = null;
+            cfAdminSubscriberSessionId = null;
+            cfAdminSubscriberKey = '';
+            cfAdminSubscriberDesiredKey = null;
+            setTimeout(() => { if (isSalaBroadcaster && salaConfigState.open) escucharAudioHermanosSala().catch(() => {}); }, 1800);
+          }
+        });
+        const sessionId = await realtimeSfuCreateSession();
+        pc.__sfuSessionId = sessionId;
+        pc.ontrack = (event) => {
+          const mid = event.transceiver && event.transceiver.mid;
+          const owner = mid != null ? cfAdminMidOwners[String(mid)] : null;
+          if (owner && event.track) realtimeSfuAdminAttachTrack(owner.uid, owner.kind, event.track);
+        };
+        cfAdminSubscriberPc = pc;
+        cfAdminSubscriberSessionId = sessionId;
+        cfAdminSubscriberKey = key;
+        try {
+          for (let offset = 0; offset < descriptors.length; offset += 64) {
+            if (revision !== cfAdminSubscriberRevision || !isSalaBroadcaster || !salaConfigState.open) throw new Error('La lista de participantes cambió durante la recepción.');
+            const batch = descriptors.slice(offset, offset + 64);
+            const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
+              tracks: batch.map((item) => ({ location: 'remote', sessionId: item.sessionId, trackName: item.trackName }))
+            });
+            const tracks = realtimeSfuCheckTrackResults(response, batch.length, false);
+            tracks.forEach((track, index) => {
+              if (track && !track.errorCode && !track.errorDescription && typeof track.mid === 'string') cfAdminMidOwners[String(track.mid)] = batch[index];
+            });
+            if (response.sessionDescription) await realtimeSfuAnswerRemoteOffer(pc, response);
+          }
+          await realtimeSfuWaitConnected(pc, 22000);
+          if (revision !== cfAdminSubscriberRevision || !isSalaBroadcaster) { pc.close(); return null; }
+          return pc;
+        } catch (error) {
+          if (cfAdminSubscriberPc === pc) {
+            cfAdminSubscriberPc = null;
+            cfAdminSubscriberSessionId = null;
+            cfAdminSubscriberKey = '';
+            cfAdminSubscriberDesiredKey = null;
+          }
+          try { pc.close(); } catch (_) {}
+          console.error('Cloudflare SFU administración:', error);
+          if (typeof mostrarToast === 'function') mostrarToast('No se pudo conectar con el audio/video de los hermanos.');
+          throw error;
+        }
+      });
+      return cfAdminSubscriberQueue;
     }
 
     function detenerAudioHermanosSala() {
+      ++cfAdminSubscriberRevision;
+      cfAdminSubscriberDesiredKey = null;
+      realtimeSfuAdminCloseSubscriber();
+      // Elimina listeners/conexiones P2P heredadas, pero no se usa ese transporte.
       detenerAudioHermanosSalaLegacy();
-      cerrarLiveKitAdmin();
     }
 
     function renderizarCuadraditosAdminSala() {
       renderizarCuadraditosAdminSalaLegacy();
-      if (liveKitAdminConfigurado() && !liveKitAdminFallbackToP2P) {
-        Object.keys(liveKitAdminTracks).forEach(aplicarTracksLiveKitAdmin);
-        actualizarIndicadoresLiveKitAdmin();
-      }
+      Object.keys(salaVoiceConnections).forEach((uid) => {
+        const entry = salaVoiceConnections[uid];
+        if (entry && entry.remoteVideoTrack) actualizarVideoTileHermanoSala(uid, entry);
+      });
     }
 
     function toggleEscucharAudioSala() {
       const result = toggleEscucharAudioSalaLegacy();
-      Object.entries(liveKitAdminAudioElements).forEach(([uid, audioEl]) => {
+      Object.entries(cfAdminAudioElements).forEach(([uid, audioEl]) => {
         audioEl.muted = !salaAudioEnabled;
         audioEl.volume = 1;
         if (salaAudioEnabled) audioEl.play().catch(() => {});
@@ -6178,10 +5957,18 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
       return result;
     }
 
-    window.addEventListener('pagehide', () => { cerrarLiveKitAdmin(); });
-    window.addEventListener('beforeunload', () => { cerrarLiveKitAdmin(); });
+    window.addEventListener('online', () => {
+      if (isSalaBroadcaster && salaConfigState.open) escucharAudioHermanosSala().catch(() => {});
+    });
+    window.addEventListener('pagehide', () => {
+      ++cfAdminSubscriberRevision;
+      if (cfAdminSubscriberPc) { try { cfAdminSubscriberPc.close(); } catch (_) {} }
+    });
+    window.addEventListener('beforeunload', () => {
+      ++cfAdminSubscriberRevision;
+      if (cfAdminSubscriberPc) { try { cfAdminSubscriberPc.close(); } catch (_) {} }
+    });
 
   </script>
-  <div id="reactionFloatLayer" aria-live="off"></div>
 </body>
 </html>
