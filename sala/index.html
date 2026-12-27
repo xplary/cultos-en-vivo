@@ -962,6 +962,62 @@
       }
       .toast { bottom: 60px; }
     }
+    /* Ajuste exclusivo de escritorio para aprovechar mejor el escenario compuesto
+       que ya envía admin.html (pantalla a la izquierda, cámara vertical a la derecha).
+       Se conserva contain para mostrar la imagen completa sin recortar. */
+    @media (min-width: 1024px) {
+      .stage-column {
+        flex: 1 1 0%;
+        min-width: 0;
+      }
+      .stage-wrap {
+        padding: 3px;
+        align-items: stretch;
+        justify-content: center;
+      }
+      .stage-card {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+      }
+      #stageVideo {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center;
+      }
+      .hermanos-rail {
+        flex: 0 0 clamp(88px, 6.5vw, 100px);
+        width: auto;
+        min-width: 0;
+        padding: 5px 4px;
+      }
+    }
+
+
+    /* Marco adaptable exclusivo para pantalla compartida en escritorio.
+       El fondo negro integra las pequeñas zonas libres y evita recortar la cámara. */
+    @media (min-width: 769px) {
+      .stage-wrap.adaptive-screen-wrap {
+        background: #000;
+        align-items: center;
+        justify-content: center;
+      }
+      .stage-card.adaptive-screen-fit {
+        max-width: 100%;
+        max-height: 100%;
+        overflow: hidden;
+      }
+      .stage-card.adaptive-screen-fit #stageVideo {
+        width: 100%;
+        height: 100%;
+        object-fit: contain !important;
+        object-position: center center;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1180,8 +1236,68 @@
     const memberNameInput = document.getElementById('memberNameInput');
 
     const stageVideo = document.getElementById('stageVideo');
+    const stageCard = document.getElementById('stageCard');
+    const stageWrap = document.querySelector('.stage-wrap');
     stageVideo.volume = 1;
     if (typeof stageVideo.setSinkId === 'function') stageVideo.setSinkId('default').catch(() => {});
+
+    // En escritorio, el escenario compartido se presenta en un marco ligeramente
+    // panorámico para que las franjas del contenido queden a los lados, como en
+    // la vista de administración. Se conserva contain: nunca recorta la pantalla
+    // ni las franjas laterales propias de la cámara vertical.
+    let stageFitRaf = 0;
+    let stageWrapResizeObserver = null;
+    function ajustarMarcoEscenarioCompartido() {
+      if (stageFitRaf) cancelAnimationFrame(stageFitRaf);
+      stageFitRaf = requestAnimationFrame(() => {
+        stageFitRaf = 0;
+        if (!stageCard || !stageWrap) return;
+
+        const desktop = window.matchMedia('(min-width: 769px)').matches;
+        const screenMode = stageCard.classList.contains('stage-screen-mode');
+        if (!desktop || !screenMode) {
+          stageCard.classList.remove('adaptive-screen-fit');
+          stageWrap.classList.remove('adaptive-screen-wrap');
+          stageCard.style.removeProperty('width');
+          stageCard.style.removeProperty('height');
+          stageCard.style.removeProperty('flex');
+          return;
+        }
+
+        const availableW = stageWrap.clientWidth;
+        const availableH = stageWrap.clientHeight;
+        if (availableW < 10 || availableH < 10) return;
+
+        const sourceRatio = (stageVideo.videoWidth > 0 && stageVideo.videoHeight > 0)
+          ? stageVideo.videoWidth / stageVideo.videoHeight
+          : (16 / 9);
+        // Un margen moderado sobre la proporción de origen crea barras laterales
+        // discretas; la proporción nunca fuerza un recorte ni estira la imagen.
+        const targetRatio = Math.max(1.90, sourceRatio * 1.06);
+        let fittedW = availableW;
+        let fittedH = fittedW / targetRatio;
+        if (fittedH > availableH) {
+          fittedH = availableH;
+          fittedW = fittedH * targetRatio;
+        }
+
+        stageCard.classList.add('adaptive-screen-fit');
+        stageWrap.classList.add('adaptive-screen-wrap');
+        stageCard.style.width = Math.round(fittedW) + 'px';
+        stageCard.style.height = Math.round(fittedH) + 'px';
+        stageCard.style.flex = '0 0 auto';
+      });
+    }
+
+    stageVideo.addEventListener('loadedmetadata', ajustarMarcoEscenarioCompartido);
+    stageVideo.addEventListener('resize', ajustarMarcoEscenarioCompartido);
+    window.addEventListener('resize', ajustarMarcoEscenarioCompartido, { passive: true });
+    window.addEventListener('orientationchange', ajustarMarcoEscenarioCompartido, { passive: true });
+    if (window.ResizeObserver && stageWrap) {
+      stageWrapResizeObserver = new ResizeObserver(ajustarMarcoEscenarioCompartido);
+      stageWrapResizeObserver.observe(stageWrap);
+    }
+
     const stageWaitOverlay = document.getElementById('stageWaitOverlay');
     const stageWaitMsg = document.getElementById('stageWaitMsg');
     const stageLabelText = document.getElementById('stageLabelText');
@@ -1200,9 +1316,12 @@
     let serverOffset = 0;
     let serverOffsetReady = false;
     let inRoom = false;
+    // Invalida cualquier intento de ingreso que siga pendiente cuando administración cierra la sala.
+    let roomJoinAttempt = 0;
     let savedRawName = (localStorage.getItem('ieb_sala_name') || '').trim();
     let myDisplayName = 'Hermano';
-    let salaConfig = { open: false, allowMic: true, allowCam: true };
+    let salaConfig = { open: false, allowMic: true, allowCam: true, sessionId: null };
+    let joinedSalaSessionId = null;
     let myOverrides = { allowMic: null, allowCam: null };
     let exitedManually = false;
     let kickedFromRoom = false;
@@ -1519,17 +1638,17 @@
 
       db.ref('sala/config').on('value', (snap) => {
         const val = snap.val();
-        const prevOpen = salaConfig.open;
 
         if (val && typeof val === 'object') {
           salaConfig = {
             open: !!val.open,
             allowMic: val.allowMic !== undefined ? !!val.allowMic : true,
             allowCam: val.allowCam !== undefined ? !!val.allowCam : true,
+            sessionId: val.sessionId || null,
             createdByName: val.createdByName || 'Administración'
           };
         } else {
-          salaConfig = { open: false, allowMic: true, allowCam: true, createdByName: 'Administración' };
+          salaConfig = { open: false, allowMic: true, allowCam: true, sessionId: null, createdByName: 'Administración' };
         }
 
         if (!salaConfig.open) {
@@ -1538,8 +1657,19 @@
         }
 
         if (inRoom) {
-          if (!salaConfig.open && prevOpen) {
-            salirDeSala(false, 'El administrador cerró la sala. ¡Dios te bendiga!', false, false);
+          // Cerrar siempre si open pasa a false, sin depender del estado anterior.
+          // También detecta una sala nueva si administración cerró y reabrió tan rápido
+          // que el cliente solo recibió el último estado de Firebase.
+          const sessionChanged = salaConfig.sessionId !== joinedSalaSessionId;
+          if (!salaConfig.open || sessionChanged) {
+            salirDeSala(
+              false,
+              sessionChanged && salaConfig.open
+                ? 'La sesión anterior terminó. La sala se ha reiniciado.'
+                : 'El administrador cerró la sala. ¡Dios te bendiga!',
+              false,
+              false
+            );
             return;
           }
           aplicarPermisosEfectivos(true);
@@ -1576,6 +1706,9 @@
         return;
       }
 
+      const joinAttempt = ++roomJoinAttempt;
+      const sessionIdAtJoin = salaConfig.sessionId || null;
+      joinedSalaSessionId = sessionIdAtJoin;
       myDisplayName = formatearNombreHermano(savedRawName);
       inRoom = true;
       myCamOn = false;
@@ -1598,9 +1731,21 @@
         micOn: false,
         camOn: false,
         mediaVersion: myMediaVersion,
+        sessionId: sessionIdAtJoin,
         joinedAt: ahora,
         lastSeen: ahora
       });
+
+      // Evita que un ingreso lento vuelva a registrar al hermano después de que
+      // administración haya cerrado o reiniciado la sala mientras la escritura estaba pendiente.
+      if (joinAttempt !== roomJoinAttempt || !inRoom || !salaConfig.open || salaConfig.sessionId !== sessionIdAtJoin) {
+        myRef.off();
+        myRef.remove().catch(() => {});
+        if (inRoom && (!salaConfig.open || salaConfig.sessionId !== sessionIdAtJoin)) {
+          salirDeSala(false, 'El administrador cerró o reinició la sala. ¡Dios te bendiga!', false, false);
+        }
+        return;
+      }
 
       if (presenceTimer) clearInterval(presenceTimer);
       presenceTimer = setInterval(() => {
@@ -1612,7 +1757,13 @@
       myRef.on('value', (snap) => {
         if (!inRoom) return;
         const data = snap.val();
-        if (!data) return;
+        // Administración elimina todos los nodos al cerrar la sala. La eliminación
+        // individual también debe expulsar al cliente, incluso si se perdió el evento
+        // de /sala/config durante una reconexión.
+        if (!data) {
+          salirDeSala(false, 'La sala fue cerrada o tu conexión fue retirada por administración.', false, false);
+          return;
+        }
         if (data.kicked) {
           salirDeSala(false, 'Has sido retirado de la sala por el administrador.', false, true);
           return;
@@ -1637,6 +1788,9 @@
       if (fueManual) exitedManually = true;
       if (fueExpulsado) kickedFromRoom = true;
 
+      // Invalida escrituras de presencia y tareas de entrada que aún no terminaron.
+      roomJoinAttempt++;
+      joinedSalaSessionId = null;
       inRoom = false;
       liberarWakeLock();
 
@@ -2062,6 +2216,7 @@
         if (stageCardEl) {
           stageCardEl.classList.toggle('stage-screen-mode', stageIsScreen);
           stageCardEl.classList.toggle('stage-camera-mode', !stageIsScreen);
+          ajustarMarcoEscenarioCompartido();
         }
 
         if (adminNode) {
@@ -3514,7 +3669,22 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
     const liveKitRemoteTracks = Object.create(null);
     let liveKitActiveSpeakerIds = new Set();
     let liveKitAudioPlaybackNeedsUnlock = false;
+    // Evita que los reintentos repetidos vuelvan a mostrar indefinidamente
+    // el aviso de reconexión. Se restablece cuando LiveKit recupera conexión.
+    let liveKitReconnectNoticeShown = false;
     const liveKitAudioNodes = Object.create(null);
+
+    function limpiarAvisoReconectarLiveKit() {
+      if (toastEl && /Reconectando audio y video/i.test(toastEl.textContent || '')) {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+        toastEl.classList.remove('show');
+        toastEl.textContent = '';
+      }
+      liveKitReconnectNoticeShown = false;
+    }
     // Una baja momentánea de suscripción no debe apagar la imagen; se espera a
     // que LiveKit re-suscriba o confirme que la publicación realmente terminó.
     const liveKitTrackUnsubTimers = Object.create(null);
@@ -4021,6 +4191,11 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
           room.on(sdk.RoomEvent.Reconnected, () => {
             liveKitConnected = true;
             liveKitReconnectAttempts = 0;
+            if (liveKitReconnectTimer) {
+              clearTimeout(liveKitReconnectTimer);
+              liveKitReconnectTimer = null;
+            }
+            limpiarAvisoReconectarLiveKit();
             setTimeout(reconciliarSuscripcionesRemotas, 250);
             sincronizarPistasLiveKitHermano();
           });
@@ -4057,6 +4232,11 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
         liveKitRoom = room;
         liveKitConnected = true;
         liveKitReconnectAttempts = 0;
+        if (liveKitReconnectTimer) {
+          clearTimeout(liveKitReconnectTimer);
+          liveKitReconnectTimer = null;
+        }
+        limpiarAvisoReconectarLiveKit();
         liveKitClosing = false;
         programarReconciliacionParticipanteLiveKit(room, null);
         // Si se estaba usando P2P como respaldo durante una caída temporal,
@@ -4091,7 +4271,12 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
         liveKitConnectPromise = null;
         sincronizarConexionesHermanosLegacy();
         iniciarAudioHaciaAdminLegacy();
-        mostrarToast('Reconectando audio y video…');
+        // El aviso se muestra una sola vez por ciclo de caída; los reintentos
+        // posteriores son silenciosos y no reinician el temporizador del toast.
+        if (!liveKitReconnectNoticeShown) {
+          mostrarToast('Reconectando audio y video…', 2200);
+          liveKitReconnectNoticeShown = true;
+        }
         // Un fallo puntual de red/token/SDK no debe dejar al primer hermano
         // atrapado en el modo alternativo hasta que recargue la página.
         if (inRoom && !liveKitReconnectTimer) {
