@@ -1325,6 +1325,11 @@
     let myOverrides = { allowMic: null, allowCam: null };
     let exitedManually = false;
     let kickedFromRoom = false;
+    // Mantiene identificada la sesión de la que este participante fue retirado.
+    // Así no vuelve a entrar automáticamente a la misma sesión, pero sí a la siguiente.
+    let lastKickedSessionId = null;
+    let sessionExitEventsRef = null;
+    let sessionExitEventsHandler = null;
     let lastWaitNote = '';
     let participantsMap = {};
     let presenceTimer = null;
@@ -1546,8 +1551,12 @@
         waitStatusNote.classList.remove('visible');
       }
 
-      if (salaConfig.open) {
-        if (exitedManually || kickedFromRoom) {
+      if (kickedFromRoom) {
+        waitHeading.textContent = 'Esperando al culto';
+        waitDesc.textContent = 'Has sido retirado de la sala. Volverás a ingresar cuando comience una nueva sesión.';
+        btnReingresarManual.style.display = 'none';
+      } else if (salaConfig.open) {
+        if (exitedManually) {
           waitHeading.textContent = 'Sala en curso';
           waitDesc.textContent = 'La sala sigue abierta. Toca el botón de abajo si deseas volver a entrar.';
           btnReingresarManual.style.display = 'block';
@@ -1654,6 +1663,13 @@
         if (!salaConfig.open) {
           exitedManually = false;
           kickedFromRoom = false;
+          lastKickedSessionId = null;
+        } else if (salaConfig.sessionId && lastKickedSessionId
+          && salaConfig.sessionId !== lastKickedSessionId) {
+          // Una sesión nueva permite volver a entrar después de una expulsión anterior.
+          kickedFromRoom = false;
+          exitedManually = false;
+          lastKickedSessionId = null;
         }
 
         if (inRoom) {
@@ -1670,6 +1686,15 @@
               false,
               false
             );
+            // Si se cerró una sesión y ya hay otra abierta, volver a entrar
+            // automáticamente a la nueva (nunca a la sesión anterior).
+            if (sessionChanged && salaConfig.open) {
+              setTimeout(() => {
+                if (!inRoom && salaConfig.open && !exitedManually && !kickedFromRoom) {
+                  entrarSalaHermanos();
+                }
+              }, 0);
+            }
             return;
           }
           aplicarPermisosEfectivos(true);
@@ -1688,6 +1713,44 @@
     iniciarEscuchaConfigSala();
 
     // --- INGRESO Y SALIDA DE LA SALA ---
+    // Canal persistente de control para cierres y expulsiones. A diferencia de
+    // depender solo del nodo participants, este evento permanece disponible si
+    // el navegador estaba reconectando cuando administración ejecutó la acción.
+    function limpiarEscuchaEventosSalidaSesion() {
+      if (sessionExitEventsRef && sessionExitEventsHandler) {
+        try { sessionExitEventsRef.off('value', sessionExitEventsHandler); } catch (_) {}
+      }
+      sessionExitEventsRef = null;
+      sessionExitEventsHandler = null;
+    }
+
+    function escucharEventosSalidaSesion(sessionId) {
+      limpiarEscuchaEventosSalidaSesion();
+      if (!db || !sessionId) return;
+      const ref = db.ref('sala/config/exitEvents/' + sessionId);
+      const handler = (snap) => {
+        if (!inRoom || joinedSalaSessionId !== sessionId) return;
+        const events = snap.val() || {};
+        if (events._closed) {
+          // Refleja el cierre en el estado local antes de mostrar la pantalla de espera.
+          salaConfig = { ...salaConfig, open: false, sessionId: null };
+          salirDeSala(false, 'El administrador cerró la sala. ¡Dios te bendiga!', false, false);
+          return;
+        }
+        const kickEvent = events[mySalaId];
+        if (kickEvent && (kickEvent.action === 'kick' || kickEvent.kicked === true)) {
+          lastKickedSessionId = sessionId;
+          kickedFromRoom = true;
+          salirDeSala(false, 'Has sido retirado de la sala por el administrador.', false, true);
+        }
+      };
+      sessionExitEventsRef = ref;
+      sessionExitEventsHandler = handler;
+      ref.on('value', handler, (error) => {
+        console.warn('No se pudo escuchar el evento de salida de la sala:', error);
+      });
+    }
+
     async function entrarSalaHermanosLegacy() {
       if (inRoom) return;
 
@@ -1721,6 +1784,11 @@
       waitingOverlay.classList.remove('visible');
       activarWakeLock();
       actualizarUIControles();
+
+      // Escuchar primero los eventos persistentes de esta sesión. Si administración
+      // cierra/expulsa durante el ingreso, el evento se recibirá antes de completar
+      // la escritura de presencia y el intento quedará invalidado.
+      escucharEventosSalidaSesion(sessionIdAtJoin);
 
       // Registrar presencia en sala/participants
       const myRef = db.ref('sala/participants/' + mySalaId);
@@ -1761,11 +1829,25 @@
         // individual también debe expulsar al cliente, incluso si se perdió el evento
         // de /sala/config durante una reconexión.
         if (!data) {
-          salirDeSala(false, 'La sala fue cerrada o tu conexión fue retirada por administración.', false, false);
+          // Si la sesión sigue abierta y desapareció solo el registro individual,
+          // tratarlo como expulsión. De lo contrario el listener de config podría
+          // volver a introducir al mismo hermano en la misma sesión.
+          if (salaConfig.open && joinedSalaSessionId && salaConfig.sessionId === joinedSalaSessionId) {
+            lastKickedSessionId = joinedSalaSessionId;
+            kickedFromRoom = true;
+            salirDeSala(false, 'Has sido retirado de la sala por el administrador.', false, true);
+          } else {
+            salirDeSala(false, 'La sala fue cerrada por administración.', false, false);
+          }
           return;
         }
         if (data.kicked) {
+          lastKickedSessionId = joinedSalaSessionId;
           salirDeSala(false, 'Has sido retirado de la sala por el administrador.', false, true);
+          return;
+        }
+        if (data.sessionId && joinedSalaSessionId && data.sessionId !== joinedSalaSessionId) {
+          salirDeSala(false, 'La sesión anterior terminó. Esperando el nuevo culto.', false, false);
           return;
         }
         myOverrides.allowMic = (typeof data.allowMic === 'boolean') ? data.allowMic : null;
@@ -1803,6 +1885,8 @@
       cerrarTodosRelaysHijos();
       cerrarAudioHaciaAdmin(true);
       cerrarTodasConexionesHermanos();
+
+      limpiarEscuchaEventosSalidaSesion();
 
       if (db) {
         db.ref('sala/stageNodes').off();
