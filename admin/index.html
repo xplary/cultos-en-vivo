@@ -1681,9 +1681,11 @@
     const MAX_DIRECT_VIEWERS_SCREEN = isMobileDevice ? 2 : 6;
     const MAX_SALA_STAGE_DIRECT = isMobileDevice ? 4 : 12;
     const MAX_SALA_STAGE_DIRECT_SCREEN = isMobileDevice ? 2 : 6;
-    const ECO_MEET_BITRATE = 520000;
-    const SCREEN_MEET_BITRATE = 2000000;
-    const ECO_FPS = 25;
+    // Perfil de emisión mejorado: 720p con bitrate moderado según el dispositivo.
+    // Los móviles mantienen un límite menor para evitar codificación y consumo excesivos.
+    const ECO_MEET_BITRATE = isMobileDevice ? 1100000 : 1600000;
+    const SCREEN_MEET_BITRATE = isMobileDevice ? 2000000 : 3000000;
+    const ECO_FPS = isMobileDevice ? 24 : 30;
     const SCREEN_FPS = isMobileDevice ? 20 : 30;
     const AUDIO_BITRATE = 44000;
     const SCREEN_AUDIO_BITRATE = 96000;
@@ -2309,19 +2311,19 @@
     function obtenerBitrateOptimo() {
       const count = Object.keys(viewerConnections).length;
       if (alguienCompartiendoPantalla()) {
-        if (isMobileDevice) return count <= 2 ? 1500000 : 1100000;
-        if (count <= 3) return 2600000;
-        if (count <= 6) return 2100000;
-        return 1600000;
+        if (isMobileDevice) return count <= 2 ? 1800000 : 1300000;
+        if (count <= 3) return 3000000;
+        if (count <= 6) return 2500000;
+        return 1900000;
       }
       if (isMobileDevice) {
-        if (count <= 2) return 700000;
-        if (count === 3) return 580000;
-        return 480000;
+        if (count <= 2) return 1100000;
+        if (count === 3) return 950000;
+        return 800000;
       }
-      if (count <= 6) return 850000;
-      if (count <= 11) return 620000;
-      return 480000;
+      if (count <= 6) return 1600000;
+      if (count <= 11) return 1250000;
+      return 950000;
     }
 
     function obtenerMaxSlotsActual() {
@@ -2348,19 +2350,19 @@
     function obtenerBitrateSalaOptimo() {
       const count = Object.keys(salaStageConnections).length;
       if (alguienCompartiendoPantalla()) {
-        if (isMobileDevice) return count <= 2 ? 1500000 : 1100000;
-        if (count <= 3) return 2600000;
-        if (count <= 6) return 2100000;
-        return 1600000;
+        if (isMobileDevice) return count <= 2 ? 1800000 : 1300000;
+        if (count <= 3) return 3000000;
+        if (count <= 6) return 2500000;
+        return 1900000;
       }
       if (isMobileDevice) {
-        if (count <= 2) return 700000;
-        if (count === 3) return 580000;
-        return 480000;
+        if (count <= 2) return 1100000;
+        if (count === 3) return 950000;
+        return 800000;
       }
-      if (count <= 6) return 850000;
-      if (count <= 11) return 620000;
-      return 480000;
+      if (count <= 6) return 1600000;
+      if (count <= 11) return 1250000;
+      return 950000;
     }
 
     function obtenerMaxSlotsSalaActual() {
@@ -2559,28 +2561,80 @@
       }
     }
 
+    function obtenerLayoutCompositor(H, config) {
+      const sEl = config && config.screenEl;
+      const cEl = config && config.camEl;
+      const screenRatioRaw = (sEl && sEl.videoWidth > 0 && sEl.videoHeight > 0)
+        ? sEl.videoWidth / sEl.videoHeight
+        : (16 / 9);
+      const camRatioRaw = (cEl && cEl.videoWidth > 0 && cEl.videoHeight > 0)
+        ? cEl.videoWidth / cEl.videoHeight
+        : (9 / 16);
+
+      // Mantener la proporción de ambas fuentes. Si la cámara es horizontal,
+      // se presenta como un recuadro apaisado a la derecha; si es vertical,
+      // conserva su formato vertical completo para no cortar a la persona.
+      const screenRatio = Math.max(1.25, Math.min(2.2, screenRatioRaw || (16 / 9)));
+      const camRatio = Math.max(0.45, Math.min(2.2, camRatioRaw || (9 / 16)));
+      const cameraIsLandscape = camRatio >= 1.05;
+      const gap = Math.max(8, Math.round(H * 0.018));
+      const screenW = Math.max(1, Math.round(H * screenRatio));
+
+      let camTileH;
+      let camTileW;
+      if (cameraIsLandscape) {
+        // La cámara horizontal ocupa aprox. 58% de la altura y mantiene 16:9
+        // (o la relación real de la cámara). Así queda claramente apaisada.
+        camTileH = Math.round(H * (isMobileDevice ? 0.54 : 0.58));
+        camTileW = Math.max(1, Math.round(camTileH * camRatio));
+      } else {
+        // En vertical se conserva la altura completa y el ancho natural 9:16.
+        camTileH = H;
+        camTileW = Math.max(1, Math.round(H * camRatio));
+      }
+
+      return {
+        width: screenW + gap + camTileW,
+        height: H,
+        gap,
+        screenW,
+        screenRatio,
+        cameraIsLandscape,
+        camTileX: screenW + gap,
+        camTileY: Math.round((H - camTileH) / 2),
+        camTileW,
+        camTileH,
+        camPanelW: camTileW
+      };
+    }
+
     function dibujarCuadroCompositor() {
       if (!compositeCanvas || !compositeConfig) return;
+
+      const H = compositeCanvas.height || (isMobileDevice ? 406 : 610);
+      const layout = obtenerLayoutCompositor(H, compositeConfig);
+
+      // Cuando se detecta la orientación real de la cámara, ajustar el lienzo
+      // antes de dibujar. captureStream conserva la pista y adapta la resolución.
+      if (compositeCanvas.width !== layout.width || compositeCanvas.height !== layout.height) {
+        compositeCanvas.width = layout.width;
+        compositeCanvas.height = layout.height;
+      }
+
       const ctx = compositeCanvas.getContext('2d');
       if (!ctx) return;
 
       const W = compositeCanvas.width;
-      const H = compositeCanvas.height;
-      // Composición panorámica: pantalla 16:9 a la izquierda y cámara vertical
-      // 9:16 a la derecha. Las dos áreas son rectangulares, sin marcos redondeados.
-      const gap = Math.max(8, Math.round(H * 0.02));
-      const camW = Math.round(H * 9 / 16);
-      const screenX = 0;
-      const screenY = 0;
-      const screenW = Math.max(1, W - camW - gap);
-      const screenH = H;
-
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
-      // Pantalla compartida: contiene la imagen completa y deja barras laterales
-      // cuando la proporción de la fuente no coincide con el área 16:9.
+      // 1) Captura de pantalla a la izquierda: se conserva completa y se escala
+      // a su proporción real, evitando deformación y bandas innecesarias.
       const sEl = compositeConfig.screenEl;
+      const screenX = 0;
+      const screenY = 0;
+      const screenW = layout.screenW;
+      const screenH = H;
       if (sEl && sEl.readyState >= 2 && sEl.videoWidth > 0 && sEl.videoHeight > 0) {
         const sRatio = sEl.videoWidth / sEl.videoHeight;
         const boxRatio = screenW / screenH;
@@ -2598,49 +2652,83 @@
         ctx.drawImage(sEl, dx, dy, dw, dh);
       }
 
-      // Separación negra recta entre pantalla y cámara.
-      const camX = screenW + gap;
-      const camY = 0;
-      const camH = H;
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(camX, camY, camW, camH);
-
-      // Cámara vertical completa: no se recorta ni se redondean sus esquinas.
+      // 2) Panel de cámara a la derecha. En cámara horizontal se usa un tile
+      // apaisado centrado verticalmente; un fondo suave de la propia cámara
+      // rellena el panel sin estirar la imagen principal ni dejar franjas vacías.
+      const camX = layout.camTileX;
+      const camPanelW = layout.camPanelW;
       const cEl = compositeConfig.camEl;
+      ctx.fillStyle = '#080808';
+      ctx.fillRect(camX, 0, camPanelW, H);
+
       if (cEl && cEl.readyState >= 2 && cEl.videoWidth > 0 && cEl.videoHeight > 0) {
         const cRatio = cEl.videoWidth / cEl.videoHeight;
-        const boxRatio = camW / camH;
-        let dw = camW;
-        let dh = camH;
-        let dx = camX;
-        let dy = camY;
+
+        if (layout.cameraIsLandscape) {
+          // Fondo relleno con la misma cámara, desenfocado y oscurecido.
+          // La imagen nítida se dibuja encima en formato horizontal 16:9.
+          const blurPad = Math.max(8, Math.round(H * 0.025));
+          const bgRatio = cRatio;
+          let bgW = camPanelW;
+          let bgH = H;
+          let bgX = camX;
+          let bgY = 0;
+          if (bgRatio > (camPanelW / H)) {
+            bgW = H * bgRatio;
+            bgX = camX + (camPanelW - bgW) / 2;
+          } else {
+            bgH = camPanelW / bgRatio;
+            bgY = (H - bgH) / 2;
+          }
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(camX, 0, camPanelW, H);
+          ctx.clip();
+          if ('filter' in ctx) ctx.filter = 'blur(' + Math.round(H * 0.035) + 'px) brightness(0.38)';
+          ctx.drawImage(cEl, bgX - blurPad, bgY - blurPad, bgW + blurPad * 2, bgH + blurPad * 2);
+          ctx.restore();
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+          ctx.fillRect(camX, 0, camPanelW, H);
+        }
+
+        // Imagen principal de cámara: proporción original, centrada y sin
+        // deformación. En horizontal queda en formato apaisado a la derecha.
+        const tileX = camX;
+        const tileY = layout.camTileY;
+        const tileW = layout.camTileW;
+        const tileH = layout.camTileH;
+        const boxRatio = tileW / tileH;
+        let dw = tileW;
+        let dh = tileH;
+        let dx = tileX;
+        let dy = tileY;
         if (cRatio > boxRatio) {
-          dh = camW / cRatio;
-          dy = camY + (camH - dh) / 2;
+          dh = tileW / cRatio;
+          dy = tileY + (tileH - dh) / 2;
         } else {
-          dw = camH * cRatio;
-          dx = camX + (camW - dw) / 2;
+          dw = tileH * cRatio;
+          dx = tileX + (tileW - dw) / 2;
         }
         ctx.drawImage(cEl, dx, dy, dw, dh);
       }
 
-      // Etiqueta rectangular discreta, sin bordes ni esquinas redondeadas.
+      // Etiqueta discreta en la esquina inferior del recuadro nítido de cámara.
       if (compositeConfig.camLabel) {
         const lbl = compositeConfig.camLabel;
-        ctx.font = '600 ' + Math.round(W * 0.0135) + 'px Inter, system-ui, sans-serif';
-        const maxTextW = Math.max(40, camW - 20);
+        ctx.font = '600 ' + Math.round(H * 0.034) + 'px Inter, system-ui, sans-serif';
+        const maxTextW = Math.max(40, layout.camTileW - 20);
         const textW = Math.min(maxTextW, ctx.measureText(lbl).width);
-        const labelW = Math.min(camW - 12, textW + 16);
-        const labelH = Math.max(22, Math.round(H * 0.042));
+        const labelW = Math.min(layout.camTileW - 12, textW + 16);
+        const labelH = Math.max(22, Math.round(H * 0.052));
         const labelX = camX + 6;
-        const labelY = camY + camH - labelH - 6;
+        const labelY = layout.camTileY + layout.camTileH - labelH - 6;
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
         ctx.fillRect(labelX, labelY, labelW, labelH);
         ctx.fillStyle = '#ffffff';
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'left';
-        ctx.fillText(lbl, labelX + 8, labelY + labelH / 2, maxTextW - 8);
+        ctx.fillText(lbl, labelX + 8, labelY + labelH / 2, Math.max(10, maxTextW - 8));
       }
     }
 
@@ -2761,8 +2849,11 @@
       compositeKey = config.key;
 
       if (!compositeCanvas) compositeCanvas = document.createElement('canvas');
-      compositeCanvas.width = isMobileDevice ? 960 : 1440;
       compositeCanvas.height = isMobileDevice ? 406 : 610;
+      // El ancho final se calcula en dibujarCuadroCompositor() según la orientación
+      // real de la cámara para que una cámara horizontal no quede encajada en un
+      // recuadro vertical 9:16.
+      compositeCanvas.width = Math.round(compositeCanvas.height * (16 / 9 + 9 / 16) + Math.max(8, compositeCanvas.height * 0.018));
 
       dibujarCuadroCompositor();
 
@@ -3039,15 +3130,20 @@
         return await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: facingMode },
-            width: { ideal: 854 },
-            height: { ideal: 480 },
+            width: { ideal: 1280, max: 1280 },
+            height: { ideal: 720, max: 720 },
             frameRate: { ideal: ECO_FPS, max: ECO_FPS }
           },
           audio: audioConfig
         });
       } catch (e) {
         return await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facingMode },
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1280, max: 1280 },
+            height: { ideal: 720, max: 720 },
+            frameRate: { ideal: ECO_FPS, max: ECO_FPS }
+          },
           audio: incluirAudio ? obtenerRestriccionesAudioVoz() : false
         });
       }
