@@ -750,9 +750,9 @@
     }
 
     /* En escritorio se aprovecha el escenario disponible sin recortar el video.
-       La transmisión pantalla+cámara ya llega compuesta en 16:9: pantalla a la
-       izquierda y cámara a la derecha. Contain conserva también las cámaras
-       verticales completas, con sus franjas laterales originales. */
+       La transmisión pantalla+cámara llega compuesta en 16:9; en la combinación
+       de pantalla remota + cámara local, la cámara vertical queda a la derecha.
+       Contain conserva las cámaras verticales completas, con sus franjas laterales originales. */
     @media (min-width: 769px) {
       .stage-column { flex: 1 1 auto; min-width: 0; }
       .stage-wrap { padding: 6px; align-items: stretch; }
@@ -761,6 +761,50 @@
       .stage-card.stage-screen-mode #stageVideo {
         object-fit: contain;
         object-position: center;
+      }
+    }
+
+
+    /* Escritorio: dar prioridad al escenario compuesto (pantalla + cámara).
+       Se conserva object-fit: contain para no recortar cámaras verticales ni
+       contenido compartido; el ancho adicional viene del espacio del layout. */
+    @media (min-width: 769px) {
+      .workspace {
+        min-width: 0;
+        align-items: stretch;
+      }
+      .stage-column {
+        flex: 1 1 0%;
+        width: 0;
+        min-width: 0;
+        min-height: 0;
+      }
+      .stage-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        padding: 5px 6px 4px 8px;
+        align-items: stretch;
+        justify-content: center;
+      }
+      .stage-card {
+        flex: 1 1 auto;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+      }
+      #stageVideo {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center;
+      }
+      .hermanos-rail {
+        flex: 0 0 clamp(96px, 6vw, 112px);
+        width: auto;
+        min-width: 0;
       }
     }
 
