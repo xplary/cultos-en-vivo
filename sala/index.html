@@ -1025,6 +1025,480 @@
       }
     }
 
+
+
+    /* Vista tipo Meet cuando la sala está abierta pero aún no hay administrador en el escenario. */
+    .workspace.participants-only {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+    }
+    .workspace.participants-only .stage-column {
+      position: absolute !important;
+      inset: 0 !important;
+      /* Restablecer el ancho que en escritorio se fija a 0 para el layout normal.
+         En modo sin administrador esta columna cubre todo el workspace. */
+      width: auto !important;
+      height: auto !important;
+      max-width: none !important;
+      z-index: 20;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-end !important;
+      align-items: stretch !important;
+      pointer-events: none;
+      min-width: 0;
+      min-height: 0;
+    }
+    .workspace.participants-only .stage-wrap { display: none !important; }
+    .workspace.participants-only .controls-wrap {
+      position: relative;
+      display: flex !important;
+      box-sizing: border-box;
+      align-self: stretch;
+      width: 100% !important;
+      min-width: 0;
+      flex: 0 0 auto;
+      justify-content: center !important;
+      align-items: center !important;
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      pointer-events: auto;
+      z-index: 30;
+      background: linear-gradient(180deg, transparent, rgba(9, 6, 9, 0.54));
+    }
+    .workspace.participants-only .controls {
+      display: flex !important;
+      width: max-content;
+      max-width: 100%;
+      flex: 0 0 auto;
+      justify-content: center !important;
+      align-items: center !important;
+      margin-inline: auto;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .workspace.participants-only .controls > .ctrl-btn {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      flex: 0 0 auto;
+    }
+    .workspace.participants-only .hermanos-rail,
+    .workspace.participants-only .hermanos-rail.collapsed {
+      position: absolute !important;
+      inset: 0 !important;
+      z-index: 2;
+      display: flex !important;
+      flex-direction: column;
+      width: auto !important;
+      height: auto !important;
+      max-height: none !important;
+      padding: 14px 20px 94px !important;
+      margin: 0;
+      border: 0 !important;
+      border-radius: 0;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      background: radial-gradient(circle at 50% 0%, #20151c 0%, #0d0a0e 72%);
+      overflow: hidden;
+    }
+    .workspace.participants-only .rail-header {
+      justify-content: flex-start;
+      gap: 9px;
+      padding: 0 3px 10px;
+    }
+    .workspace.participants-only .rail-title {
+      color: rgba(255,255,255,.72);
+      font-size: 11px !important;
+    }
+    .workspace.participants-only .rail-count {
+      color: #322b37;
+      background: #e9dff2;
+      border: 0;
+      font-size: 10px !important;
+      padding: 3px 8px;
+    }
+    .workspace.participants-only .hermanos-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: grid !important;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      grid-auto-rows: minmax(0, 1fr);
+      align-content: stretch;
+      align-items: stretch;
+      justify-items: stretch;
+      gap: 14px;
+      padding: 0 2px 2px;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    .workspace.participants-only .hermano-tile {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 140px;
+      aspect-ratio: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow: 0 10px 28px rgba(0,0,0,.22);
+    }
+    .workspace.participants-only .hermano-tile video { object-fit: cover; }
+    .workspace.participants-only .hermano-tile:not(.cam-live) .hermano-avatar {
+      width: clamp(54px, 8vw, 92px);
+      height: clamp(54px, 8vw, 92px);
+      background: rgba(255,255,255,.48);
+      border: 1px solid rgba(255,255,255,.64);
+      color: rgba(35, 31, 42, .88);
+      font-size: clamp(18px, 2.5vw, 30px) !important;
+      box-shadow: 0 4px 18px rgba(50,40,60,.08);
+    }
+    .workspace.participants-only .hermano-name {
+      left: 12px;
+      bottom: 10px;
+      right: 42px;
+      max-width: calc(100% - 58px);
+      font-size: 12px !important;
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: rgba(20, 20, 27, .58);
+    }
+    .workspace.participants-only .hermano-mic-badge {
+      top: 10px;
+      right: 10px;
+      width: 28px;
+      height: 28px;
+    }
+    .workspace.participants-only .hermano-mic-badge svg { width: 15px; height: 15px; }
+    .workspace.participants-only .hermanos-list.single-participant {
+      grid-template-columns: minmax(0, min(100%, 1240px));
+      grid-template-rows: minmax(0, 1fr);
+      justify-content: center;
+      align-content: center;
+    }
+    .workspace.participants-only .hermanos-list.single-participant .hermano-tile {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      align-self: center;
+      justify-self: center;
+    }
+
+    .hermano-tile { background: var(--tile-pastel, radial-gradient(circle at 50% 35%, #241017 0%, #14080c 100%)); }
+    .hermano-tile:not(.cam-live) .hermano-avatar {
+      background: rgba(255,255,255,.46);
+      border-color: rgba(255,255,255,.62);
+      color: rgba(35,31,42,.9);
+    }
+    .reaction-btn {
+      width: auto !important;
+      min-width: 76px;
+      padding: 0 11px;
+      gap: 5px;
+      border-radius: 999px !important;
+      background: linear-gradient(135deg, #e9dff2 0%, #f7dce8 100%) !important;
+      border-color: rgba(255,255,255,.42) !important;
+      color: #4d3153 !important;
+      font-weight: 800;
+    }
+    .reaction-btn-emoji { font-size: 17px; line-height: 1; }
+    .reaction-btn-label { font-size: 10px !important; white-space: nowrap; }
+    #reactionFloatLayer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    .reaction-float-bubble {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border: 1px solid rgba(255,255,255,.58);
+      border-radius: 999px;
+      color: #403044;
+      background: linear-gradient(135deg, rgba(250,235,247,.97), rgba(229,239,255,.97));
+      box-shadow: 0 8px 28px rgba(0,0,0,.24);
+      white-space: nowrap;
+      transform: translate(-50%, 0);
+      animation: reactionFloatUp 2.15s cubic-bezier(.18,.68,.28,1) forwards;
+      will-change: transform, opacity;
+    }
+    .reaction-float-emoji { font-size: 28px; line-height: 1; }
+    .reaction-float-text { font-size: 16px !important; font-weight: 800; }
+    .reaction-float-sender { font-size: 10px !important; font-weight: 700; opacity: .72; }
+    @keyframes reactionFloatUp {
+      0% { opacity: 0; transform: translate(-50%, 12px) scale(.78); }
+      12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+      72% { opacity: 1; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -96px) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -152px) scale(.94); }
+    }
+    @media (max-width: 768px) {
+      .workspace.participants-only .hermanos-rail,
+      .workspace.participants-only .hermanos-rail.collapsed {
+        padding: 10px 10px 88px !important;
+      }
+      .workspace.participants-only .hermanos-list {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+        grid-auto-rows: minmax(150px, 1fr);
+        gap: 9px;
+      }
+      .workspace.participants-only .hermano-tile {
+        min-height: 0;
+        border-radius: 11px;
+      }
+      .workspace.participants-only .hermanos-list.single-participant {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
+      .workspace.participants-only .hermanos-list.single-participant .hermano-tile {
+        aspect-ratio: auto;
+      }
+      .reaction-btn { min-width: 68px; padding: 0 8px; }
+      .reaction-btn-label { font-size: 9px !important; }
+    }
+
+  
+
+    /* Identidad discreta fuera de la barra superior: escritorio. */
+    body { position: relative; }
+    header {
+      position: absolute !important;
+      top: 9px !important;
+      left: 12px !important;
+      right: 12px !important;
+      width: auto !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      z-index: 50 !important;
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+    .header-left {
+      position: absolute;
+      top: 0;
+      left: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      width: auto;
+      max-width: min(48vw, 420px);
+      padding: 4px 7px;
+      border-radius: 7px;
+      background: rgba(10, 7, 10, 0.34);
+      opacity: 0.66;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .header-left h1 {
+      font-size: 10px !important;
+      letter-spacing: 0.10em;
+      line-height: 1.2;
+    }
+    .header-left .sala-tag {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: rgba(245, 212, 222, 0.72);
+      font-size: 8px !important;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+    .header-right {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      pointer-events: auto;
+    }
+
+    /* Las cámaras verticales conservan toda la imagen y muestran barras laterales. */
+    .hermano-tile.portrait-video video,
+    .workspace.participants-only .hermano-tile.portrait-video video {
+      object-fit: contain !important;
+      object-position: center center !important;
+      background: #000 !important;
+    }
+
+    /* En móviles no hay marca ni barra superior; se conserva solo el botón
+       compacto para mostrar/ocultar la lista de hermanos. */
+    @media (max-width: 768px) {
+      header {
+        top: 6px !important;
+        left: auto !important;
+        right: 8px !important;
+      }
+      .header-left { display: none !important; }
+      .header-right { gap: 0; }
+      .conn-pill { display: none !important; }
+      .rail-toggle-pill {
+        width: 31px;
+        height: 31px;
+        padding: 0 7px;
+        justify-content: center;
+        background: rgba(20, 10, 15, 0.62);
+        border-color: rgba(255,255,255,.12);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+      }
+    }
+
+
+    /* Ajustes finales de presentación: barra discreta, controles centrados sin admin
+       y tarjetas pastel en degradado sobrio. No altera la lógica multimedia. */
+    header {
+      position: relative !important;
+      inset: auto !important;
+      display: flex !important;
+      width: 100% !important;
+      height: 42px !important;
+      min-height: 42px !important;
+      padding: 0 14px !important;
+      margin: 0 !important;
+      background: #0e070a !important;
+      border: 0 !important;
+      border-bottom: 1px solid rgba(225, 190, 202, 0.07) !important;
+      box-shadow: none !important;
+      pointer-events: auto !important;
+      z-index: 40 !important;
+    }
+    .header-left {
+      position: static !important;
+      display: flex !important;
+      width: auto !important;
+      max-width: none !important;
+      flex: 1 1 auto !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      gap: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      opacity: 1 !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .header-left h1 {
+      font-family: 'Cinzel', Georgia, serif !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      letter-spacing: .075em !important;
+      line-height: 1 !important;
+      text-transform: none !important;
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      background-clip: initial !important;
+      -webkit-text-fill-color: rgba(235, 215, 222, .72) !important;
+      color: rgba(235, 215, 222, .72) !important;
+    }
+    .header-left .sala-tag { display: none !important; }
+    .header-right {
+      position: static !important;
+      display: flex !important;
+      align-items: center !important;
+      margin-left: auto !important;
+      pointer-events: auto !important;
+    }
+
+    /* En la vista sin administrador, los controles se anclan al centro del
+       workspace y no dependen del ancho flex heredado de .stage-column. */
+    .workspace.participants-only .stage-column {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-end !important;
+      align-items: stretch !important;
+      z-index: 20 !important;
+      pointer-events: none !important;
+    }
+    .workspace.participants-only .controls-wrap {
+      position: absolute !important;
+      left: 50% !important;
+      right: auto !important;
+      bottom: 0 !important;
+      top: auto !important;
+      transform: translateX(-50%) !important;
+      display: flex !important;
+      align-self: auto !important;
+      justify-content: center !important;
+      align-items: center !important;
+      width: max-content !important;
+      max-width: calc(100vw - 20px) !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      background: linear-gradient(180deg, transparent, rgba(9, 6, 9, .58)) !important;
+      box-sizing: border-box !important;
+      pointer-events: auto !important;
+      z-index: 35 !important;
+    }
+    .workspace.participants-only .controls {
+      position: relative !important;
+      display: flex !important;
+      flex: 0 1 auto !important;
+      width: max-content !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      margin: 0 auto !important;
+      justify-content: center !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .workspace.participants-only .controls > .ctrl-btn {
+      display: flex !important;
+      flex: 0 0 auto !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    /* Pasteles sobrios: degradado suave, sin brillo intenso. */
+    .hermano-tile {
+      background: var(--tile-pastel, #3b2932) !important;
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--tile-pastel, #5a414c) 74%, #f3e9ed 26%) 0%,
+        color-mix(in srgb, var(--tile-pastel, #5a414c) 64%, #2d2028 36%) 100%
+      ) !important;
+    }
+    .workspace.participants-only .hermano-tile:not(.cam-live) {
+      border-color: rgba(232, 211, 220, .16) !important;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .18) !important;
+    }
+
+    /* En móvil se conserva el comportamiento pedido: sin navbar visible. */
+    @media (max-width: 768px) {
+      header { display: none !important; }
+      .workspace.participants-only .controls-wrap {
+        left: 50% !important;
+        bottom: 0 !important;
+        width: max-content !important;
+        max-width: calc(100vw - 12px) !important;
+        padding: 6px 8px calc(9px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      .workspace.participants-only .controls {
+        gap: 7px !important;
+        padding: 6px 10px !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1064,7 +1538,7 @@
 
   <header>
     <div class="header-left">
-      <h1>CUERPO DE CRISTO</h1>
+      <h1>Cuerpo de Cristo</h1>
       <span class="sala-tag">Sala de Hermanos</span>
     </div>
     <div class="header-right">
@@ -1175,7 +1649,12 @@
             </svg>
           </button>
 
-          <button type="button" id="leaveBtn" class="ctrl-btn leave" onclick="salirDeSala(true, 'Has salido de la sala.', true)" title="Salir de la sala" aria-label="Salir de la sala">
+          <button type="button" id="amenReactionBtn" class="ctrl-btn reaction-btn" onclick="enviarReaccionAmen()" title="Enviar reacción ¡Amén!" aria-label="Enviar reacción ¡Amén!">
+            <span class="reaction-btn-emoji" aria-hidden="true">🙌</span>
+            <span class="reaction-btn-label">¡Amén!</span>
+          </button>
+
+          <button type="button" id="leaveBtn" class="ctrl-btn leave"  title="Salir de la sala" aria-label="Salir de la sala">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -1197,7 +1676,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
-<script>
+  <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
@@ -1243,6 +1722,7 @@
     const stageVideo = document.getElementById('stageVideo');
     const stageCard = document.getElementById('stageCard');
     const stageWrap = document.querySelector('.stage-wrap');
+    const workspace = document.querySelector('.workspace');
     stageVideo.volume = 1;
     if (typeof stageVideo.setSinkId === 'function') stageVideo.setSinkId('default').catch(() => {});
 
@@ -1369,6 +1849,8 @@
     let participantsRenderFrame = 0;
     let salaVADAudioContext = null;
     let salaVADTimer = null;
+    const salaSeenReactionIds = Object.create(null);
+    let lastAmenReactionAt = 0;
 
     // Estado de envío de voz del hermano al admin
     // Una sola conexión WebRTC por hermano hacia administración (audio + cámara).
@@ -1407,6 +1889,116 @@
       const partes = limpio.split(/\s+/).filter(Boolean);
       if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase();
       return limpio.slice(0, 2).toUpperCase();
+    }
+
+    // Paleta pastel determinista por sesión: todos los navegadores asignan los
+    // mismos colores y no se repiten entre participantes conectados.
+    const COLORES_PASTEL_HERMANOS = [
+      '#F6D5E5', '#D7E8FA', '#D9F0E3', '#FCE6C8', '#E6DDF8', '#F7D9D2',
+      '#D5EEF0', '#F4E0F2', '#E9EDC9', '#DCE1FA', '#F8E2C9', '#D5E8D8',
+      '#F2D8DE', '#D6E9F4', '#E8DFF0', '#F5EACB', '#D4EDE8', '#F3DCEB',
+      '#DDEAD0', '#D8E0F2', '#F6DFD0', '#DBEBF7', '#EBDCF7', '#E1EFD9',
+      '#F4D8C9', '#D4E6E1', '#E8E4C8', '#DFD9F4', '#F5E0E5', '#D7E6EA',
+      '#E8E0D3', '#DCEBD9', '#F1DCE0', '#D9E1F5', '#E5E8D1', '#F3E1D2'
+    ];
+
+    function calcularColoresPastelParticipantes(mapa, sessionId) {
+      const ids = Object.keys(mapa || {}).sort((a, b) => {
+        const ta = Number((mapa[a] && mapa[a].joinedAt) || 0);
+        const tb = Number((mapa[b] && mapa[b].joinedAt) || 0);
+        return ta - tb || a.localeCompare(b);
+      });
+      let seed = 2166136261;
+      const seedText = String(sessionId || 'sala-cuerpo-de-cristo');
+      for (let i = 0; i < seedText.length; i++) {
+        seed ^= seedText.charCodeAt(i);
+        seed = Math.imul(seed, 16777619) >>> 0;
+      }
+      const colores = COLORES_PASTEL_HERMANOS.slice();
+      let state = seed >>> 0;
+      const random = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return state / 4294967296;
+      };
+      for (let i = colores.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [colores[i], colores[j]] = [colores[j], colores[i]];
+      }
+      const result = Object.create(null);
+      ids.forEach((uid, index) => {
+        if (index < colores.length) {
+          result[uid] = colores[index];
+        } else {
+          const hue = ((seed % 360) + index * 137.508) % 360;
+          result[uid] = `hsl(${hue.toFixed(1)} 62% 84%)`;
+        }
+      });
+      return result;
+    }
+
+    function mostrarReaccionFlotanteSala(uid, nombre) {
+      let layer = document.getElementById('reactionFloatLayer');
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'reactionFloatLayer';
+        document.body.appendChild(layer);
+      }
+      const tileObj = tileElements[uid];
+      const tile = tileObj && tileObj.tile;
+      const rect = tile && tile.isConnected ? tile.getBoundingClientRect() : null;
+      const bubble = document.createElement('div');
+      bubble.className = 'reaction-float-bubble';
+      bubble.style.left = Math.round(rect ? rect.left + rect.width * (0.42 + Math.random() * 0.16) : window.innerWidth * 0.5) + 'px';
+      bubble.style.top = Math.round(rect ? rect.top + rect.height * 0.64 : window.innerHeight * 0.68) + 'px';
+      bubble.style.setProperty('--reaction-drift', (Math.round(Math.random() * 48) - 24) + 'px');
+      const emoji = document.createElement('span');
+      emoji.className = 'reaction-float-emoji';
+      emoji.textContent = '🙌';
+      const text = document.createElement('span');
+      text.className = 'reaction-float-text';
+      text.textContent = '¡Amén!';
+      const sender = document.createElement('small');
+      sender.className = 'reaction-float-sender';
+      sender.textContent = nombre || 'Hermano';
+      bubble.append(emoji, text, sender);
+      layer.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 2300);
+    }
+
+    function procesarReaccionParticipanteSala(uid, participantData) {
+      const reaction = participantData && participantData.lastReaction;
+      if (!reaction || reaction.type !== 'amen' || !reaction.id) return;
+      if (reaction.sessionId && joinedSalaSessionId && reaction.sessionId !== joinedSalaSessionId) return;
+      if (salaSeenReactionIds[uid] === reaction.id) return;
+      salaSeenReactionIds[uid] = reaction.id;
+      const age = ahoraServidor() - Number(reaction.createdAt || 0);
+      if (age < -5000 || age > 25000) return;
+      mostrarReaccionFlotanteSala(uid, participantData.name || reaction.name || 'Hermano');
+    }
+
+    async function enviarReaccionAmen() {
+      if (!inRoom || !db || !joinedSalaSessionId) {
+        mostrarToast('Las reacciones están disponibles dentro de la sala.');
+        return;
+      }
+      const now = Date.now();
+      if (now - lastAmenReactionAt < 800) return;
+      lastAmenReactionAt = now;
+      const reaction = {
+        id: 'amen_' + now + '_' + Math.random().toString(36).slice(2, 8),
+        type: 'amen',
+        sessionId: joinedSalaSessionId,
+        name: myDisplayName || 'Hermano',
+        createdAt: ahoraServidor()
+      };
+      try {
+        // Se escribe dentro del registro propio ya existente. Así se reutilizan
+        // las reglas Firebase que permiten actualizar micOn/camOn/presencia.
+        await db.ref('sala/participants/' + mySalaId + '/lastReaction').set(reaction);
+      } catch (error) {
+        console.warn('No se pudo enviar la reacción:', error);
+        mostrarToast('No se pudo enviar la reacción. Comprueba tu conexión.');
+      }
     }
 
     function puedoUsarMic() {
@@ -1793,6 +2385,7 @@
       // cierra/expulsa durante el ingreso, el evento se recibirá antes de completar
       // la escritura de presencia y el intento quedará invalidado.
       escucharEventosSalidaSesion(sessionIdAtJoin);
+      Object.keys(salaSeenReactionIds).forEach((uid) => delete salaSeenReactionIds[uid]);
 
       // Registrar presencia en sala/participants
       const myRef = db.ref('sala/participants/' + mySalaId);
@@ -1891,6 +2484,9 @@
       cerrarTodasConexionesHermanos();
 
       limpiarEscuchaEventosSalidaSesion();
+      Object.keys(salaSeenReactionIds).forEach((uid) => delete salaSeenReactionIds[uid]);
+      if (workspace) workspace.classList.remove('participants-only');
+      hermanosList.classList.remove('single-participant');
 
       if (db) {
         db.ref('sala/stageNodes').off();
@@ -1908,7 +2504,15 @@
         participantsRenderFrame = 0;
       }
       hermanosList.innerHTML = '';
-      Object.keys(tileElements).forEach((k) => delete tileElements[k]);
+      Object.keys(tileElements).forEach((k) => {
+        try { limpiarDetectorVozTile(k); } catch (_) {}
+        const tile = tileElements[k];
+        if (tile && tile.video) {
+          try { tile.video.pause(); } catch (_) {}
+          try { tile.video.srcObject = null; } catch (_) {}
+        }
+        delete tileElements[k];
+      });
       railCount.textContent = '0';
       headerCountText.textContent = '0';
 
@@ -1960,6 +2564,12 @@
 
     // --- UI CONTROLES Y PERMISOS ---
     function toggleBarraHermanos() {
+      if (workspace && workspace.classList.contains('participants-only')) {
+        hermanosRail.classList.remove('collapsed');
+        railToggleBtn.classList.add('active');
+        mostrarToast('La cuadrícula de participantes permanece visible mientras no hay escenario.');
+        return;
+      }
       const colapsada = hermanosRail.classList.toggle('collapsed');
       railToggleBtn.classList.toggle('active', !colapsada);
     }
@@ -2275,6 +2885,20 @@
       }
     }
 
+    function actualizarVistaSinAdmin(sinAdmin) {
+      if (!workspace) return;
+      const modoGrid = !!(sinAdmin && inRoom);
+      workspace.classList.toggle('participants-only', modoGrid);
+      if (modoGrid) {
+        stageWaitOverlay.classList.add('hidden');
+        actualizarEstadoConexionUI(true, 'Sala activa');
+      } else if (inRoom && !stageVideo.srcObject) {
+        stageWaitOverlay.classList.remove('hidden');
+        stageWaitMsg.textContent = 'Conectando con la pantalla y cámara principal...';
+      }
+      if (inRoom) renderizarCuadraditosHermanos();
+    }
+
     // --- ESCENARIO PRINCIPAL: RECEPCIÓN DEL STREAM DE admin/index.html (ÁRBOL P2P) ---
     function iniciarEscuchaNodosEscenario() {
       if (!db) return;
@@ -2297,6 +2921,14 @@
 
         const prevAdminHost = stageAdminHostId;
         stageAdminHostId = adminId;
+        actualizarVistaSinAdmin(!adminNode);
+        if (!adminNode && (pcStage || stageConnecting)) {
+          cerrarConexionEscenario(true);
+          if (stageVideo.srcObject) {
+            stageVideo.pause();
+            stageVideo.srcObject = null;
+          }
+        }
 
         const stageCardEl = document.getElementById('stageCard');
         const stageIsScreen = !!(adminNode && (adminNode.stageMode === 'screen'
@@ -2409,11 +3041,25 @@
     async function conectarAlEscenario() {
       if (!db || !inRoom || stageConnecting || pcStage) return;
 
+      // Sin un administrador activo, la sala funciona como videollamada entre
+      // hermanos: no se muestra la espera de escenario ni se intenta conectar
+      // a nodos relay residuales de una sesión anterior.
+      if (!stageAdminHostId || !stageNodesMap[stageAdminHostId]) {
+        if (stageReconnectTimer) {
+          clearTimeout(stageReconnectTimer);
+          stageReconnectTimer = null;
+        }
+        actualizarVistaSinAdmin(true);
+        // El listener de stageNodes detectará cuando administración aparezca;
+        // no hace falta despertar el móvil con sondeos periódicos.
+        return;
+      }
+
       const padre = elegirMejorPadreEscenario();
       if (!padre) {
         stageWaitOverlay.classList.remove('hidden');
-        stageWaitMsg.textContent = 'Esperando señal de cámara o pantalla de administración...';
-        actualizarEstadoConexionUI(false, 'Esperando...');
+        stageWaitMsg.textContent = 'Conectando con la pantalla y cámara principal...';
+        actualizarEstadoConexionUI(false, 'Conectando...');
         programarReconexionEscenario(2000);
         return;
       }
@@ -2949,6 +3595,7 @@
 
         Object.entries(raw).forEach(([uid, data]) => {
           if (!data || data.kicked) return;
+          procesarReaccionParticipanteSala(uid, data);
           // No filtrar participantes por reloj local hasta recibir el desfase
           // real del servidor; evita que un reloj adelantado o lento oculte a
           // quienes acaban de ingresar.
@@ -2992,6 +3639,20 @@
       // video permite autoplay móvil y evita duplicar audio/eco.
       video.muted = true;
       if (isSelf) video.classList.add('mirrored');
+
+      // Detecta la orientación real de cada cámara. Las cámaras verticales
+      // se muestran completas con barras negras laterales, sin recortar.
+      const actualizarEncuadreVertical = () => {
+        const tieneDimensiones = video.videoWidth > 0 && video.videoHeight > 0;
+        tile.classList.toggle(
+          'portrait-video',
+          tieneDimensiones && video.videoHeight > video.videoWidth
+        );
+      };
+      video.addEventListener('loadedmetadata', actualizarEncuadreVertical);
+      video.addEventListener('loadeddata', actualizarEncuadreVertical);
+      video.addEventListener('resize', actualizarEncuadreVertical);
+      video.addEventListener('playing', actualizarEncuadreVertical);
 
       const avatar = document.createElement('div');
       avatar.className = 'hermano-avatar';
@@ -3206,6 +3867,8 @@
       const total = entries.length;
       railCount.textContent = String(total);
       headerCountText.textContent = String(total);
+      const coloresPastel = calcularColoresPastelParticipantes(participantsMap, joinedSalaSessionId || salaConfig.sessionId);
+      hermanosList.classList.toggle('single-participant', !!(workspace && workspace.classList.contains('participants-only') && total === 1));
 
       Object.keys(tileElements).forEach((uid) => {
         if (!participantsMap[uid]) {
@@ -3228,6 +3891,7 @@
         const isSelf = (uid === mySalaId);
         let obj = tileElements[uid];
         if (!obj) obj = crearElementoTile(uid, isSelf);
+        if (coloresPastel[uid]) obj.tile.style.setProperty('--tile-pastel', coloresPastel[uid]);
 
         if (isSelf) {
           actualizarMiCuadroLocal();
@@ -3243,10 +3907,9 @@
 
           if (liveKitModoSFU()) {
             const liveVideo = liveKitRemoteTracks[uid] && liveKitRemoteTracks[uid].video;
-            const mediaTrack = liveVideo && liveVideo.mediaStreamTrack;
-            // En SFU manda la pista real recibida, no el estado Firebase que
-            // puede llegar antes/después y ocultar un video que ya está activo.
-            if (mediaTrack && mediaTrack.readyState === 'live') obj.tile.classList.add('cam-live');
+            // Solo se revela la cámara cuando el navegador ha decodificado un
+            // fotograma real; así no aparece el destello negro durante publish.
+            if (liveVideo) actualizarVisibilidadVideoLiveKitTile(uid, liveVideo);
             else if (!obj.liveKitVideoTrack) obj.tile.classList.remove('cam-live');
           } else {
             const hasRemoteVideo = !!(obj.video.srcObject && obj.video.srcObject.getVideoTracks().some((t) => t.readyState !== 'ended'));
@@ -4183,7 +4846,7 @@
     });
     window.addEventListener('pagehide', () => { cerrarLiveKitHermano(); });
     window.addEventListener('beforeunload', () => { cerrarLiveKitHermano(); });
-
-  </script>
+</script>
+  <div id="reactionFloatLayer" aria-live="off"></div>
 </body>
 </html>
