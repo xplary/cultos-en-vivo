@@ -1025,480 +1025,6 @@
       }
     }
 
-
-
-    /* Vista tipo Meet cuando la sala está abierta pero aún no hay administrador en el escenario. */
-    .workspace.participants-only {
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
-    }
-    .workspace.participants-only .stage-column {
-      position: absolute !important;
-      inset: 0 !important;
-      /* Restablecer el ancho que en escritorio se fija a 0 para el layout normal.
-         En modo sin administrador esta columna cubre todo el workspace. */
-      width: auto !important;
-      height: auto !important;
-      max-width: none !important;
-      z-index: 20;
-      display: flex !important;
-      flex-direction: column !important;
-      justify-content: flex-end !important;
-      align-items: stretch !important;
-      pointer-events: none;
-      min-width: 0;
-      min-height: 0;
-    }
-    .workspace.participants-only .stage-wrap { display: none !important; }
-    .workspace.participants-only .controls-wrap {
-      position: relative;
-      display: flex !important;
-      box-sizing: border-box;
-      align-self: stretch;
-      width: 100% !important;
-      min-width: 0;
-      flex: 0 0 auto;
-      justify-content: center !important;
-      align-items: center !important;
-      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-      pointer-events: auto;
-      z-index: 30;
-      background: linear-gradient(180deg, transparent, rgba(9, 6, 9, 0.54));
-    }
-    .workspace.participants-only .controls {
-      display: flex !important;
-      width: max-content;
-      max-width: 100%;
-      flex: 0 0 auto;
-      justify-content: center !important;
-      align-items: center !important;
-      margin-inline: auto;
-      visibility: visible !important;
-      opacity: 1 !important;
-    }
-    .workspace.participants-only .controls > .ctrl-btn {
-      display: flex !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-      flex: 0 0 auto;
-    }
-    .workspace.participants-only .hermanos-rail,
-    .workspace.participants-only .hermanos-rail.collapsed {
-      position: absolute !important;
-      inset: 0 !important;
-      z-index: 2;
-      display: flex !important;
-      flex-direction: column;
-      width: auto !important;
-      height: auto !important;
-      max-height: none !important;
-      padding: 14px 20px 94px !important;
-      margin: 0;
-      border: 0 !important;
-      border-radius: 0;
-      opacity: 1 !important;
-      pointer-events: auto !important;
-      background: radial-gradient(circle at 50% 0%, #20151c 0%, #0d0a0e 72%);
-      overflow: hidden;
-    }
-    .workspace.participants-only .rail-header {
-      justify-content: flex-start;
-      gap: 9px;
-      padding: 0 3px 10px;
-    }
-    .workspace.participants-only .rail-title {
-      color: rgba(255,255,255,.72);
-      font-size: 11px !important;
-    }
-    .workspace.participants-only .rail-count {
-      color: #322b37;
-      background: #e9dff2;
-      border: 0;
-      font-size: 10px !important;
-      padding: 3px 8px;
-    }
-    .workspace.participants-only .hermanos-list {
-      flex: 1 1 auto;
-      min-height: 0;
-      width: 100%;
-      display: grid !important;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-      grid-auto-rows: minmax(0, 1fr);
-      align-content: stretch;
-      align-items: stretch;
-      justify-items: stretch;
-      gap: 14px;
-      padding: 0 2px 2px;
-      overflow: auto;
-      scrollbar-width: thin;
-    }
-    .workspace.participants-only .hermano-tile {
-      width: 100%;
-      height: 100%;
-      min-width: 0;
-      min-height: 140px;
-      aspect-ratio: auto;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,.18);
-      box-shadow: 0 10px 28px rgba(0,0,0,.22);
-    }
-    .workspace.participants-only .hermano-tile video { object-fit: cover; }
-    .workspace.participants-only .hermano-tile:not(.cam-live) .hermano-avatar {
-      width: clamp(54px, 8vw, 92px);
-      height: clamp(54px, 8vw, 92px);
-      background: rgba(255,255,255,.48);
-      border: 1px solid rgba(255,255,255,.64);
-      color: rgba(35, 31, 42, .88);
-      font-size: clamp(18px, 2.5vw, 30px) !important;
-      box-shadow: 0 4px 18px rgba(50,40,60,.08);
-    }
-    .workspace.participants-only .hermano-name {
-      left: 12px;
-      bottom: 10px;
-      right: 42px;
-      max-width: calc(100% - 58px);
-      font-size: 12px !important;
-      padding: 5px 9px;
-      border-radius: 7px;
-      background: rgba(20, 20, 27, .58);
-    }
-    .workspace.participants-only .hermano-mic-badge {
-      top: 10px;
-      right: 10px;
-      width: 28px;
-      height: 28px;
-    }
-    .workspace.participants-only .hermano-mic-badge svg { width: 15px; height: 15px; }
-    .workspace.participants-only .hermanos-list.single-participant {
-      grid-template-columns: minmax(0, min(100%, 1240px));
-      grid-template-rows: minmax(0, 1fr);
-      justify-content: center;
-      align-content: center;
-    }
-    .workspace.participants-only .hermanos-list.single-participant .hermano-tile {
-      width: 100%;
-      height: 100%;
-      max-height: 100%;
-      aspect-ratio: 16 / 9;
-      align-self: center;
-      justify-self: center;
-    }
-
-    .hermano-tile { background: var(--tile-pastel, radial-gradient(circle at 50% 35%, #241017 0%, #14080c 100%)); }
-    .hermano-tile:not(.cam-live) .hermano-avatar {
-      background: rgba(255,255,255,.46);
-      border-color: rgba(255,255,255,.62);
-      color: rgba(35,31,42,.9);
-    }
-    .reaction-btn {
-      width: auto !important;
-      min-width: 76px;
-      padding: 0 11px;
-      gap: 5px;
-      border-radius: 999px !important;
-      background: linear-gradient(135deg, #e9dff2 0%, #f7dce8 100%) !important;
-      border-color: rgba(255,255,255,.42) !important;
-      color: #4d3153 !important;
-      font-weight: 800;
-    }
-    .reaction-btn-emoji { font-size: 17px; line-height: 1; }
-    .reaction-btn-label { font-size: 10px !important; white-space: nowrap; }
-    #reactionFloatLayer {
-      position: fixed;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 9999;
-    }
-    .reaction-float-bubble {
-      position: absolute;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 13px;
-      border: 1px solid rgba(255,255,255,.58);
-      border-radius: 999px;
-      color: #403044;
-      background: linear-gradient(135deg, rgba(250,235,247,.97), rgba(229,239,255,.97));
-      box-shadow: 0 8px 28px rgba(0,0,0,.24);
-      white-space: nowrap;
-      transform: translate(-50%, 0);
-      animation: reactionFloatUp 2.15s cubic-bezier(.18,.68,.28,1) forwards;
-      will-change: transform, opacity;
-    }
-    .reaction-float-emoji { font-size: 28px; line-height: 1; }
-    .reaction-float-text { font-size: 16px !important; font-weight: 800; }
-    .reaction-float-sender { font-size: 10px !important; font-weight: 700; opacity: .72; }
-    @keyframes reactionFloatUp {
-      0% { opacity: 0; transform: translate(-50%, 12px) scale(.78); }
-      12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
-      72% { opacity: 1; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -96px) scale(1); }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -152px) scale(.94); }
-    }
-    @media (max-width: 768px) {
-      .workspace.participants-only .hermanos-rail,
-      .workspace.participants-only .hermanos-rail.collapsed {
-        padding: 10px 10px 88px !important;
-      }
-      .workspace.participants-only .hermanos-list {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-        grid-auto-rows: minmax(150px, 1fr);
-        gap: 9px;
-      }
-      .workspace.participants-only .hermano-tile {
-        min-height: 0;
-        border-radius: 11px;
-      }
-      .workspace.participants-only .hermanos-list.single-participant {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr);
-      }
-      .workspace.participants-only .hermanos-list.single-participant .hermano-tile {
-        aspect-ratio: auto;
-      }
-      .reaction-btn { min-width: 68px; padding: 0 8px; }
-      .reaction-btn-label { font-size: 9px !important; }
-    }
-
-  
-
-    /* Identidad discreta fuera de la barra superior: escritorio. */
-    body { position: relative; }
-    header {
-      position: absolute !important;
-      top: 9px !important;
-      left: 12px !important;
-      right: 12px !important;
-      width: auto !important;
-      height: 0 !important;
-      min-height: 0 !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      background: transparent !important;
-      border: 0 !important;
-      box-shadow: none !important;
-      z-index: 50 !important;
-      pointer-events: none;
-      flex-shrink: 0;
-    }
-    .header-left {
-      position: absolute;
-      top: 0;
-      left: 2px;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      width: auto;
-      max-width: min(48vw, 420px);
-      padding: 4px 7px;
-      border-radius: 7px;
-      background: rgba(10, 7, 10, 0.34);
-      opacity: 0.66;
-      pointer-events: none;
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-    }
-    .header-left h1 {
-      font-size: 10px !important;
-      letter-spacing: 0.10em;
-      line-height: 1.2;
-    }
-    .header-left .sala-tag {
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      color: rgba(245, 212, 222, 0.72);
-      font-size: 8px !important;
-      letter-spacing: 0.06em;
-      font-weight: 600;
-    }
-    .header-right {
-      position: absolute;
-      top: 0;
-      right: 2px;
-      pointer-events: auto;
-    }
-
-    /* Las cámaras verticales conservan toda la imagen y muestran barras laterales. */
-    .hermano-tile.portrait-video video,
-    .workspace.participants-only .hermano-tile.portrait-video video {
-      object-fit: contain !important;
-      object-position: center center !important;
-      background: #000 !important;
-    }
-
-    /* En móviles no hay marca ni barra superior; se conserva solo el botón
-       compacto para mostrar/ocultar la lista de hermanos. */
-    @media (max-width: 768px) {
-      header {
-        top: 6px !important;
-        left: auto !important;
-        right: 8px !important;
-      }
-      .header-left { display: none !important; }
-      .header-right { gap: 0; }
-      .conn-pill { display: none !important; }
-      .rail-toggle-pill {
-        width: 31px;
-        height: 31px;
-        padding: 0 7px;
-        justify-content: center;
-        background: rgba(20, 10, 15, 0.62);
-        border-color: rgba(255,255,255,.12);
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
-      }
-    }
-
-
-    /* Ajustes finales de presentación: barra discreta, controles centrados sin admin
-       y tarjetas pastel en degradado sobrio. No altera la lógica multimedia. */
-    header {
-      position: relative !important;
-      inset: auto !important;
-      display: flex !important;
-      width: 100% !important;
-      height: 42px !important;
-      min-height: 42px !important;
-      padding: 0 14px !important;
-      margin: 0 !important;
-      background: #0e070a !important;
-      border: 0 !important;
-      border-bottom: 1px solid rgba(225, 190, 202, 0.07) !important;
-      box-shadow: none !important;
-      pointer-events: auto !important;
-      z-index: 40 !important;
-    }
-    .header-left {
-      position: static !important;
-      display: flex !important;
-      width: auto !important;
-      max-width: none !important;
-      flex: 1 1 auto !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      gap: 0 !important;
-      border: 0 !important;
-      border-radius: 0 !important;
-      background: transparent !important;
-      opacity: 1 !important;
-      box-shadow: none !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-    }
-    .header-left h1 {
-      font-family: 'Cinzel', Georgia, serif !important;
-      font-size: 11px !important;
-      font-weight: 600 !important;
-      letter-spacing: .075em !important;
-      line-height: 1 !important;
-      text-transform: none !important;
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      background-clip: initial !important;
-      -webkit-text-fill-color: rgba(235, 215, 222, .72) !important;
-      color: rgba(235, 215, 222, .72) !important;
-    }
-    .header-left .sala-tag { display: none !important; }
-    .header-right {
-      position: static !important;
-      display: flex !important;
-      align-items: center !important;
-      margin-left: auto !important;
-      pointer-events: auto !important;
-    }
-
-    /* En la vista sin administrador, los controles se anclan al centro del
-       workspace y no dependen del ancho flex heredado de .stage-column. */
-    .workspace.participants-only .stage-column {
-      position: absolute !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      max-width: none !important;
-      min-width: 0 !important;
-      min-height: 0 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      justify-content: flex-end !important;
-      align-items: stretch !important;
-      z-index: 20 !important;
-      pointer-events: none !important;
-    }
-    .workspace.participants-only .controls-wrap {
-      position: absolute !important;
-      left: 50% !important;
-      right: auto !important;
-      bottom: 0 !important;
-      top: auto !important;
-      transform: translateX(-50%) !important;
-      display: flex !important;
-      align-self: auto !important;
-      justify-content: center !important;
-      align-items: center !important;
-      width: max-content !important;
-      max-width: calc(100vw - 20px) !important;
-      min-width: 0 !important;
-      margin: 0 !important;
-      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
-      background: linear-gradient(180deg, transparent, rgba(9, 6, 9, .58)) !important;
-      box-sizing: border-box !important;
-      pointer-events: auto !important;
-      z-index: 35 !important;
-    }
-    .workspace.participants-only .controls {
-      position: relative !important;
-      display: flex !important;
-      flex: 0 1 auto !important;
-      width: max-content !important;
-      max-width: 100% !important;
-      min-width: 0 !important;
-      margin: 0 auto !important;
-      justify-content: center !important;
-      align-items: center !important;
-      flex-wrap: nowrap !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-    }
-    .workspace.participants-only .controls > .ctrl-btn {
-      display: flex !important;
-      flex: 0 0 auto !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-    }
-
-    /* Pasteles sobrios: degradado suave, sin brillo intenso. */
-    .hermano-tile {
-      background: var(--tile-pastel, #3b2932) !important;
-      background: linear-gradient(
-        145deg,
-        color-mix(in srgb, var(--tile-pastel, #5a414c) 74%, #f3e9ed 26%) 0%,
-        color-mix(in srgb, var(--tile-pastel, #5a414c) 64%, #2d2028 36%) 100%
-      ) !important;
-    }
-    .workspace.participants-only .hermano-tile:not(.cam-live) {
-      border-color: rgba(232, 211, 220, .16) !important;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, .18) !important;
-    }
-
-    /* En móvil se conserva el comportamiento pedido: sin navbar visible. */
-    @media (max-width: 768px) {
-      header { display: none !important; }
-      .workspace.participants-only .controls-wrap {
-        left: 50% !important;
-        bottom: 0 !important;
-        width: max-content !important;
-        max-width: calc(100vw - 12px) !important;
-        padding: 6px 8px calc(9px + env(safe-area-inset-bottom, 0px)) !important;
-      }
-      .workspace.participants-only .controls {
-        gap: 7px !important;
-        padding: 6px 10px !important;
-      }
-    }
-
   </style>
 </head>
 <body>
@@ -1538,7 +1064,7 @@
 
   <header>
     <div class="header-left">
-      <h1>Cuerpo de Cristo</h1>
+      <h1>CUERPO DE CRISTO</h1>
       <span class="sala-tag">Sala de Hermanos</span>
     </div>
     <div class="header-right">
@@ -1649,12 +1175,7 @@
             </svg>
           </button>
 
-          <button type="button" id="amenReactionBtn" class="ctrl-btn reaction-btn" onclick="enviarReaccionAmen()" title="Enviar reacción ¡Amén!" aria-label="Enviar reacción ¡Amén!">
-            <span class="reaction-btn-emoji" aria-hidden="true">🙌</span>
-            <span class="reaction-btn-label">¡Amén!</span>
-          </button>
-
-          <button type="button" id="leaveBtn" class="ctrl-btn leave"  title="Salir de la sala" aria-label="Salir de la sala">
+          <button type="button" id="leaveBtn" class="ctrl-btn leave" onclick="salirDeSala(true, 'Has salido de la sala.', true)" title="Salir de la sala" aria-label="Salir de la sala">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -1676,9 +1197,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script>
+<script>
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
@@ -1724,7 +1243,6 @@
     const stageVideo = document.getElementById('stageVideo');
     const stageCard = document.getElementById('stageCard');
     const stageWrap = document.querySelector('.stage-wrap');
-    const workspace = document.querySelector('.workspace');
     stageVideo.volume = 1;
     if (typeof stageVideo.setSinkId === 'function') stageVideo.setSinkId('default').catch(() => {});
 
@@ -1851,8 +1369,6 @@
     let participantsRenderFrame = 0;
     let salaVADAudioContext = null;
     let salaVADTimer = null;
-    const salaSeenReactionIds = Object.create(null);
-    let lastAmenReactionAt = 0;
 
     // Estado de envío de voz del hermano al admin
     // Una sola conexión WebRTC por hermano hacia administración (audio + cámara).
@@ -1891,116 +1407,6 @@
       const partes = limpio.split(/\s+/).filter(Boolean);
       if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase();
       return limpio.slice(0, 2).toUpperCase();
-    }
-
-    // Paleta pastel determinista por sesión: todos los navegadores asignan los
-    // mismos colores y no se repiten entre participantes conectados.
-    const COLORES_PASTEL_HERMANOS = [
-      '#F6D5E5', '#D7E8FA', '#D9F0E3', '#FCE6C8', '#E6DDF8', '#F7D9D2',
-      '#D5EEF0', '#F4E0F2', '#E9EDC9', '#DCE1FA', '#F8E2C9', '#D5E8D8',
-      '#F2D8DE', '#D6E9F4', '#E8DFF0', '#F5EACB', '#D4EDE8', '#F3DCEB',
-      '#DDEAD0', '#D8E0F2', '#F6DFD0', '#DBEBF7', '#EBDCF7', '#E1EFD9',
-      '#F4D8C9', '#D4E6E1', '#E8E4C8', '#DFD9F4', '#F5E0E5', '#D7E6EA',
-      '#E8E0D3', '#DCEBD9', '#F1DCE0', '#D9E1F5', '#E5E8D1', '#F3E1D2'
-    ];
-
-    function calcularColoresPastelParticipantes(mapa, sessionId) {
-      const ids = Object.keys(mapa || {}).sort((a, b) => {
-        const ta = Number((mapa[a] && mapa[a].joinedAt) || 0);
-        const tb = Number((mapa[b] && mapa[b].joinedAt) || 0);
-        return ta - tb || a.localeCompare(b);
-      });
-      let seed = 2166136261;
-      const seedText = String(sessionId || 'sala-cuerpo-de-cristo');
-      for (let i = 0; i < seedText.length; i++) {
-        seed ^= seedText.charCodeAt(i);
-        seed = Math.imul(seed, 16777619) >>> 0;
-      }
-      const colores = COLORES_PASTEL_HERMANOS.slice();
-      let state = seed >>> 0;
-      const random = () => {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        return state / 4294967296;
-      };
-      for (let i = colores.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [colores[i], colores[j]] = [colores[j], colores[i]];
-      }
-      const result = Object.create(null);
-      ids.forEach((uid, index) => {
-        if (index < colores.length) {
-          result[uid] = colores[index];
-        } else {
-          const hue = ((seed % 360) + index * 137.508) % 360;
-          result[uid] = `hsl(${hue.toFixed(1)} 62% 84%)`;
-        }
-      });
-      return result;
-    }
-
-    function mostrarReaccionFlotanteSala(uid, nombre) {
-      let layer = document.getElementById('reactionFloatLayer');
-      if (!layer) {
-        layer = document.createElement('div');
-        layer.id = 'reactionFloatLayer';
-        document.body.appendChild(layer);
-      }
-      const tileObj = tileElements[uid];
-      const tile = tileObj && tileObj.tile;
-      const rect = tile && tile.isConnected ? tile.getBoundingClientRect() : null;
-      const bubble = document.createElement('div');
-      bubble.className = 'reaction-float-bubble';
-      bubble.style.left = Math.round(rect ? rect.left + rect.width * (0.42 + Math.random() * 0.16) : window.innerWidth * 0.5) + 'px';
-      bubble.style.top = Math.round(rect ? rect.top + rect.height * 0.64 : window.innerHeight * 0.68) + 'px';
-      bubble.style.setProperty('--reaction-drift', (Math.round(Math.random() * 48) - 24) + 'px');
-      const emoji = document.createElement('span');
-      emoji.className = 'reaction-float-emoji';
-      emoji.textContent = '🙌';
-      const text = document.createElement('span');
-      text.className = 'reaction-float-text';
-      text.textContent = '¡Amén!';
-      const sender = document.createElement('small');
-      sender.className = 'reaction-float-sender';
-      sender.textContent = nombre || 'Hermano';
-      bubble.append(emoji, text, sender);
-      layer.appendChild(bubble);
-      setTimeout(() => bubble.remove(), 2300);
-    }
-
-    function procesarReaccionParticipanteSala(uid, participantData) {
-      const reaction = participantData && participantData.lastReaction;
-      if (!reaction || reaction.type !== 'amen' || !reaction.id) return;
-      if (reaction.sessionId && joinedSalaSessionId && reaction.sessionId !== joinedSalaSessionId) return;
-      if (salaSeenReactionIds[uid] === reaction.id) return;
-      salaSeenReactionIds[uid] = reaction.id;
-      const age = ahoraServidor() - Number(reaction.createdAt || 0);
-      if (age < -5000 || age > 25000) return;
-      mostrarReaccionFlotanteSala(uid, participantData.name || reaction.name || 'Hermano');
-    }
-
-    async function enviarReaccionAmen() {
-      if (!inRoom || !db || !joinedSalaSessionId) {
-        mostrarToast('Las reacciones están disponibles dentro de la sala.');
-        return;
-      }
-      const now = Date.now();
-      if (now - lastAmenReactionAt < 800) return;
-      lastAmenReactionAt = now;
-      const reaction = {
-        id: 'amen_' + now + '_' + Math.random().toString(36).slice(2, 8),
-        type: 'amen',
-        sessionId: joinedSalaSessionId,
-        name: myDisplayName || 'Hermano',
-        createdAt: ahoraServidor()
-      };
-      try {
-        // Se escribe dentro del registro propio ya existente. Así se reutilizan
-        // las reglas Firebase que permiten actualizar micOn/camOn/presencia.
-        await db.ref('sala/participants/' + mySalaId + '/lastReaction').set(reaction);
-      } catch (error) {
-        console.warn('No se pudo enviar la reacción:', error);
-        mostrarToast('No se pudo enviar la reacción. Comprueba tu conexión.');
-      }
     }
 
     function puedoUsarMic() {
@@ -2387,7 +1793,6 @@
       // cierra/expulsa durante el ingreso, el evento se recibirá antes de completar
       // la escritura de presencia y el intento quedará invalidado.
       escucharEventosSalidaSesion(sessionIdAtJoin);
-      Object.keys(salaSeenReactionIds).forEach((uid) => delete salaSeenReactionIds[uid]);
 
       // Registrar presencia en sala/participants
       const myRef = db.ref('sala/participants/' + mySalaId);
@@ -2486,9 +1891,6 @@
       cerrarTodasConexionesHermanos();
 
       limpiarEscuchaEventosSalidaSesion();
-      Object.keys(salaSeenReactionIds).forEach((uid) => delete salaSeenReactionIds[uid]);
-      if (workspace) workspace.classList.remove('participants-only');
-      hermanosList.classList.remove('single-participant');
 
       if (db) {
         db.ref('sala/stageNodes').off();
@@ -2506,15 +1908,7 @@
         participantsRenderFrame = 0;
       }
       hermanosList.innerHTML = '';
-      Object.keys(tileElements).forEach((k) => {
-        try { limpiarDetectorVozTile(k); } catch (_) {}
-        const tile = tileElements[k];
-        if (tile && tile.video) {
-          try { tile.video.pause(); } catch (_) {}
-          try { tile.video.srcObject = null; } catch (_) {}
-        }
-        delete tileElements[k];
-      });
+      Object.keys(tileElements).forEach((k) => delete tileElements[k]);
       railCount.textContent = '0';
       headerCountText.textContent = '0';
 
@@ -2566,12 +1960,6 @@
 
     // --- UI CONTROLES Y PERMISOS ---
     function toggleBarraHermanos() {
-      if (workspace && workspace.classList.contains('participants-only')) {
-        hermanosRail.classList.remove('collapsed');
-        railToggleBtn.classList.add('active');
-        mostrarToast('La cuadrícula de participantes permanece visible mientras no hay escenario.');
-        return;
-      }
       const colapsada = hermanosRail.classList.toggle('collapsed');
       railToggleBtn.classList.toggle('active', !colapsada);
     }
@@ -2887,20 +2275,6 @@
       }
     }
 
-    function actualizarVistaSinAdmin(sinAdmin) {
-      if (!workspace) return;
-      const modoGrid = !!(sinAdmin && inRoom);
-      workspace.classList.toggle('participants-only', modoGrid);
-      if (modoGrid) {
-        stageWaitOverlay.classList.add('hidden');
-        actualizarEstadoConexionUI(true, 'Sala activa');
-      } else if (inRoom && !stageVideo.srcObject) {
-        stageWaitOverlay.classList.remove('hidden');
-        stageWaitMsg.textContent = 'Conectando con la pantalla y cámara principal...';
-      }
-      if (inRoom) renderizarCuadraditosHermanos();
-    }
-
     // --- ESCENARIO PRINCIPAL: RECEPCIÓN DEL STREAM DE admin/index.html (ÁRBOL P2P) ---
     function iniciarEscuchaNodosEscenario() {
       if (!db) return;
@@ -2923,14 +2297,6 @@
 
         const prevAdminHost = stageAdminHostId;
         stageAdminHostId = adminId;
-        actualizarVistaSinAdmin(!adminNode);
-        if (!adminNode && (pcStage || stageConnecting)) {
-          cerrarConexionEscenario(true);
-          if (stageVideo.srcObject) {
-            stageVideo.pause();
-            stageVideo.srcObject = null;
-          }
-        }
 
         const stageCardEl = document.getElementById('stageCard');
         const stageIsScreen = !!(adminNode && (adminNode.stageMode === 'screen'
@@ -3043,25 +2409,11 @@
     async function conectarAlEscenario() {
       if (!db || !inRoom || stageConnecting || pcStage) return;
 
-      // Sin un administrador activo, la sala funciona como videollamada entre
-      // hermanos: no se muestra la espera de escenario ni se intenta conectar
-      // a nodos relay residuales de una sesión anterior.
-      if (!stageAdminHostId || !stageNodesMap[stageAdminHostId]) {
-        if (stageReconnectTimer) {
-          clearTimeout(stageReconnectTimer);
-          stageReconnectTimer = null;
-        }
-        actualizarVistaSinAdmin(true);
-        // El listener de stageNodes detectará cuando administración aparezca;
-        // no hace falta despertar el móvil con sondeos periódicos.
-        return;
-      }
-
       const padre = elegirMejorPadreEscenario();
       if (!padre) {
         stageWaitOverlay.classList.remove('hidden');
-        stageWaitMsg.textContent = 'Conectando con la pantalla y cámara principal...';
-        actualizarEstadoConexionUI(false, 'Conectando...');
+        stageWaitMsg.textContent = 'Esperando señal de cámara o pantalla de administración...';
+        actualizarEstadoConexionUI(false, 'Esperando...');
         programarReconexionEscenario(2000);
         return;
       }
@@ -3293,7 +2645,7 @@
     }
 
     // --- ENVÍO DE AUDIO Y CÁMARA HACIA admin/index.html ---
-    function cerrarAudioHaciaAdmin(borrarNodo = false) {
+    function cerrarAudioHaciaAdminLegacy(borrarNodo = false) {
       if (adminMediaHandshakeTimer) { clearTimeout(adminMediaHandshakeTimer); adminMediaHandshakeTimer = null; }
       if (adminMediaRetryTimer) { clearTimeout(adminMediaRetryTimer); adminMediaRetryTimer = null; }
       if (db && adminAudioHostId) {
@@ -3597,7 +2949,6 @@
 
         Object.entries(raw).forEach(([uid, data]) => {
           if (!data || data.kicked) return;
-          procesarReaccionParticipanteSala(uid, data);
           // No filtrar participantes por reloj local hasta recibir el desfase
           // real del servidor; evita que un reloj adelantado o lento oculte a
           // quienes acaban de ingresar.
@@ -3641,20 +2992,6 @@
       // video permite autoplay móvil y evita duplicar audio/eco.
       video.muted = true;
       if (isSelf) video.classList.add('mirrored');
-
-      // Detecta la orientación real de cada cámara. Las cámaras verticales
-      // se muestran completas con barras negras laterales, sin recortar.
-      const actualizarEncuadreVertical = () => {
-        const tieneDimensiones = video.videoWidth > 0 && video.videoHeight > 0;
-        tile.classList.toggle(
-          'portrait-video',
-          tieneDimensiones && video.videoHeight > video.videoWidth
-        );
-      };
-      video.addEventListener('loadedmetadata', actualizarEncuadreVertical);
-      video.addEventListener('loadeddata', actualizarEncuadreVertical);
-      video.addEventListener('resize', actualizarEncuadreVertical);
-      video.addEventListener('playing', actualizarEncuadreVertical);
 
       const avatar = document.createElement('div');
       avatar.className = 'hermano-avatar';
@@ -3869,8 +3206,6 @@
       const total = entries.length;
       railCount.textContent = String(total);
       headerCountText.textContent = String(total);
-      const coloresPastel = calcularColoresPastelParticipantes(participantsMap, joinedSalaSessionId || salaConfig.sessionId);
-      hermanosList.classList.toggle('single-participant', !!(workspace && workspace.classList.contains('participants-only') && total === 1));
 
       Object.keys(tileElements).forEach((uid) => {
         if (!participantsMap[uid]) {
@@ -3893,7 +3228,6 @@
         const isSelf = (uid === mySalaId);
         let obj = tileElements[uid];
         if (!obj) obj = crearElementoTile(uid, isSelf);
-        if (coloresPastel[uid]) obj.tile.style.setProperty('--tile-pastel', coloresPastel[uid]);
 
         if (isSelf) {
           actualizarMiCuadroLocal();
@@ -3909,9 +3243,10 @@
 
           if (liveKitModoSFU()) {
             const liveVideo = liveKitRemoteTracks[uid] && liveKitRemoteTracks[uid].video;
-            // Solo se revela la cámara cuando el navegador ha decodificado un
-            // fotograma real; así no aparece el destello negro durante publish.
-            if (liveVideo) actualizarVisibilidadVideoLiveKitTile(uid, liveVideo);
+            const mediaTrack = liveVideo && liveVideo.mediaStreamTrack;
+            // En SFU manda la pista real recibida, no el estado Firebase que
+            // puede llegar antes/después y ocultar un video que ya está activo.
+            if (mediaTrack && mediaTrack.readyState === 'live') obj.tile.classList.add('cam-live');
             else if (!obj.liveKitVideoTrack) obj.tile.classList.remove('cam-live');
           } else {
             const hasRemoteVideo = !!(obj.video.srcObject && obj.video.srcObject.getVideoTracks().some((t) => t.readyState !== 'ended'));
@@ -4353,933 +3688,496 @@
 
 
     // ================================================================
-    // LIVEKIT SFU — reemplaza la malla entre hermanos sin tocar el escenario.
-    // Configura el endpoint del Worker en esta constante en ambos HTML.
-    // Deja el marcador tal cual para seguir usando el transporte antiguo.
+    // CLOUDFLARE REALTIME SFU — sin Durable Objects.
+    // Firebase conserva presencia/permisos; el Worker protege el App Secret.
     // ================================================================
-const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
-    const LIVEKIT_API_KEY = 'APIJc6som5etL27';
-    // ATENCIÓN: esta variante de prueba firma tokens en el navegador.
-    // El API Secret será visible para cualquier persona que pueda abrir este HTML.
-    const LIVEKIT_API_SECRET = 'mO8xx5aBCBJirQMiVK6m6Iu8vmUL2BZSXbRGz969mZE';
-    const LIVEKIT_ROOM_NAME = 'ieb-cuerpo-cristo-sala-principal';
+    const REALTIME_SFU_WORKER = 'https://cuerpo-cristo-sfu.p9092004.workers.dev';
+    const REALTIME_SFU_ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
-    function liveKitBase64UrlBytes(bytes) {
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+    async function realtimeSfuRequest(path, method = 'GET', body) {
+      const options = { method, headers: { Accept: 'application/json' } };
+      if (body !== undefined) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
       }
-      return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+      const response = await fetch(REALTIME_SFU_WORKER + path, options);
+      const raw = await response.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch (_) { data = { message: raw.slice(0, 300) }; }
+      if (!response.ok) {
+        throw new Error(data.message || data.error || ('Worker HTTP ' + response.status));
+      }
+      return data;
     }
 
-    function liveKitBase64UrlJson(value) {
-      return liveKitBase64UrlBytes(new TextEncoder().encode(JSON.stringify(value)));
-    }
-
-    async function liveKitCrearToken(identity, name, role) {
-      if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
-        throw new Error('LiveKit necesita HTTPS y Web Crypto habilitado en este navegador.');
-      }
-      const now = Math.floor(Date.now() / 1000);
-      const isAdminViewer = role === 'admin';
-      const header = liveKitBase64UrlJson({ alg: 'HS256', typ: 'JWT' });
-      const payload = liveKitBase64UrlJson({
-        iss: LIVEKIT_API_KEY,
-        sub: String(identity),
-        name: String(name || (isAdminViewer ? 'Administración' : 'Hermano')).slice(0, 80),
-        nbf: now - 5,
-        iat: now,
-        exp: now + 60 * 60,
-        video: {
-          room: LIVEKIT_ROOM_NAME,
-          roomJoin: true,
-          canPublish: !isAdminViewer,
-          canSubscribe: true,
-          canPublishData: false
-        }
+    function realtimeSfuWaitIce(pc, timeoutMs = 12000) {
+      if (pc.iceGatheringState === 'complete') return Promise.resolve();
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          pc.removeEventListener('icegatheringstatechange', check);
+          resolve();
+        };
+        const check = () => { if (pc.iceGatheringState === 'complete') finish(); };
+        const timer = setTimeout(finish, timeoutMs);
+        pc.addEventListener('icegatheringstatechange', check);
+        check();
       });
-      const signingInput = header + '.' + payload;
-      const cryptoKey = await crypto.subtle.importKey(
-        'raw',
-        new TextEncoder().encode(LIVEKIT_API_SECRET),
-        { name: 'HMAC', hash: 'SHA-256' },
-        false,
-        ['sign']
-      );
-      const signature = new Uint8Array(await crypto.subtle.sign(
-        'HMAC', cryptoKey, new TextEncoder().encode(signingInput)
-      ));
-      return signingInput + '.' + liveKitBase64UrlBytes(signature);
     }
+
+    function realtimeSfuWaitConnected(pc, timeoutMs = 22000) {
+      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        return Promise.resolve();
+      }
+      return new Promise((resolve, reject) => {
+        let done = false;
+        const finish = (error) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          pc.removeEventListener('connectionstatechange', check);
+          pc.removeEventListener('iceconnectionstatechange', check);
+          error ? reject(error) : resolve();
+        };
+        const check = () => {
+          if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') finish();
+          else if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') finish(new Error('No se pudo establecer la conexión con Cloudflare Realtime SFU.'));
+        };
+        const timer = setTimeout(() => finish(new Error('Tiempo de espera agotado al conectar con Cloudflare Realtime SFU.')), timeoutMs);
+        pc.addEventListener('connectionstatechange', check);
+        pc.addEventListener('iceconnectionstatechange', check);
+        check();
+      });
+    }
+
+    async function realtimeSfuCreateSession() {
+      // La Connection API exige /sessions/new sin cuerpo.
+      const data = await realtimeSfuRequest('/v1/sessions/new', 'POST');
+      if (!data || typeof data.sessionId !== 'string' || !data.sessionId) {
+        throw new Error('Cloudflare no devolvió un sessionId válido.');
+      }
+      return data.sessionId;
+    }
+
+    function realtimeSfuCheckTrackResults(data, requestedCount, strict = true) {
+      const tracks = Array.isArray(data && data.tracks) ? data.tracks : [];
+      if (tracks.length < requestedCount) throw new Error('Cloudflare devolvió una respuesta incompleta de pistas.');
+      const failed = strict && tracks.find((track) => track && (track.errorCode || track.errorDescription));
+      if (failed) throw new Error(failed.errorDescription || ('Error al crear pista: ' + failed.errorCode));
+      return tracks;
+    }
+
+    async function realtimeSfuAnswerRemoteOffer(pc, response) {
+      if (!response || !response.sessionDescription || response.sessionDescription.type !== 'offer') {
+        throw new Error('Cloudflare no devolvió la oferta SDP de recepción.');
+      }
+      await pc.setRemoteDescription(response.sessionDescription);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await realtimeSfuWaitIce(pc);
+      await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(pc.__sfuSessionId) + '/renegotiate', 'PUT', {
+        sessionDescription: { type: 'answer', sdp: pc.localDescription.sdp }
+      });
+    }
+
+    // Compatibilidad de interfaz con funciones anteriores; ya no se carga LiveKit.
     let liveKitRoom = null;
-    let liveKitConnectPromise = null;
-    let liveKitSyncQueue = Promise.resolve();
     let liveKitConnected = false;
-    let liveKitFallbackToP2P = false;
-    let liveKitClosing = false;
-    let liveKitReconnectTimer = null;
-    let liveKitReconnectAttempts = 0;
-    const liveKitRemoteTracks = Object.create(null);
-    let liveKitActiveSpeakerIds = new Set();
     let liveKitAudioPlaybackNeedsUnlock = false;
+    const liveKitRemoteTracks = Object.create(null);
     const liveKitAudioNodes = Object.create(null);
+    let liveKitActiveSpeakerIds = new Set();
+    let liveKitFallbackToP2P = false;
+    let cfSalaPublisherPc = null;
+    let cfSalaPublisherSessionId = null;
+    let cfSalaPublisherKey = '';
+    let cfSalaPublisherQueue = Promise.resolve();
+    let cfSalaPublisherRevision = 0;
+    let cfSalaPublisherDesiredKey = null;
+    let cfSalaSubscriberPc = null;
+    let cfSalaSubscriberSessionId = null;
+    let cfSalaSubscriberKey = '';
+    let cfSalaSubscriberQueue = Promise.resolve();
+    let cfSalaSubscriberRevision = 0;
+    let cfSalaSubscriberDesiredKey = null;
+    const cfSalaMidOwners = Object.create(null);
+    const cfSalaRemoteTracks = Object.create(null);
 
-    // Una baja momentánea de suscripción no debe apagar la imagen; se espera a
-    // que LiveKit re-suscriba o confirme que la publicación realmente terminó.
-    const liveKitTrackUnsubTimers = Object.create(null);
-    const liveKitReconcileTimers = new Set();
+    function liveKitModoSFU() { return true; }
+    function liveKitConfigurado() { return true; }
 
-    // Reproduce cada pista remota en un elemento <audio> nativo independiente.
-    // Este método coincide con el receptor de admin.html y evita que un
-    // AudioContext suspendido por iOS/Android deje a la sala sin sonido.
-    function desconectarAudioRemotoLiveKit(uid, expectedTrack = null) {
-      const node = liveKitAudioNodes[uid];
-      if (!node || (expectedTrack && node.track !== expectedTrack)) return;
-      const audioEl = node.audioEl;
-      try { if (node.track && audioEl) node.track.detach(audioEl); } catch (_) {}
-      if (audioEl) {
-        try { audioEl.pause(); } catch (_) {}
-        try { audioEl.srcObject = null; } catch (_) {}
-        try { audioEl.remove(); } catch (_) {}
-      }
-      delete liveKitAudioNodes[uid];
+    function realtimeSfuSalaLocalTracks() {
+      const tracks = [];
+      if (myCamOn && localVideoTrack && localVideoTrack.readyState === 'live') tracks.push({ kind: 'video', track: localVideoTrack, trackName: 'camera' });
+      if (myMicOn && localAudioTrack && localAudioTrack.readyState === 'live') tracks.push({ kind: 'audio', track: localAudioTrack, trackName: 'microphone' });
+      return tracks;
     }
 
-    function crearAudioRemotoLiveKit(uid) {
-      const audioEl = document.createElement('audio');
-      audioEl.autoplay = true;
-      audioEl.playsInline = true;
-      audioEl.volume = 1;
-      audioEl.muted = false;
-      audioEl.defaultMuted = false;
-      audioEl.setAttribute('autoplay', '');
-      audioEl.setAttribute('playsinline', '');
-      audioEl.setAttribute('webkit-playsinline', '');
-      audioEl.setAttribute('data-livekit-audio', uid);
-      audioEl.style.display = 'none';
-      document.body.appendChild(audioEl);
-      prepararSalidaAudioRemoto(audioEl);
-      return audioEl;
+    function realtimeSfuSalaPublishKey(tracks) {
+      return tracks.map((item) => item.trackName + ':' + item.track.id).sort().join('|');
     }
 
-    function intentarReproducirAudioLiveKit(audioEl) {
-      if (!audioEl) return;
-      audioEl.muted = false;
-      audioEl.defaultMuted = false;
-      audioEl.volume = 1;
-      prepararSalidaAudioRemoto(audioEl);
-      const playPromise = audioEl.play();
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise.then(() => {
-          liveKitAudioPlaybackNeedsUnlock = false;
-        }).catch(() => {
-          liveKitAudioPlaybackNeedsUnlock = true;
-          if (unmuteBanner) unmuteBanner.classList.add('visible');
-        });
+    function realtimeSfuSalaWritePublication(sessionId, tracks) {
+      if (!db || !inRoom || !mySalaId) return Promise.resolve();
+      const meta = sessionId ? {
+        sfuSessionId: sessionId,
+        sfuTracks: Object.fromEntries(tracks.map((item) => [item.trackName, true])),
+        sfuRoomSessionId: joinedSalaSessionId || null,
+        sfuUpdatedAt: ahoraServidor()
+      } : { sfuSessionId: null, sfuTracks: null, sfuRoomSessionId: null, sfuUpdatedAt: ahoraServidor() };
+      return db.ref('sala/participants/' + mySalaId).update(meta);
+    }
+
+    async function realtimeSfuSalaClosePublisher(clearFirebase = true) {
+      const oldPc = cfSalaPublisherPc;
+      cfSalaPublisherPc = null;
+      cfSalaPublisherSessionId = null;
+      cfSalaPublisherKey = '';
+      if (oldPc) { try { oldPc.close(); } catch (_) {} }
+      if (clearFirebase && db && inRoom) {
+        try { await realtimeSfuSalaWritePublication(null, []); } catch (_) {}
       }
     }
 
-    function conectarAudioRemotoLiveKit(uid, track, tileObj = null) {
-      if (!uid || !track || track.kind !== 'audio' || !track.mediaStreamTrack) return false;
-      if (track.mediaStreamTrack.readyState === 'ended') return false;
-      let node = liveKitAudioNodes[uid];
-      if (node && node.track === track && node.audioEl) {
-        intentarReproducirAudioLiveKit(node.audioEl);
-        return true;
-      }
-      if (node) desconectarAudioRemotoLiveKit(uid);
-      const audioEl = crearAudioRemotoLiveKit(uid);
-      try {
-        track.attach(audioEl);
-        liveKitAudioNodes[uid] = { track, mediaTrack: track.mediaStreamTrack, audioEl };
-        intentarReproducirAudioLiveKit(audioEl);
-        return true;
-      } catch (error) {
-        console.warn('LiveKit audio: no se pudo asociar el reproductor nativo.', error);
-        try { audioEl.remove(); } catch (_) {}
-        return false;
-      }
-    }
+    function sincronizarPistasLiveKitHermano() {
+      const requestedTracks = realtimeSfuSalaLocalTracks();
+      const requestedKey = realtimeSfuSalaPublishKey(requestedTracks);
+      if (requestedKey === cfSalaPublisherKey && cfSalaPublisherPc && cfSalaPublisherPc.connectionState !== 'closed') return cfSalaPublisherQueue;
+      // Los heartbeats de Firebase no deben cancelar una publicación que ya está negociándose.
+      if (requestedKey === cfSalaPublisherDesiredKey) return cfSalaPublisherQueue;
+      const revision = ++cfSalaPublisherRevision;
+      cfSalaPublisherDesiredKey = requestedKey;
+      cfSalaPublisherQueue = cfSalaPublisherQueue.catch(() => {}).then(async () => {
+        if (!inRoom || !db) return;
+        const tracks = requestedTracks;
+        const key = requestedKey;
+        if (!tracks.length) {
+          await realtimeSfuSalaClosePublisher(true);
+          return;
+        }
 
-    function cerrarMezcladorAudioLiveKit() {
-      Object.keys(liveKitAudioNodes).forEach((uid) => desconectarAudioRemotoLiveKit(uid));
-      liveKitAudioPlaybackNeedsUnlock = false;
-    }
-
-    function liveKitConfigurado() {
-      return /^wss:\/\//i.test(LIVEKIT_URL)
-        && !!LIVEKIT_API_KEY && !!LIVEKIT_API_SECRET;
-    }
-
-    function liveKitModoSFU() {
-      return liveKitConfigurado() && !liveKitFallbackToP2P;
-    }
-
-    function obtenerSDKLiveKit() {
-      return window.LivekitClient || window.LiveKitClient || null;
-    }
-
-    async function solicitarTokenLiveKit(role) {
-      if (!liveKitConfigurado()) throw new Error('Faltan las credenciales de LiveKit.');
-      const token = await liveKitCrearToken(mySalaId, myDisplayName || 'Hermano', role || 'participant');
-      return { url: LIVEKIT_URL, token };
-    }
-
-    function obtenerEstadoPublicacionLiveKit(participant, source, kind, mediaTrack = null) {
-      if (!participant || !participant.trackPublications) return null;
-      const pubs = Array.from(participant.trackPublications.values()).filter(Boolean);
-      const bySource = pubs.find((pub) => pub.source === source);
-      if (bySource) return bySource;
-      if (mediaTrack) {
-        const byTrack = pubs.find((pub) => pub.track && pub.track.mediaStreamTrack === mediaTrack);
-        if (byTrack) return byTrack;
-      }
-      const byKind = pubs.filter((pub) => pub.track && pub.track.mediaStreamTrack
-        && pub.track.mediaStreamTrack.kind === kind);
-      return byKind.length === 1 ? byKind[0] : null;
-    }
-
-    function sincronizarPistasLiveKitHermano(kindFilter = null) {
-      if (!liveKitModoSFU() || !liveKitRoom || !liveKitConnected) return Promise.resolve();
-      liveKitSyncQueue = liveKitSyncQueue.then(async () => {
-        const sdk = obtenerSDKLiveKit();
-        const room = liveKitRoom;
-        if (!sdk || !room || !liveKitConnected) return;
-        const local = room.localParticipant;
-        const kinds = [
-          { kind: 'audio', source: sdk.Track.Source.Microphone, track: localAudioTrack, enabled: !!myMicOn },
-          { kind: 'video', source: sdk.Track.Source.Camera, track: localVideoTrack, enabled: !!myCamOn }
-        ];
-
-        for (const item of kinds) {
-          if (kindFilter && item.kind !== kindFilter) continue;
-          if (liveKitRoom !== room || !liveKitConnected) return;
-          const liveTrack = item.track && item.track.readyState !== 'ended' ? item.track : null;
-          let publication = obtenerEstadoPublicacionLiveKit(local, item.source, item.kind, liveTrack);
-          const sameTrack = !!(publication && publication.track
-            && (publication.track.mediaStreamTrack === liveTrack || publication.track === liveTrack));
-
-          if (!liveTrack) {
-            if (publication && publication.track) {
-              if (item.kind === 'audio' && localAudioTrack && localAudioTrack.readyState === 'live') {
-                if (!publication.isMuted && typeof publication.mute === 'function') await publication.mute();
-              } else {
-                await local.unpublishTrack(publication.track, false).catch(() => {});
-              }
+        let pc = null;
+        let sessionId = null;
+        try {
+          pc = new RTCPeerConnection({ iceServers: REALTIME_SFU_ICE });
+          pc.addEventListener('connectionstatechange', () => {
+            if (pc.connectionState === 'failed' && cfSalaPublisherPc === pc) {
+              cfSalaPublisherPc = null;
+              cfSalaPublisherSessionId = null;
+              cfSalaPublisherKey = '';
+              cfSalaPublisherDesiredKey = null;
+              if (inRoom) setTimeout(() => sincronizarPistasLiveKitHermano().catch(() => {}), 1800);
             }
-            continue;
+          });
+          const transceivers = tracks.map((item) => ({ item, transceiver: pc.addTransceiver(item.track, { direction: 'sendonly' }) }));
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await realtimeSfuWaitIce(pc);
+          sessionId = await realtimeSfuCreateSession();
+          const requestTracks = transceivers.map(({ item, transceiver }) => {
+            if (typeof transceiver.mid !== 'string') throw new Error('No se pudo identificar el medio local para publicarlo.');
+            return { location: 'local', mid: transceiver.mid, trackName: item.trackName };
+          });
+          const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
+            sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
+            tracks: requestTracks
+          });
+          realtimeSfuCheckTrackResults(response, requestTracks.length);
+          if (!response.sessionDescription || response.sessionDescription.type !== 'answer') throw new Error('Cloudflare no devolvió la respuesta SDP de publicación.');
+          await pc.setRemoteDescription(response.sessionDescription);
+          await realtimeSfuWaitConnected(pc, 22000);
+          if (revision !== cfSalaPublisherRevision || !inRoom || !joinedSalaSessionId) {
+            pc.close();
+            return;
           }
-
-          if (!sameTrack) {
-            if (publication && publication.track) {
-              await local.unpublishTrack(publication.track, false).catch(() => {});
-            }
-            const publishOptions = {
-              source: item.source,
-              name: item.kind === 'audio' ? 'microfono-hermano' : 'camara-hermano'
-            };
-            // Prioriza H.264 en cámaras móviles sin cambiar resolución/FPS.
-            // Si el navegador no puede negociarlo, conserva compatibilidad con VP8.
-            if (item.kind === 'video') publishOptions.videoCodec = 'h264';
-            try {
-              publication = await local.publishTrack(liveTrack, publishOptions);
-            } catch (publishError) {
-              const alreadyPublished = obtenerEstadoPublicacionLiveKit(local, item.source, item.kind, liveTrack);
-              if (alreadyPublished) {
-                publication = alreadyPublished;
-              } else if (item.kind === 'video') {
-                console.warn('LiveKit: H.264 no disponible en este navegador; se usará el códec automático.', publishError);
-                delete publishOptions.videoCodec;
-                publication = await local.publishTrack(liveTrack, publishOptions);
-              } else {
-                throw publishError;
-              }
-            }
-          }
-
-          if (!publication) publication = obtenerEstadoPublicacionLiveKit(local, item.source, item.kind, liveTrack);
-          if (!publication) continue;
-          if (item.enabled) {
-            if (publication.isMuted && typeof publication.unmute === 'function') await publication.unmute();
-          } else if (!publication.isMuted && typeof publication.mute === 'function') {
-            await publication.mute();
+          const previousPc = cfSalaPublisherPc;
+          cfSalaPublisherPc = pc;
+          cfSalaPublisherSessionId = sessionId;
+          cfSalaPublisherKey = key;
+          await realtimeSfuSalaWritePublication(sessionId, tracks);
+          if (previousPc && previousPc !== pc) { try { previousPc.close(); } catch (_) {} }
+        } catch (error) {
+          if (pc) { try { pc.close(); } catch (_) {} }
+          if (revision === cfSalaPublisherRevision) {
+            console.error('Cloudflare SFU publicación:', error);
+            cfSalaPublisherDesiredKey = null;
+            await realtimeSfuSalaClosePublisher(true);
+            if (typeof mostrarToast === 'function') mostrarToast('No se pudo activar el audio/video SFU. Revisa la conexión.');
           }
         }
-      }).catch((error) => {
-        console.warn('LiveKit: no se pudieron sincronizar las pistas locales.', error);
       });
-      return liveKitSyncQueue;
+      return cfSalaPublisherQueue;
     }
 
-    function obtenerTracksLiveKitRemotos(uid) {
+    function realtimeSfuSalaRemoteList() {
+      if (!inRoom || !joinedSalaSessionId) return [];
+      const result = [];
+      Object.entries(participantsMap || {}).forEach(([uid, data]) => {
+        if (uid === mySalaId || !data || data.kicked) return;
+        if (data.sessionId && data.sessionId !== joinedSalaSessionId) return;
+        if (!data.sfuSessionId || (data.sfuRoomSessionId && data.sfuRoomSessionId !== joinedSalaSessionId)) return;
+        const tracks = data.sfuTracks || {};
+        if (data.camOn && tracks.camera !== false) result.push({ uid, sessionId: data.sfuSessionId, trackName: 'camera', kind: 'video' });
+        if (data.micOn && tracks.microphone !== false) result.push({ uid, sessionId: data.sfuSessionId, trackName: 'microphone', kind: 'audio' });
+      });
+      return result.sort((a, b) => (a.uid + a.trackName).localeCompare(b.uid + b.trackName));
+    }
+
+    function realtimeSfuSalaUpdateCompatTrack(uid, kind, track) {
       if (!liveKitRemoteTracks[uid]) liveKitRemoteTracks[uid] = { video: null, audio: null };
-      return liveKitRemoteTracks[uid];
+      liveKitRemoteTracks[uid][kind] = track ? { mediaStreamTrack: track } : null;
+      if (track) {
+        cfSalaRemoteTracks[uid] = cfSalaRemoteTracks[uid] || {};
+        cfSalaRemoteTracks[uid][kind] = track;
+      } else if (cfSalaRemoteTracks[uid]) {
+        delete cfSalaRemoteTracks[uid][kind];
+        if (!cfSalaRemoteTracks[uid].video && !cfSalaRemoteTracks[uid].audio) delete cfSalaRemoteTracks[uid];
+      }
     }
 
-    function mismaPublicacionLiveKit(a, b) {
-      if (a === b) return true;
-      if (!a || !b) return false;
-      return !!(a.trackSid && b.trackSid && a.trackSid === b.trackSid);
-    }
-
-    // Evita mostrar un recuadro negro mientras el navegador aún no ha
-    // decodificado el primer fotograma de la cámara remota.
-    function actualizarVisibilidadVideoLiveKitTile(uid, expectedTrack = null) {
-      const tracks = liveKitRemoteTracks[uid];
+    function realtimeSfuSalaAttachTrack(uid, kind, track) {
+      realtimeSfuSalaUpdateCompatTrack(uid, kind, track);
+      renderizarCuadraditosHermanosLegacy();
       const obj = tileElements[uid];
-      if (!tracks || !obj || !obj.video || !tracks.video) return;
-      const track = tracks.video;
-      if (expectedTrack && track !== expectedTrack) return;
-      if (obj.liveKitVideoTrack !== track) return;
+      if (!obj) return;
+      if (kind === 'video') {
+        const stream = new MediaStream([track]);
+        obj.video.muted = true;
+        obj.video.playsInline = true;
+        obj.video.srcObject = stream;
+        track.onunmute = () => { obj.video.play().catch(() => {}); obj.tile.classList.add('cam-live'); };
+        track.onmute = () => obj.tile.classList.remove('cam-live');
+        track.onended = () => { obj.tile.classList.remove('cam-live'); if (obj.video.srcObject) obj.video.srcObject = null; };
+        obj.video.onloadeddata = () => { if (track.readyState === 'live') obj.tile.classList.add('cam-live'); };
+        obj.video.play().catch(() => {});
+        if (track.readyState === 'live' && !track.muted) obj.tile.classList.add('cam-live');
+      } else {
+        if (obj.audioEl) {
+          obj.audioEl.autoplay = true;
+          obj.audioEl.playsInline = true;
+          obj.audioEl.volume = 1;
+          obj.audioEl.srcObject = new MediaStream([track]);
+          liveKitAudioNodes[uid] = { audioEl: obj.audioEl, track };
+          obj.audioEl.play().catch(() => { liveKitAudioPlaybackNeedsUnlock = true; });
+        }
+        iniciarDetectorVozTile(uid, track);
+      }
+    }
 
-      const mediaTrack = track.mediaStreamTrack;
-      const publication = tracks.videoPublication;
-      const hayPrimerFotograma = !!(
-        mediaTrack && mediaTrack.readyState === 'live' && !mediaTrack.muted &&
-        !(publication && publication.isMuted) &&
-        obj.video.readyState >= 2 && obj.video.videoWidth > 0 && obj.video.videoHeight > 0
-      );
-      obj.tile.classList.toggle('cam-live', hayPrimerFotograma);
-      if (hayPrimerFotograma && obj.video.paused) obj.video.play().catch(() => {});
+    function realtimeSfuSalaClearRemote() {
+      Object.entries(cfSalaRemoteTracks).forEach(([uid, tracks]) => {
+        const obj = tileElements[uid];
+        if (obj) {
+          if (tracks.video && obj.video.srcObject) { obj.video.pause(); obj.video.srcObject = null; obj.tile.classList.remove('cam-live'); }
+          if (tracks.audio && obj.audioEl) { obj.audioEl.pause(); obj.audioEl.srcObject = null; }
+          limpiarDetectorVozTile(uid);
+        }
+        delete liveKitRemoteTracks[uid];
+        delete liveKitAudioNodes[uid];
+        delete cfSalaRemoteTracks[uid];
+      });
+    }
+
+    async function realtimeSfuSalaCloseSubscriber() {
+      const pc = cfSalaSubscriberPc;
+      cfSalaSubscriberPc = null;
+      cfSalaSubscriberSessionId = null;
+      cfSalaSubscriberKey = '';
+      liveKitConnected = false;
+      liveKitRoom = null;
+      Object.keys(cfSalaMidOwners).forEach((mid) => delete cfSalaMidOwners[mid]);
+      if (pc) { try { pc.close(); } catch (_) {} }
+      realtimeSfuSalaClearRemote();
+    }
+
+    function conectarLiveKitHermano() {
+      const descriptors = realtimeSfuSalaRemoteList();
+      const requestedKey = descriptors.map((x) => [x.uid, x.sessionId, x.trackName].join(':')).join('|');
+      if (requestedKey === cfSalaSubscriberKey && cfSalaSubscriberPc && cfSalaSubscriberPc.connectionState !== 'closed') return cfSalaSubscriberQueue;
+      // No reconstruir el receptor por cada heartbeat; solo cuando cambia la lista de pistas.
+      if (requestedKey === cfSalaSubscriberDesiredKey) return cfSalaSubscriberQueue;
+      const revision = ++cfSalaSubscriberRevision;
+      cfSalaSubscriberDesiredKey = requestedKey;
+      cfSalaSubscriberQueue = cfSalaSubscriberQueue.catch(() => {}).then(async () => {
+        if (!inRoom) return null;
+        const key = requestedKey;
+        await realtimeSfuSalaCloseSubscriber();
+        if (revision !== cfSalaSubscriberRevision || !descriptors.length) return null;
+
+        const pc = new RTCPeerConnection({ iceServers: REALTIME_SFU_ICE });
+        pc.addEventListener('connectionstatechange', () => {
+          if (pc.connectionState === 'failed' && cfSalaSubscriberPc === pc) {
+            cfSalaSubscriberPc = null;
+            cfSalaSubscriberSessionId = null;
+            cfSalaSubscriberKey = '';
+            cfSalaSubscriberDesiredKey = null;
+            liveKitConnected = false;
+            liveKitRoom = null;
+            setTimeout(() => { if (inRoom) conectarLiveKitHermano().catch(() => {}); }, 1800);
+          }
+        });
+        const sessionId = await realtimeSfuCreateSession();
+        pc.__sfuSessionId = sessionId;
+        pc.ontrack = (event) => {
+          const mid = event.transceiver && event.transceiver.mid;
+          const owner = mid != null ? cfSalaMidOwners[String(mid)] : null;
+          if (!owner || !event.track) return;
+          realtimeSfuSalaAttachTrack(owner.uid, owner.kind, event.track);
+        };
+        cfSalaSubscriberPc = pc;
+        cfSalaSubscriberSessionId = sessionId;
+        cfSalaSubscriberKey = key;
+        liveKitRoom = { startAudio: () => Promise.resolve() };
+        liveKitConnected = false;
+
+        try {
+          for (let offset = 0; offset < descriptors.length; offset += 64) {
+            if (revision !== cfSalaSubscriberRevision || !inRoom) throw new Error('La lista de participantes cambió durante la conexión.');
+            const batch = descriptors.slice(offset, offset + 64);
+            const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
+              tracks: batch.map((item) => ({ location: 'remote', sessionId: item.sessionId, trackName: item.trackName }))
+            });
+            const tracks = realtimeSfuCheckTrackResults(response, batch.length, false);
+            tracks.forEach((track, index) => {
+              if (track && !track.errorCode && !track.errorDescription && typeof track.mid === 'string') cfSalaMidOwners[String(track.mid)] = batch[index];
+            });
+            if (response.sessionDescription) await realtimeSfuAnswerRemoteOffer(pc, response);
+          }
+          await realtimeSfuWaitConnected(pc, 22000);
+          if (revision !== cfSalaSubscriberRevision || !inRoom) { pc.close(); return null; }
+          liveKitConnected = true;
+          liveKitAudioPlaybackNeedsUnlock = false;
+          return liveKitRoom;
+        } catch (error) {
+          if (cfSalaSubscriberPc === pc) {
+            cfSalaSubscriberPc = null;
+            cfSalaSubscriberSessionId = null;
+            cfSalaSubscriberKey = '';
+            cfSalaSubscriberDesiredKey = null;
+            liveKitConnected = false;
+            liveKitRoom = null;
+          }
+          try { pc.close(); } catch (_) {}
+          console.error('Cloudflare SFU recepción:', error);
+          if (inRoom && typeof mostrarToast === 'function') mostrarToast('No se pudo conectar con el audio/video de los demás hermanos.');
+          throw error;
+        }
+      });
+      return cfSalaSubscriberQueue;
     }
 
     function aplicarTracksLiveKitATile(uid) {
-      const tracks = liveKitRemoteTracks[uid];
-      const obj = tileElements[uid];
+      const tracks = cfSalaRemoteTracks[uid];
       if (!tracks) return;
-
-      if (tracks.video && obj && obj.video && obj.liveKitVideoTrack !== tracks.video) {
-        const previousTrack = obj.liveKitVideoTrack;
-        const nextTrack = tracks.video;
-        const mediaTrack = nextTrack.mediaStreamTrack;
-        try {
-          obj.video.muted = true;
-          obj.video.defaultMuted = true;
-          obj.video.autoplay = true;
-          obj.video.playsInline = true;
-          obj.video.setAttribute('autoplay', '');
-          obj.video.setAttribute('muted', '');
-          obj.video.setAttribute('playsinline', '');
-          obj.video.setAttribute('webkit-playsinline', '');
-
-          // Cambia la pista sin desmontar el elemento <video>. Los eventos
-          // visuales se enlazan antes de attach para no perder el primer frame.
-          if (obj.liveKitVideoVisibilityHandler) {
-            ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'].forEach((eventName) => {
-              obj.video.removeEventListener(eventName, obj.liveKitVideoVisibilityHandler);
-            });
-          }
-          if (obj.liveKitVideoEventTrack && obj.liveKitVideoUnmuteHandler) {
-            obj.liveKitVideoEventTrack.removeEventListener('unmute', obj.liveKitVideoUnmuteHandler);
-            obj.liveKitVideoEventTrack.removeEventListener('mute', obj.liveKitVideoUnmuteHandler);
-            obj.liveKitVideoEventTrack.removeEventListener('ended', obj.liveKitVideoUnmuteHandler);
-          }
-
-          obj.liveKitVideoTrack = nextTrack;
-          const refreshFrame = () => actualizarVisibilidadVideoLiveKitTile(uid, nextTrack);
-          obj.liveKitVideoVisibilityHandler = refreshFrame;
-          ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'].forEach((eventName) => {
-            obj.video.addEventListener(eventName, refreshFrame);
-          });
-          obj.liveKitVideoEventTrack = mediaTrack || null;
-          obj.liveKitVideoUnmuteHandler = refreshFrame;
-          if (mediaTrack && typeof mediaTrack.addEventListener === 'function') {
-            mediaTrack.addEventListener('unmute', refreshFrame);
-            mediaTrack.addEventListener('mute', refreshFrame);
-            mediaTrack.addEventListener('ended', refreshFrame);
-          }
-
-          nextTrack.attach(obj.video);
-          if (previousTrack && previousTrack !== nextTrack) {
-            try { previousTrack.detach(obj.video); } catch (_) {}
-          }
-          obj.video.play().then(refreshFrame).catch(refreshFrame);
-          refreshFrame();
-          if (typeof obj.video.requestVideoFrameCallback === 'function') {
-            obj.video.requestVideoFrameCallback(() => refreshFrame());
-          }
-        } catch (error) {
-          console.warn('LiveKit video tile:', error);
-          // No se elimina una pista válida anterior si attach falla.
-          if (!previousTrack) obj.tile.classList.remove('cam-live');
-        }
-      } else if (tracks.video && obj && obj.video && obj.liveKitVideoTrack === tracks.video) {
-        const refreshFrame = () => actualizarVisibilidadVideoLiveKitTile(uid, tracks.video);
-        if (obj.video.paused) obj.video.play().then(refreshFrame).catch(refreshFrame);
-        else refreshFrame();
-      }
-
-      // Audio independiente del render de los cuadraditos.
-      if (tracks.audio) conectarAudioRemotoLiveKit(uid, tracks.audio, obj || null);
+      if (tracks.video) realtimeSfuSalaAttachTrack(uid, 'video', tracks.video);
+      if (tracks.audio) realtimeSfuSalaAttachTrack(uid, 'audio', tracks.audio);
     }
 
     function actualizarIndicadoresLiveKitSala() {
-      Object.entries(tileElements).forEach(([uid, obj]) => {
-        if (!obj) return;
-        const micOn = uid === mySalaId ? !!myMicOn : !!(participantsMap[uid] && participantsMap[uid].micOn);
-        const speaking = micOn && liveKitActiveSpeakerIds.has(uid);
-        obj.tile.classList.toggle('mic-active', micOn);
-        obj.tile.classList.toggle('speaking', speaking);
-        pintarIconoMicTile(obj.micBadge, micOn, speaking);
-      });
-    }
-
-    function liveKitUnsubKey(uid, kind) {
-      return String(uid) + ':' + String(kind);
-    }
-
-    function cancelarLimpiezaTrackLiveKit(uid, kind) {
-      const key = liveKitUnsubKey(uid, kind);
-      if (liveKitTrackUnsubTimers[key]) {
-        clearTimeout(liveKitTrackUnsubTimers[key]);
-        delete liveKitTrackUnsubTimers[key];
-      }
-    }
-
-    function manejarTrackRemotoLiveKit(track, publicationOrParticipant, participantMaybe) {
-      // RoomEvent.TrackSubscribed v2 entrega (track, publication, participant).
-      const publication = participantMaybe ? publicationOrParticipant : null;
-      const participant = participantMaybe || publicationOrParticipant;
-      if (!track || !participant || !participant.identity) return;
-      const uid = participant.identity;
-      cancelarLimpiezaTrackLiveKit(uid, track.kind);
-      const tracks = obtenerTracksLiveKitRemotos(uid);
-      const previous = tracks[track.kind];
-      if (track.kind === 'video' || track.kind === 'audio') {
-        tracks[track.kind] = track;
-        if (publication) tracks[track.kind + 'Publication'] = publication;
-      }
-      if (previous && previous !== track) {
-        // Al reemplazar una pista, el nuevo attach ocurre antes del detach de
-        // la anterior en aplicarTracksLiveKitATile para no dejar un frame negro.
-        if (track.kind === 'audio') desconectarAudioRemotoLiveKit(uid, previous);
-      }
-      if (track.kind === 'audio') conectarAudioRemotoLiveKit(uid, track, tileElements[uid] || null);
-      aplicarTracksLiveKitATile(uid);
-      actualizarIndicadoresLiveKitSala();
-    }
-
-    function quitarTrackRemotoLiveKit(track, publicationOrParticipant, participantMaybe) {
-      // TrackUnsubscribed no siempre significa que la cámara se apagó; puede
-      // ser una resuscripción transitoria por red/adaptive stream. La limpieza
-      // definitiva se decide con debounce en programarLimpiezaTrackLiveKit.
-      const participant = participantMaybe || publicationOrParticipant;
-      if (!track || !participant || !participant.identity) return;
-      const uid = participant.identity;
-      const kind = track.kind;
-      const tracks = liveKitRemoteTracks[uid];
-      if (!tracks || tracks[kind] !== track) return;
-      cancelarLimpiezaTrackLiveKit(uid, kind);
-      const publication = participantMaybe ? publicationOrParticipant : tracks[kind + 'Publication'];
-      const timerKey = liveKitUnsubKey(uid, kind);
-      liveKitTrackUnsubTimers[timerKey] = setTimeout(() => {
-        delete liveKitTrackUnsubTimers[timerKey];
-        const current = liveKitRemoteTracks[uid];
-        if (!current || current[kind] !== track) return; // una pista nueva ya llegó
-        const stillLive = track.mediaStreamTrack && track.mediaStreamTrack.readyState === 'live';
-        if (publication && publication.isSubscribed && stillLive) return;
-        // Reintentar la suscripción antes de quitar la pista antigua.
-        if (publication && typeof publication.setSubscribed === 'function' && liveKitRoom && liveKitConnected) {
-          try { Promise.resolve(publication.setSubscribed(true)).catch(() => {}); } catch (_) {}
-        }
-        liveKitTrackUnsubTimers[timerKey] = setTimeout(() => {
-          delete liveKitTrackUnsubTimers[timerKey];
-          const latest = liveKitRemoteTracks[uid];
-          if (!latest || latest[kind] !== track) return;
-          const stillAttached = track.mediaStreamTrack && track.mediaStreamTrack.readyState === 'live';
-          if (stillAttached && publication && publication.isSubscribed) return;
-          finalizarQuitarTrackRemotoLiveKit(uid, track, publication);
-        }, 1300);
-      }, 900);
-    }
-
-    function finalizarQuitarTrackRemotoLiveKit(uid, track, expectedPublication = null) {
-      const tracks = liveKitRemoteTracks[uid];
-      const obj = tileElements[uid];
-      if (!tracks || !track || tracks[track.kind] !== track) return;
-      const currentPublication = tracks[track.kind + 'Publication'];
-      if (expectedPublication && !mismaPublicacionLiveKit(currentPublication, expectedPublication)) return;
-      if (track.kind === 'video') {
-        const videoEl = obj && obj.video;
-        try { track.detach(videoEl); } catch (_) {}
-        if (obj && videoEl) {
-          // No cambiar srcObject si ya hay una pista de video sustituta.
-          if (!tracks.video || tracks.video === track) {
-            videoEl.pause();
-            videoEl.srcObject = null;
-          }
-          videoEl.onloadedmetadata = null;
-          videoEl.onloadeddata = null;
-          videoEl.oncanplay = null;
-          videoEl.onplaying = null;
-          if (obj.liveKitVideoVisibilityHandler) {
-            ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'].forEach((eventName) => {
-              videoEl.removeEventListener(eventName, obj.liveKitVideoVisibilityHandler);
-            });
-          }
-          if (obj.liveKitVideoEventTrack && obj.liveKitVideoUnmuteHandler) {
-            obj.liveKitVideoEventTrack.removeEventListener('unmute', obj.liveKitVideoUnmuteHandler);
-            obj.liveKitVideoEventTrack.removeEventListener('mute', obj.liveKitVideoUnmuteHandler);
-            obj.liveKitVideoEventTrack.removeEventListener('ended', obj.liveKitVideoUnmuteHandler);
-          }
-          obj.liveKitVideoTrack = null;
-          obj.liveKitVideoEventTrack = null;
-          obj.liveKitVideoVisibilityHandler = null;
-          obj.liveKitVideoUnmuteHandler = null;
-          obj.tile.classList.remove('cam-live');
-        }
-      } else if (track.kind === 'audio') {
-        desconectarAudioRemotoLiveKit(uid, track);
-        if (obj) obj.liveKitAudioTrack = null;
-      }
-      tracks[track.kind] = null;
-      tracks[track.kind + 'Publication'] = null;
-      if (!tracks.video && !tracks.audio) delete liveKitRemoteTracks[uid];
-      actualizarIndicadoresLiveKitSala();
-    }
-
-    function manejarTrackDespublicadoLiveKit(publication, participant) {
-      if (!publication || !participant || !participant.identity) return;
-      const uid = participant.identity;
-      const kind = publication.kind;
-      if (kind !== 'video' && kind !== 'audio') return;
-      const tracks = liveKitRemoteTracks[uid];
-      if (!tracks) return;
-
-      // LiveKit puede entregar tarde el evento de retirada de una publicación
-      // vieja. Nunca debe borrar la cámara/micrófono nuevo del mismo hermano.
-      const currentPublication = tracks[kind + 'Publication'];
-      if (!currentPublication || !mismaPublicacionLiveKit(currentPublication, publication)) return;
-
-      cancelarLimpiezaTrackLiveKit(uid, kind);
-      const currentTrack = tracks[kind];
-      if (currentTrack) finalizarQuitarTrackRemotoLiveKit(uid, currentTrack, publication);
-      else {
-        tracks[kind + 'Publication'] = null;
-        if (!tracks.video && !tracks.audio) delete liveKitRemoteTracks[uid];
-      }
-    }
-
-    function programarReconciliacionParticipanteLiveKit(room, participant) {
-      // El alta de una publicación y la recepción real de su pista no son
-      // simultáneas. Reintenta durante unos segundos sin recrear conexiones.
-      const delays = [0, 300, 800, 1600, 3200, 6000];
-      delays.forEach((delay) => {
-        const timer = setTimeout(() => {
-          liveKitReconcileTimers.delete(timer);
-          if (liveKitRoom !== room || !liveKitConnected || !inRoom) return;
-          const target = participant || null;
-          const list = target ? [target] : Array.from(room.remoteParticipants.values());
-          list.forEach((remote) => {
-            if (!remote || !remote.identity || remote.identity === mySalaId) return;
-            if (!remote.trackPublications || typeof remote.trackPublications.forEach !== 'function') return;
-            remote.trackPublications.forEach((publication) => {
-              if (!publication || (publication.kind !== 'audio' && publication.kind !== 'video')) return;
-              // Si todavía no existe Track, reitera la suscripción incluso si
-              // el SDK ya marcó la publicación como deseada.
-              if ((!publication.isSubscribed || !publication.track) && typeof publication.setSubscribed === 'function') {
-                try { publication.setSubscribed(true); } catch (_) {}
-              }
-              if (publication.track) {
-                manejarTrackRemotoLiveKit(publication.track, publication, remote);
-              }
-            });
-          });
-        }, delay);
-        liveKitReconcileTimers.add(timer);
-      });
-    }
-
-    function limpiarParticipanteLiveKitSala(participant) {
-      if (!participant || !participant.identity) return;
-      const uid = participant.identity;
-      cancelarLimpiezaTrackLiveKit(uid, 'video');
-      cancelarLimpiezaTrackLiveKit(uid, 'audio');
-      const entry = liveKitRemoteTracks[uid];
-      if (entry) {
-        if (entry.video) finalizarQuitarTrackRemotoLiveKit(uid, entry.video);
-        if (entry.audio) finalizarQuitarTrackRemotoLiveKit(uid, entry.audio);
-        delete liveKitRemoteTracks[uid];
-      }
-      liveKitActiveSpeakerIds.delete(uid);
-      actualizarIndicadoresLiveKitSala();
-    }
-
-    async function conectarLiveKitHermano() {
-      if (!liveKitConfigurado()) return null;
-      if (liveKitRoom && liveKitConnected) return liveKitRoom;
-      if (liveKitConnectPromise) return liveKitConnectPromise;
-      liveKitFallbackToP2P = false;
-
-      liveKitConnectPromise = (async () => {
-        const sdk = obtenerSDKLiveKit();
-        if (!sdk || !sdk.Room || !sdk.RoomEvent) throw new Error('No se pudo cargar el SDK de LiveKit.');
-        const auth = await solicitarTokenLiveKit('participant');
-        const room = new sdk.Room({
-          adaptiveStream: true,
-          dynacast: true,
-          autoSubscribe: true,
-          stopLocalTrackOnUnpublish: false
-        });
-        room.on(sdk.RoomEvent.TrackSubscribed, (track, publication, participant) => {
-          manejarTrackRemotoLiveKit(track, publication, participant);
-        });
-        room.on(sdk.RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
-          quitarTrackRemotoLiveKit(track, publication, participant);
-        });
-        if (sdk.RoomEvent.TrackUnpublished) {
-          room.on(sdk.RoomEvent.TrackUnpublished, (publication, participant) => {
-            manejarTrackDespublicadoLiveKit(publication, participant);
-          });
-        }
-        // Las publicaciones pueden aparecer unos milisegundos después de
-        // ParticipantConnected. Suscribirse y reconciliar varias veces evita
-        // que el primer hermano tenga que recargar para ver cámara/audio.
-        if (sdk.RoomEvent.TrackPublished) {
-          room.on(sdk.RoomEvent.TrackPublished, (publication, participant) => {
-            if (!publication || (publication.kind !== 'audio' && publication.kind !== 'video')) return;
-            // No confiar únicamente en autoSubscribe: si la publicación se
-            // anunció antes de que la conexión quedara lista, fuerza el alta.
-            if (typeof publication.setSubscribed === 'function' && (!publication.isSubscribed || !publication.track)) {
-              try { publication.setSubscribed(true); } catch (_) {}
-            }
-            if (publication.track && participant) manejarTrackRemotoLiveKit(publication.track, publication, participant);
-            programarReconciliacionParticipanteLiveKit(room, participant || null);
-          });
-        }
-        if (sdk.RoomEvent.TrackMuted) {
-          room.on(sdk.RoomEvent.TrackMuted, (publication, participant) => {
-            if (!publication || !participant || !participant.identity) return;
-            const uid = participant.identity;
-            const current = liveKitRemoteTracks[uid];
-            if (!current || !mismaPublicacionLiveKit(current[publication.kind + 'Publication'], publication)) return;
-            if (publication.kind === 'video') {
-              const obj = tileElements[uid];
-              if (obj) obj.tile.classList.remove('cam-live');
-            }
-            if (publication.kind === 'audio') {
-              liveKitActiveSpeakerIds.delete(uid);
-              actualizarIndicadoresLiveKitSala();
-            }
-          });
-        }
-        if (sdk.RoomEvent.TrackUnmuted) {
-          room.on(sdk.RoomEvent.TrackUnmuted, (publication, participant) => {
-            if (publication && participant) {
-              if (publication.track) manejarTrackRemotoLiveKit(publication.track, publication, participant);
-              else programarReconciliacionParticipanteLiveKit(room, participant);
-            }
-          });
-        }
-        if (sdk.RoomEvent.TrackSubscriptionStatusChanged) {
-          room.on(sdk.RoomEvent.TrackSubscriptionStatusChanged, (publication, status, participant) => {
-            if (!publication || !participant) return;
-            if (publication.track) manejarTrackRemotoLiveKit(publication.track, publication, participant);
-            else if (typeof publication.setSubscribed === 'function') {
-              try { publication.setSubscribed(true); } catch (_) {}
-              programarReconciliacionParticipanteLiveKit(room, participant);
-            }
-          });
-        }
-        if (sdk.RoomEvent.TrackSubscriptionPermissionChanged) {
-          room.on(sdk.RoomEvent.TrackSubscriptionPermissionChanged, (publication, status, participant) => {
-            if (!publication || !participant) return;
-            if (publication.track) manejarTrackRemotoLiveKit(publication.track, publication, participant);
-            else if (typeof publication.setSubscribed === 'function') {
-              try { publication.setSubscribed(true); } catch (_) {}
-              programarReconciliacionParticipanteLiveKit(room, participant);
-            }
-          });
-        }
-        if (sdk.RoomEvent.TrackSubscriptionFailed) {
-          room.on(sdk.RoomEvent.TrackSubscriptionFailed, (trackSid, participant) => {
-            const publication = participant && typeof participant.getTrackPublicationBySid === 'function'
-              ? participant.getTrackPublicationBySid(trackSid)
-              : (participant && Array.from(participant.trackPublications.values()).find((pub) => pub.trackSid === trackSid));
-            if (!publication || typeof publication.setSubscribed !== 'function') return;
-            [500, 1200, 2600].forEach((delay) => {
-              const timer = setTimeout(() => {
-                liveKitReconcileTimers.delete(timer);
-                if (liveKitRoom !== room || !liveKitConnected) return;
-                try { Promise.resolve(publication.setSubscribed(true)).catch(() => {}); } catch (_) {}
-                programarReconciliacionParticipanteLiveKit(room, participant);
-              }, delay);
-              liveKitReconcileTimers.add(timer);
-            });
-          });
-        }
-        room.on(sdk.RoomEvent.ParticipantDisconnected, limpiarParticipanteLiveKitSala);
-        room.on(sdk.RoomEvent.ActiveSpeakersChanged, (speakers) => {
-          liveKitActiveSpeakerIds = new Set((speakers || []).map(p => p.identity));
-          actualizarIndicadoresLiveKitSala();
-        });
-        const reconciliarSuscripcionesRemotas = () => {
-          if (liveKitRoom !== room || !liveKitConnected) return;
-          programarReconciliacionParticipanteLiveKit(room, null);
-        };
-        if (sdk.RoomEvent.ParticipantConnected) {
-          room.on(sdk.RoomEvent.ParticipantConnected, (participant) => {
-            if (participant) programarReconciliacionParticipanteLiveKit(room, participant);
-          });
-        }
-        if (sdk.RoomEvent.Reconnected) {
-          room.on(sdk.RoomEvent.Reconnected, () => {
-            liveKitConnected = true;
-            liveKitReconnectAttempts = 0;
-            if (liveKitReconnectTimer) {
-              clearTimeout(liveKitReconnectTimer);
-              liveKitReconnectTimer = null;
-            }
-            setTimeout(reconciliarSuscripcionesRemotas, 250);
-            sincronizarPistasLiveKitHermano();
-          });
-        }
-        if (sdk.RoomEvent.AudioPlaybackStatusChanged) {
-          room.on(sdk.RoomEvent.AudioPlaybackStatusChanged, () => {
-            if (room.canPlaybackAudio === false && liveKitRoom === room) {
-              liveKitAudioPlaybackNeedsUnlock = true;
-              if (unmuteBanner) unmuteBanner.classList.add('visible');
-            } else if (room.canPlaybackAudio === true && liveKitRoom === room) {
-              liveKitAudioPlaybackNeedsUnlock = false;
-            }
-          });
-        }
-        room.on(sdk.RoomEvent.Disconnected, () => {
-          if (liveKitRoom !== room || liveKitClosing) return;
-          liveKitConnected = false;
-          liveKitRoom = null;
-          if (inRoom && liveKitModoSFU() && !liveKitReconnectTimer) {
-            liveKitReconnectAttempts = Math.min(liveKitReconnectAttempts + 1, 10);
-            const delay = Math.min(30000, 1200 * Math.pow(1.7, liveKitReconnectAttempts - 1));
-            liveKitReconnectTimer = setTimeout(() => {
-              liveKitReconnectTimer = null;
-              if (inRoom && !liveKitConnected) conectarLiveKitHermano().catch(() => {});
-            }, delay);
-          }
-        });
-
-        await room.connect(auth.url, auth.token);
-        if (!inRoom) {
-          await room.disconnect();
-          return null;
-        }
-        liveKitRoom = room;
-        liveKitConnected = true;
-        liveKitReconnectAttempts = 0;
-        if (liveKitReconnectTimer) {
-          clearTimeout(liveKitReconnectTimer);
-          liveKitReconnectTimer = null;
-        }
-        liveKitClosing = false;
-        programarReconciliacionParticipanteLiveKit(room, null);
-        // Si se estaba usando P2P como respaldo durante una caída temporal,
-        // vuelve a SFU y cierra las conexiones duplicadas al recuperar LiveKit.
-        sincronizarConexionesHermanos();
-        cerrarAudioHaciaAdminLegacy(true);
-
-        // Los participantes que ya estaban conectados publican antes de que
-        // terminemos de entrar; recuperar sus pistas ya suscritas evita perderlas.
-        room.remoteParticipants.forEach((participant) => {
-          if (!participant || !participant.trackPublications) return;
-          participant.trackPublications.forEach((publication) => {
-            if (!publication || (publication.kind !== 'audio' && publication.kind !== 'video')) return;
-            if ((!publication.isSubscribed || !publication.track) && typeof publication.setSubscribed === 'function') {
-              try { publication.setSubscribed(true); } catch (_) {}
-            }
-            if (publication.track) manejarTrackRemotoLiveKit(publication.track, publication, participant);
-          });
-          programarReconciliacionParticipanteLiveKit(room, participant);
-        });
-        await sincronizarPistasLiveKitHermano();
-        return room;
-      })();
-
-      try {
-        return await liveKitConnectPromise;
-      } catch (error) {
-        console.error('LiveKit hermano: conexión fallida; se activa temporalmente el transporte anterior.', error);
-        liveKitFallbackToP2P = true;
-        liveKitConnected = false;
-        liveKitRoom = null;
-        liveKitConnectPromise = null;
-        sincronizarConexionesHermanosLegacy();
-        iniciarAudioHaciaAdminLegacy();
-        // Un fallo puntual de red/token/SDK no debe dejar al primer hermano
-        // atrapado en el modo alternativo hasta que recargue la página.
-        if (inRoom && !liveKitReconnectTimer) {
-          liveKitReconnectAttempts = Math.min(liveKitReconnectAttempts + 1, 10);
-          const retryDelay = Math.min(30000, 1800 * Math.pow(1.7, liveKitReconnectAttempts - 1));
-          liveKitReconnectTimer = setTimeout(() => {
-            liveKitReconnectTimer = null;
-            if (inRoom && !liveKitConnected) conectarLiveKitHermano().catch(() => {});
-          }, retryDelay);
-        }
-        return null;
-      } finally {
-        liveKitConnectPromise = null;
-      }
-    }
-
-    async function cerrarLiveKitHermano() {
-      if (liveKitReconnectTimer) { clearTimeout(liveKitReconnectTimer); liveKitReconnectTimer = null; }
-      Object.keys(liveKitTrackUnsubTimers).forEach((key) => {
-        clearTimeout(liveKitTrackUnsubTimers[key]);
-        delete liveKitTrackUnsubTimers[key];
-      });
-      liveKitReconcileTimers.forEach((timer) => clearTimeout(timer));
-      liveKitReconcileTimers.clear();
-
-      const room = liveKitRoom;
-      liveKitClosing = true;
-      liveKitConnected = false;
-      liveKitRoom = null;
-      liveKitActiveSpeakerIds.clear();
-
-      // Despega todas las pistas y vacía el mapa para que una entrada posterior
-      // nunca reutilice tracks de la sesión anterior.
-      Object.entries(liveKitRemoteTracks).forEach(([uid, entry]) => {
-        try { if (entry.video) entry.video.detach(); } catch (_) {}
-        try { if (entry.audio) entry.audio.detach(); } catch (_) {}
+      Object.entries(cfSalaRemoteTracks).forEach(([uid, tracks]) => {
         const obj = tileElements[uid];
-        if (obj && obj.video) {
-          try { obj.video.pause(); } catch (_) {}
-          try { obj.video.srcObject = null; } catch (_) {}
-          obj.liveKitVideoTrack = null;
-          obj.liveKitVideoEventTrack = null;
-          obj.liveKitVideoVisibilityHandler = null;
-          obj.liveKitVideoUnmuteHandler = null;
-          obj.tile.classList.remove('cam-live');
-        }
-        delete liveKitRemoteTracks[uid];
+        if (!obj) return;
+        const participant = participantsMap[uid];
+        const micOn = !!(participant && participant.micOn && tracks.audio && tracks.audio.readyState === 'live');
+        if (!micOn) obj.isSpeaking = false;
+        obj.tile.classList.toggle('mic-active', !!(participant && participant.micOn));
+        obj.tile.classList.toggle('speaking', !!(micOn && obj.isSpeaking));
       });
-
-      if (room) {
-        try { await room.disconnect(); } catch (_) {}
-      }
-      cerrarMezcladorAudioLiveKit();
-      liveKitConnectPromise = null;
-      liveKitSyncQueue = Promise.resolve();
-      liveKitClosing = false;
-    }
-
-    // En modo SFU, no se crea una conexión P2P por cada hermano ni otra hacia admin.
-    // El flujo de escenario (pcStage/relays) sigue intacto.
-    async function entrarSalaHermanos() {
-      const result = await entrarSalaHermanosLegacy();
-      if (inRoom && liveKitConfigurado()) await conectarLiveKitHermano();
-      return result;
     }
 
     function sincronizarConexionesHermanos() {
-      if (liveKitModoSFU()) {
-        Object.keys(peerConnections).forEach((uid) => cerrarPeerHermano(uid));
-        return;
-      }
-      return sincronizarConexionesHermanosLegacy();
+      if (!inRoom) return;
+      Object.keys(peerConnections).forEach((uid) => cerrarPeerHermano(uid));
+      sincronizarPistasLiveKitHermano();
+      conectarLiveKitHermano().catch(() => {});
     }
 
-    function iniciarAudioHaciaAdmin() {
-      if (liveKitModoSFU()) return Promise.resolve();
-      return iniciarAudioHaciaAdminLegacy();
-    }
-
-    function cerrarAudioHaciaAdmin(borrarNodo = false) {
-      return cerrarAudioHaciaAdminLegacy(borrarNodo);
-    }
+    function iniciarAudioHaciaAdmin() { return Promise.resolve(); }
+    function cerrarAudioHaciaAdmin(borrarNodo = false) { return cerrarAudioHaciaAdminLegacy(borrarNodo); }
 
     function renderizarCuadraditosHermanos() {
       renderizarCuadraditosHermanosLegacy();
-      if (liveKitModoSFU()) {
-        Object.keys(liveKitRemoteTracks).forEach(aplicarTracksLiveKitATile);
-        actualizarIndicadoresLiveKitSala();
+      Object.keys(cfSalaRemoteTracks).forEach(aplicarTracksLiveKitATile);
+      actualizarIndicadoresLiveKitSala();
+    }
+
+    function intentarReproducirAudioLiveKit(audioEl) {
+      if (audioEl && audioEl.srcObject) {
+        audioEl.muted = false;
+        audioEl.volume = 1;
+        audioEl.play().then(() => { liveKitAudioPlaybackNeedsUnlock = false; }).catch(() => { liveKitAudioPlaybackNeedsUnlock = true; });
       }
+    }
+
+    function reanudarAudioSalaPorInteraccion() {
+      if (salaVADAudioContext && salaVADAudioContext.state === 'suspended') salaVADAudioContext.resume().catch(() => {});
+      Object.values(liveKitAudioNodes).forEach((node) => { if (node && node.audioEl) intentarReproducirAudioLiveKit(node.audioEl); });
+      Object.values(tileElements).forEach((obj) => { if (obj && obj.audioEl && obj.audioEl.srcObject) intentarReproducirAudioLiveKit(obj.audioEl); });
+      if (unmuteBanner) unmuteBanner.classList.remove('visible');
+    }
+
+    function activarModoAudioLlamadaMovil() {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (_) {}
+      reanudarAudioSalaPorInteraccion();
+    }
+
+    async function entrarSalaHermanos() {
+      const result = await entrarSalaHermanosLegacy();
+      if (inRoom) {
+        sincronizarPistasLiveKitHermano().catch(() => {});
+        conectarLiveKitHermano().catch(() => {});
+      }
+      return result;
     }
 
     async function toggleMic() {
       activarModoAudioLlamadaMovil();
-      reanudarAudioSalaPorInteraccion();
       const result = await toggleMicLegacy();
-      if (myMicOn) activarModoAudioLlamadaMovil();
-      if (liveKitModoSFU()) await sincronizarPistasLiveKitHermano('audio');
+      await sincronizarPistasLiveKitHermano();
       return result;
     }
 
     async function toggleCam() {
       const result = await toggleCamLegacy();
-      if (liveKitModoSFU()) await sincronizarPistasLiveKitHermano('video');
+      await sincronizarPistasLiveKitHermano();
       return result;
     }
 
     async function voltearCamara() {
       const result = await voltearCamaraLegacy();
-      if (liveKitModoSFU()) await sincronizarPistasLiveKitHermano('video');
+      await sincronizarPistasLiveKitHermano();
       return result;
     }
 
     function aplicarPermisosEfectivos(notificar = false) {
       const result = aplicarPermisosEfectivosLegacy(notificar);
-      if (liveKitModoSFU()) sincronizarPistasLiveKitHermano();
+      sincronizarPistasLiveKitHermano().catch(() => {});
       return result;
     }
 
-    async function salirDeSala(pedirConfirmacion = false, mensajeAviso = '', fueManual = false, fueExpulsado = false) {
-      if (pedirConfirmacion && inRoom && !window.confirm('¿Deseas salir de la sala?')) return false;
-      const estabaDentro = inRoom;
-      if (!estabaDentro) {
-        if (mensajeAviso) mostrarPantallaEspera(mensajeAviso);
-        return false;
-      }
-
-      try {
-        // La confirmación ya se atendió aquí; el cierre legacy se ejecuta una
-        // sola vez y actualiza sincrónicamente la vista de espera.
-        salirDeSalaLegacy(false, mensajeAviso, fueManual, fueExpulsado);
-      } catch (error) {
-        console.error('No se pudo completar la salida normal de la sala:', error);
-        roomJoinAttempt++;
-        inRoom = false;
-        joinedSalaSessionId = null;
-        if (fueManual) exitedManually = true;
-        if (fueExpulsado) kickedFromRoom = true;
-        if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
-        try { liberarWakeLock(); } catch (_) {}
-        try { detenerDispositivosLocales(); } catch (_) {}
-        try { mostrarPantallaEspera(mensajeAviso || 'Has salido de la sala.'); } catch (_) {}
-      }
-
-      if (!inRoom) {
-        try { await cerrarLiveKitHermano(); } catch (error) {
-          console.warn('No se pudo cerrar LiveKit limpiamente:', error);
-        }
-        // La pantalla de espera queda como destino incluso si falla el cierre
-        // de un transporte secundario.
-        mostrarPantallaEspera(mensajeAviso || '');
-        return true;
-      }
-      return false;
+    async function cerrarLiveKitHermano() {
+      ++cfSalaPublisherRevision;
+      ++cfSalaSubscriberRevision;
+      cfSalaPublisherDesiredKey = null;
+      cfSalaSubscriberDesiredKey = null;
+      await Promise.all([realtimeSfuSalaClosePublisher(false), realtimeSfuSalaCloseSubscriber()]);
+      liveKitConnected = false;
+      liveKitRoom = null;
     }
-    window.salirDeSala = salirDeSala;
 
-    // El botón de salida usa un listener único (sin depender del atributo
-    // inline) y realiza una salida real de un solo toque.
-    const leaveBtnElement = document.getElementById('leaveBtn');
-    if (leaveBtnElement) {
-      leaveBtnElement.removeAttribute('onclick');
-      leaveBtnElement.onclick = null;
-      leaveBtnElement.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        salirDeSala(false, 'Has salido de la sala.', true, false).catch((error) => {
-          console.error('Error al salir de la sala:', error);
-          inRoom = false;
-          exitedManually = true;
-          mostrarPantallaEspera('Has salido de la sala.');
-        });
-      }, true);
+    function salirDeSala(pedirConfirmacion = false, mensajeAviso = '', fueManual = false, fueExpulsado = false) {
+      const estabaDentro = inRoom;
+      const result = salirDeSalaLegacy(pedirConfirmacion, mensajeAviso, fueManual, fueExpulsado);
+      if (estabaDentro && !inRoom) cerrarLiveKitHermano();
+      return result;
     }
 
     window.addEventListener('online', () => {
-      if (inRoom && liveKitModoSFU() && (!liveKitRoom || !liveKitConnected)) {
+      if (inRoom) {
+        sincronizarPistasLiveKitHermano().catch(() => {});
         conectarLiveKitHermano().catch(() => {});
       }
     });
@@ -5287,6 +4185,5 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
     window.addEventListener('beforeunload', () => { cerrarLiveKitHermano(); });
 
   </script>
-  <div id="reactionFloatLayer" aria-live="off"></div>
 </body>
 </html>
