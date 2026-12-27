@@ -2517,17 +2517,6 @@
       }
     }
 
-    function trazarRectRedondeado(ctx, x, y, w, h, r) {
-      const radio = Math.min(r, w / 2, h / 2);
-      ctx.beginPath();
-      ctx.moveTo(x + radio, y);
-      ctx.arcTo(x + w, y, x + w, y + h, radio);
-      ctx.arcTo(x + w, y + h, x, y + h, radio);
-      ctx.arcTo(x, y + h, x, y, radio);
-      ctx.arcTo(x, y, x + w, y, radio);
-      ctx.closePath();
-    }
-
     function dibujarCuadroCompositor() {
       if (!compositeCanvas || !compositeConfig) return;
       const ctx = compositeCanvas.getContext('2d');
@@ -2535,31 +2524,28 @@
 
       const W = compositeCanvas.width;
       const H = compositeCanvas.height;
-      const pad = Math.round(W * 0.012);
-      const gap = Math.round(W * 0.012);
-      const camW = Math.round(W * 0.24);
-      // Cuando un hermano comparte pantalla y la cámara lateral es
-      // la del administrador, colocar la pantalla amplia a la izquierda
-      // y la cámara vertical a la derecha, como en la distribución solicitada.
-      const screenX = pad;
-      const screenY = pad;
-      const screenW = W - (pad * 2) - gap - camW;
-      const screenH = H - (pad * 2);
+      // Composición panorámica: pantalla 16:9 a la izquierda y cámara vertical
+      // 9:16 a la derecha. Las dos áreas son rectangulares, sin marcos redondeados.
+      const gap = Math.max(8, Math.round(H * 0.02));
+      const camW = Math.round(H * 9 / 16);
+      const screenX = 0;
+      const screenY = 0;
+      const screenW = Math.max(1, W - camW - gap);
+      const screenH = H;
 
-      ctx.fillStyle = '#0d0609';
+      ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
-      ctx.save();
-      trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
-      ctx.fillStyle = '#000000';
-      ctx.fill();
-      ctx.clip();
-
+      // Pantalla compartida: contiene la imagen completa y deja barras laterales
+      // cuando la proporción de la fuente no coincide con el área 16:9.
       const sEl = compositeConfig.screenEl;
       if (sEl && sEl.readyState >= 2 && sEl.videoWidth > 0 && sEl.videoHeight > 0) {
         const sRatio = sEl.videoWidth / sEl.videoHeight;
         const boxRatio = screenW / screenH;
-        let dw = screenW, dh = screenH, dx = screenX, dy = screenY;
+        let dw = screenW;
+        let dh = screenH;
+        let dx = screenX;
+        let dy = screenY;
         if (sRatio > boxRatio) {
           dh = screenW / sRatio;
           dy = screenY + (screenH - dh) / 2;
@@ -2569,30 +2555,23 @@
         }
         ctx.drawImage(sEl, dx, dy, dw, dh);
       }
-      ctx.restore();
 
-      ctx.save();
-      trazarRectRedondeado(ctx, screenX, screenY, screenW, screenH, 14);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-
-      const camX = screenX + screenW + gap;
-      const camH = Math.min(screenH, Math.round(camW * 1.32));
-      const camY = Math.round((H - camH) / 2);
-
-      ctx.save();
-      trazarRectRedondeado(ctx, camX, camY, camW, camH, 16);
+      // Separación negra recta entre pantalla y cámara.
+      const camX = screenW + gap;
+      const camY = 0;
+      const camH = H;
       ctx.fillStyle = '#000000';
-      ctx.fill();
-      ctx.clip();
+      ctx.fillRect(camX, camY, camW, camH);
 
+      // Cámara vertical completa: no se recorta ni se redondean sus esquinas.
       const cEl = compositeConfig.camEl;
       if (cEl && cEl.readyState >= 2 && cEl.videoWidth > 0 && cEl.videoHeight > 0) {
         const cRatio = cEl.videoWidth / cEl.videoHeight;
         const boxRatio = camW / camH;
-        let dw = camW, dh = camH, dx = camX, dy = camY;
+        let dw = camW;
+        let dh = camH;
+        let dx = camX;
+        let dy = camY;
         if (cRatio > boxRatio) {
           dh = camW / cRatio;
           dy = camY + (camH - dh) / 2;
@@ -2603,32 +2582,24 @@
         ctx.drawImage(cEl, dx, dy, dw, dh);
       }
 
+      // Etiqueta rectangular discreta, sin bordes ni esquinas redondeadas.
       if (compositeConfig.camLabel) {
         const lbl = compositeConfig.camLabel;
         ctx.font = '600 ' + Math.round(W * 0.0135) + 'px Inter, system-ui, sans-serif';
-        const textW = Math.min(camW - 26, ctx.measureText(lbl).width);
-        const pillW = textW + 18;
-        const pillH = Math.round(H * 0.042);
-        const pillX = camX + 10;
-        const pillY = camY + camH - pillH - 10;
+        const maxTextW = Math.max(40, camW - 20);
+        const textW = Math.min(maxTextW, ctx.measureText(lbl).width);
+        const labelW = Math.min(camW - 12, textW + 16);
+        const labelH = Math.max(22, Math.round(H * 0.042));
+        const labelX = camX + 6;
+        const labelY = camY + camH - labelH - 6;
 
-        trazarRectRedondeado(ctx, pillX, pillY, pillW, pillH, 8);
-        ctx.fillStyle = 'rgba(18, 7, 11, 0.78)';
-        ctx.fill();
-
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
+        ctx.fillRect(labelX, labelY, labelW, labelH);
         ctx.fillStyle = '#ffffff';
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'left';
-        ctx.fillText(lbl, pillX + 9, pillY + pillH / 2, camW - 26);
+        ctx.fillText(lbl, labelX + 8, labelY + labelH / 2, maxTextW - 8);
       }
-      ctx.restore();
-
-      ctx.save();
-      trazarRectRedondeado(ctx, camX, camY, camW, camH, 16);
-      ctx.strokeStyle = 'rgba(251, 113, 133, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
     }
 
     function detenerCompositorPantalla() {
@@ -2748,8 +2719,8 @@
       compositeKey = config.key;
 
       if (!compositeCanvas) compositeCanvas = document.createElement('canvas');
-      compositeCanvas.width = isMobileDevice ? 960 : 1280;
-      compositeCanvas.height = isMobileDevice ? 540 : 720;
+      compositeCanvas.width = isMobileDevice ? 960 : 1440;
+      compositeCanvas.height = isMobileDevice ? 406 : 610;
 
       dibujarCuadroCompositor();
 
