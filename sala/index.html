@@ -997,24 +997,24 @@
     }
 
 
-    /* Pantalla compartida en escritorio: aprovechar todo el escenario disponible.
-       Contain conserva la composición completa y deja las barras laterales cuando
-       la proporción del monitor lo requiere; no recorta ni estira la cámara vertical. */
+    /* La composición panorámica llega ya encuadrada desde admin.html.
+       El marco adopta su proporción real, sin esquinas redondeadas ni borde decorativo. */
     @media (min-width: 769px) {
       .stage-wrap.adaptive-screen-wrap {
         background: #000;
-        align-items: stretch;
-        justify-content: stretch;
+        align-items: center;
+        justify-content: center;
       }
       .stage-card.adaptive-screen-fit {
-        flex: 1 1 auto !important;
-        width: 100% !important;
-        height: 100% !important;
+        flex: 0 0 auto !important;
         max-width: 100%;
         max-height: 100%;
         min-width: 0;
         min-height: 0;
         overflow: hidden;
+        border-radius: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
       }
       .stage-card.adaptive-screen-fit #stageVideo {
         display: block;
@@ -1248,10 +1248,9 @@
     stageVideo.volume = 1;
     if (typeof stageVideo.setSinkId === 'function') stageVideo.setSinkId('default').catch(() => {});
 
-    // En escritorio, la transmisión de pantalla ocupa todo el espacio disponible.
-    // Se usa contain para conservar completa la composición (pantalla + cámara),
-    // evitando recortes o deformaciones; las barras quedan en los laterales cuando
-    // la proporción del monitor es más panorámica que la transmisión.
+    // En escritorio, adapta el marco a la composición panorámica que envía admin:
+    // pantalla horizontal completa a la izquierda y cámara vertical rectangular a la derecha.
+    // El video conserva su proporción real, por lo que no aparecen bandas dentro de la imagen.
     let stageFitRaf = 0;
     let stageWrapResizeObserver = null;
     function ajustarMarcoEscenarioCompartido() {
@@ -1262,20 +1261,37 @@
 
         const desktop = window.matchMedia('(min-width: 769px)').matches;
         const screenMode = stageCard.classList.contains('stage-screen-mode');
-        if (!desktop || !screenMode) {
+        const videoRatio = (stageVideo.videoWidth > 0 && stageVideo.videoHeight > 0)
+          ? stageVideo.videoWidth / stageVideo.videoHeight
+          : 0;
+        const panoramicComposite = screenMode && videoRatio >= 2.05;
+
+        if (!desktop || !panoramicComposite) {
           stageCard.classList.remove('adaptive-screen-fit');
           stageWrap.classList.remove('adaptive-screen-wrap');
           stageCard.style.removeProperty('width');
           stageCard.style.removeProperty('height');
           stageCard.style.removeProperty('flex');
+          stageCard.style.removeProperty('aspect-ratio');
           return;
         }
 
         stageCard.classList.add('adaptive-screen-fit');
         stageWrap.classList.add('adaptive-screen-wrap');
-        stageCard.style.removeProperty('width');
-        stageCard.style.removeProperty('height');
-        stageCard.style.removeProperty('flex');
+
+        const availableW = Math.max(1, stageWrap.clientWidth);
+        const availableH = Math.max(1, stageWrap.clientHeight);
+        let cardW = availableW;
+        let cardH = cardW / videoRatio;
+        if (cardH > availableH) {
+          cardH = availableH;
+          cardW = cardH * videoRatio;
+        }
+
+        stageCard.style.width = Math.floor(cardW) + 'px';
+        stageCard.style.height = Math.floor(cardH) + 'px';
+        stageCard.style.flex = '0 0 auto';
+        stageCard.style.aspectRatio = String(videoRatio);
       });
     }
 
