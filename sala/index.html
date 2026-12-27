@@ -997,20 +997,27 @@
     }
 
 
-    /* Marco adaptable exclusivo para pantalla compartida en escritorio.
-       El fondo negro integra las pequeñas zonas libres y evita recortar la cámara. */
+    /* Pantalla compartida en escritorio: aprovechar todo el escenario disponible.
+       Contain conserva la composición completa y deja las barras laterales cuando
+       la proporción del monitor lo requiere; no recorta ni estira la cámara vertical. */
     @media (min-width: 769px) {
       .stage-wrap.adaptive-screen-wrap {
         background: #000;
-        align-items: center;
-        justify-content: center;
+        align-items: stretch;
+        justify-content: stretch;
       }
       .stage-card.adaptive-screen-fit {
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        height: 100% !important;
         max-width: 100%;
         max-height: 100%;
+        min-width: 0;
+        min-height: 0;
         overflow: hidden;
       }
       .stage-card.adaptive-screen-fit #stageVideo {
+        display: block;
         width: 100%;
         height: 100%;
         object-fit: contain !important;
@@ -1241,10 +1248,10 @@
     stageVideo.volume = 1;
     if (typeof stageVideo.setSinkId === 'function') stageVideo.setSinkId('default').catch(() => {});
 
-    // En escritorio, el escenario compartido se presenta en un marco ligeramente
-    // panorámico para que las franjas del contenido queden a los lados, como en
-    // la vista de administración. Se conserva contain: nunca recorta la pantalla
-    // ni las franjas laterales propias de la cámara vertical.
+    // En escritorio, la transmisión de pantalla ocupa todo el espacio disponible.
+    // Se usa contain para conservar completa la composición (pantalla + cámara),
+    // evitando recortes o deformaciones; las barras quedan en los laterales cuando
+    // la proporción del monitor es más panorámica que la transmisión.
     let stageFitRaf = 0;
     let stageWrapResizeObserver = null;
     function ajustarMarcoEscenarioCompartido() {
@@ -1264,28 +1271,11 @@
           return;
         }
 
-        const availableW = stageWrap.clientWidth;
-        const availableH = stageWrap.clientHeight;
-        if (availableW < 10 || availableH < 10) return;
-
-        const sourceRatio = (stageVideo.videoWidth > 0 && stageVideo.videoHeight > 0)
-          ? stageVideo.videoWidth / stageVideo.videoHeight
-          : (16 / 9);
-        // Un margen moderado sobre la proporción de origen crea barras laterales
-        // discretas; la proporción nunca fuerza un recorte ni estira la imagen.
-        const targetRatio = Math.max(1.90, sourceRatio * 1.06);
-        let fittedW = availableW;
-        let fittedH = fittedW / targetRatio;
-        if (fittedH > availableH) {
-          fittedH = availableH;
-          fittedW = fittedH * targetRatio;
-        }
-
         stageCard.classList.add('adaptive-screen-fit');
         stageWrap.classList.add('adaptive-screen-wrap');
-        stageCard.style.width = Math.round(fittedW) + 'px';
-        stageCard.style.height = Math.round(fittedH) + 'px';
-        stageCard.style.flex = '0 0 auto';
+        stageCard.style.removeProperty('width');
+        stageCard.style.removeProperty('height');
+        stageCard.style.removeProperty('flex');
       });
     }
 
@@ -3753,22 +3743,8 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
     const liveKitRemoteTracks = Object.create(null);
     let liveKitActiveSpeakerIds = new Set();
     let liveKitAudioPlaybackNeedsUnlock = false;
-    // Evita que los reintentos repetidos vuelvan a mostrar indefinidamente
-    // el aviso de reconexión. Se restablece cuando LiveKit recupera conexión.
-    let liveKitReconnectNoticeShown = false;
     const liveKitAudioNodes = Object.create(null);
 
-    function limpiarAvisoReconectarLiveKit() {
-      if (toastEl && /Reconectando audio y video/i.test(toastEl.textContent || '')) {
-        if (toastTimer) {
-          clearTimeout(toastTimer);
-          toastTimer = null;
-        }
-        toastEl.classList.remove('show');
-        toastEl.textContent = '';
-      }
-      liveKitReconnectNoticeShown = false;
-    }
     // Una baja momentánea de suscripción no debe apagar la imagen; se espera a
     // que LiveKit re-suscriba o confirme que la publicación realmente terminó.
     const liveKitTrackUnsubTimers = Object.create(null);
@@ -4279,7 +4255,6 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
               clearTimeout(liveKitReconnectTimer);
               liveKitReconnectTimer = null;
             }
-            limpiarAvisoReconectarLiveKit();
             setTimeout(reconciliarSuscripcionesRemotas, 250);
             sincronizarPistasLiveKitHermano();
           });
@@ -4320,7 +4295,6 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
           clearTimeout(liveKitReconnectTimer);
           liveKitReconnectTimer = null;
         }
-        limpiarAvisoReconectarLiveKit();
         liveKitClosing = false;
         programarReconciliacionParticipanteLiveKit(room, null);
         // Si se estaba usando P2P como respaldo durante una caída temporal,
@@ -4355,12 +4329,6 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
         liveKitConnectPromise = null;
         sincronizarConexionesHermanosLegacy();
         iniciarAudioHaciaAdminLegacy();
-        // El aviso se muestra una sola vez por ciclo de caída; los reintentos
-        // posteriores son silenciosos y no reinician el temporizador del toast.
-        if (!liveKitReconnectNoticeShown) {
-          mostrarToast('Reconectando audio y video…', 2200);
-          liveKitReconnectNoticeShown = true;
-        }
         // Un fallo puntual de red/token/SDK no debe dejar al primer hermano
         // atrapado en el modo alternativo hasta que recargue la página.
         if (inRoom && !liveKitReconnectTimer) {
