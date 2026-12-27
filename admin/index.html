@@ -1347,6 +1347,50 @@
       font-weight: 800;
       font-size: 12px !important;
     }
+
+
+    /* Colores pastel sincronizados por sesión para hermanos con cámara apagada. */
+    .admin-brothers-panel .hermano-tile {
+      background: var(--tile-pastel, radial-gradient(circle at 50% 35%, #241017 0%, #14080c 100%));
+    }
+    .admin-brothers-panel .hermano-tile:not(.cam-live) .hermano-avatar {
+      background: rgba(255,255,255,.46);
+      border-color: rgba(255,255,255,.62);
+      color: rgba(35,31,42,.9);
+    }
+    #reactionFloatLayer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    .reaction-float-bubble {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border: 1px solid rgba(255,255,255,.58);
+      border-radius: 999px;
+      color: #403044;
+      background: linear-gradient(135deg, rgba(250,235,247,.97), rgba(229,239,255,.97));
+      box-shadow: 0 8px 28px rgba(0,0,0,.24);
+      white-space: nowrap;
+      transform: translate(-50%, 0);
+      animation: reactionFloatUp 2.15s cubic-bezier(.18,.68,.28,1) forwards;
+      will-change: transform, opacity;
+    }
+    .reaction-float-emoji { font-size: 28px; line-height: 1; }
+    .reaction-float-text { font-size: 16px !important; font-weight: 800; }
+    .reaction-float-sender { font-size: 10px !important; font-weight: 700; opacity: .72; }
+    @keyframes reactionFloatUp {
+      0% { opacity: 0; transform: translate(-50%, 12px) scale(.78); }
+      12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+      72% { opacity: 1; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -96px) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -152px) scale(.94); }
+    }
+
   </style>
 </head>
 <body>
@@ -4637,6 +4681,7 @@
     let salaAudioEnabled = true;
     const salaVoiceConnections = {};
     const salaAdminTileElements = {};
+    const salaSeenReactionIdsAdmin = Object.create(null);
     let salaVADAudioContext = null;
     let salaVADTimer = null;
 
@@ -4948,6 +4993,7 @@
         return (a[1].joinedAt || 0) - (b[1].joinedAt || 0);
       });
       countEl.textContent = String(entries.length);
+      const coloresPastel = calcularColoresPastelParticipantes(salaParticipantsMap, salaConfigState.sessionId);
 
       Object.keys(salaAdminTileElements).forEach((uid) => {
         if (!salaParticipantsMap[uid]) {
@@ -4967,6 +5013,7 @@
 
       entries.forEach(([uid, data]) => {
         const obj = salaAdminTileElements[uid] || crearTileHermanoAdmin(uid, data);
+        if (coloresPastel[uid]) obj.tile.style.setProperty('--tile-pastel', coloresPastel[uid]);
         const micOn = !!data.micOn;
         const voiceEntry = salaVoiceConnections[uid];
         const speaking = !!(voiceEntry && voiceEntry.isSpeaking);
@@ -5284,6 +5331,85 @@
       }, 2200);
     }
 
+    const COLORES_PASTEL_HERMANOS = [
+      '#F6D5E5', '#D7E8FA', '#D9F0E3', '#FCE6C8', '#E6DDF8', '#F7D9D2',
+      '#D5EEF0', '#F4E0F2', '#E9EDC9', '#DCE1FA', '#F8E2C9', '#D5E8D8',
+      '#F2D8DE', '#D6E9F4', '#E8DFF0', '#F5EACB', '#D4EDE8', '#F3DCEB',
+      '#DDEAD0', '#D8E0F2', '#F6DFD0', '#DBEBF7', '#EBDCF7', '#E1EFD9',
+      '#F4D8C9', '#D4E6E1', '#E8E4C8', '#DFD9F4', '#F5E0E5', '#D7E6EA',
+      '#E8E0D3', '#DCEBD9', '#F1DCE0', '#D9E1F5', '#E5E8D1', '#F3E1D2'
+    ];
+
+    function calcularColoresPastelParticipantes(mapa, sessionId) {
+      const ids = Object.keys(mapa || {}).sort((a, b) => {
+        const ta = Number((mapa[a] && mapa[a].joinedAt) || 0);
+        const tb = Number((mapa[b] && mapa[b].joinedAt) || 0);
+        return ta - tb || a.localeCompare(b);
+      });
+      let seed = 2166136261;
+      const seedText = String(sessionId || 'sala-cuerpo-de-cristo');
+      for (let i = 0; i < seedText.length; i++) {
+        seed ^= seedText.charCodeAt(i);
+        seed = Math.imul(seed, 16777619) >>> 0;
+      }
+      const colores = COLORES_PASTEL_HERMANOS.slice();
+      let state = seed >>> 0;
+      const random = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return state / 4294967296;
+      };
+      for (let i = colores.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [colores[i], colores[j]] = [colores[j], colores[i]];
+      }
+      const result = Object.create(null);
+      ids.forEach((uid, index) => {
+        if (index < colores.length) result[uid] = colores[index];
+        else result[uid] = `hsl(${((seed % 360) + index * 137.508) % 360} 62% 84%)`;
+      });
+      return result;
+    }
+
+    function mostrarReaccionFlotanteAdmin(uid, nombre) {
+      let layer = document.getElementById('reactionFloatLayer');
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'reactionFloatLayer';
+        document.body.appendChild(layer);
+      }
+      const tileObj = salaAdminTileElements[uid];
+      const tile = tileObj && tileObj.tile;
+      const rect = tile && tile.isConnected ? tile.getBoundingClientRect() : null;
+      const bubble = document.createElement('div');
+      bubble.className = 'reaction-float-bubble';
+      bubble.style.left = Math.round(rect ? rect.left + rect.width * (0.42 + Math.random() * 0.16) : window.innerWidth * 0.5) + 'px';
+      bubble.style.top = Math.round(rect ? rect.top + rect.height * 0.64 : window.innerHeight * 0.68) + 'px';
+      bubble.style.setProperty('--reaction-drift', (Math.round(Math.random() * 48) - 24) + 'px');
+      const emoji = document.createElement('span');
+      emoji.className = 'reaction-float-emoji';
+      emoji.textContent = '🙌';
+      const text = document.createElement('span');
+      text.className = 'reaction-float-text';
+      text.textContent = '¡Amén!';
+      const sender = document.createElement('small');
+      sender.className = 'reaction-float-sender';
+      sender.textContent = nombre || 'Hermano';
+      bubble.append(emoji, text, sender);
+      layer.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 2300);
+    }
+
+    function procesarReaccionParticipanteAdmin(uid, participantData) {
+      const reaction = participantData && participantData.lastReaction;
+      if (!reaction || reaction.type !== 'amen' || !reaction.id) return;
+      if (reaction.sessionId && salaConfigState.sessionId && reaction.sessionId !== salaConfigState.sessionId) return;
+      if (salaSeenReactionIdsAdmin[uid] === reaction.id) return;
+      salaSeenReactionIdsAdmin[uid] = reaction.id;
+      const age = ahoraServidor() - Number(reaction.createdAt || 0);
+      if (age < -5000 || age > 25000) return;
+      mostrarReaccionFlotanteAdmin(uid, participantData.name || reaction.name || 'Hermano');
+    }
+
     function iniciarGestionSala() {
       if (salaGestionIniciada || !db) return;
       salaGestionIniciada = true;
@@ -5319,6 +5445,7 @@
 
         Object.entries(raw).forEach(([uid, data]) => {
           if (!data || data.kicked) return;
+          procesarReaccionParticipanteAdmin(uid, data);
           const inactivoMs = data.lastSeen ? (ahora - data.lastSeen) : 0;
           if (inactivoMs < 30000) {
             activos[uid] = data;
@@ -6055,5 +6182,6 @@ const LIVEKIT_URL = 'wss://iglesia-2tez9i66.livekit.cloud';
     window.addEventListener('beforeunload', () => { cerrarLiveKitAdmin(); });
 
   </script>
+  <div id="reactionFloatLayer" aria-live="off"></div>
 </body>
 </html>
