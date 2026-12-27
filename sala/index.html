@@ -4647,32 +4647,114 @@
       }
     }
 
+    // El render de participantes llama esta función al aparecer una pista SFU.
+    // En la conversión anterior quedó la llamada, pero no la función, y el
+    // ReferenceError interrumpía el render justo cuando llegaba la cámara remota.
+    function actualizarVisibilidadVideoLiveKitTile(uid, expectedTrack = null) {
+      const tracks = liveKitRemoteTracks[uid];
+      const obj = tileElements[uid];
+      if (!tracks || !obj || !obj.video || !tracks.video) return;
+      const compatTrack = tracks.video;
+      if (expectedTrack && compatTrack !== expectedTrack) return;
+      const mediaTrack = compatTrack.mediaStreamTrack || compatTrack;
+      const participant = participantsMap[uid];
+      const tieneFotograma = !!(
+        participant && participant.camOn && mediaTrack &&
+        mediaTrack.readyState === 'live' && !mediaTrack.muted &&
+        obj.video.readyState >= 2 && obj.video.videoWidth > 0 && obj.video.videoHeight > 0
+      );
+      obj.tile.classList.toggle('cam-live', tieneFotograma);
+      if (tieneFotograma && obj.video.paused) obj.video.play().catch(() => {});
+    }
+
     function realtimeSfuSalaAttachTrack(uid, kind, track) {
+      if (!track || track.readyState === 'ended') return;
       realtimeSfuSalaUpdateCompatTrack(uid, kind, track);
+      // El tile puede crearse después del evento ontrack; pintar antes de adjuntar.
       renderizarCuadraditosHermanosLegacy();
       const obj = tileElements[uid];
       if (!obj) return;
+
       if (kind === 'video') {
-        const stream = new MediaStream([track]);
         obj.video.muted = true;
+        obj.video.defaultMuted = true;
+        obj.video.autoplay = true;
         obj.video.playsInline = true;
-        obj.video.srcObject = stream;
-        track.onunmute = () => { obj.video.play().catch(() => {}); obj.tile.classList.add('cam-live'); };
-        track.onmute = () => obj.tile.classList.remove('cam-live');
-        track.onended = () => { obj.tile.classList.remove('cam-live'); if (obj.video.srcObject) obj.video.srcObject = null; };
-        obj.video.onloadeddata = () => { if (track.readyState === 'live') obj.tile.classList.add('cam-live'); };
-        obj.video.play().catch(() => {});
-        if (track.readyState === 'live' && !track.muted) obj.tile.classList.add('cam-live');
-      } else {
-        if (obj.audioEl) {
-          obj.audioEl.autoplay = true;
-          obj.audioEl.playsInline = true;
-          obj.audioEl.volume = 1;
-          obj.audioEl.srcObject = new MediaStream([track]);
+        obj.video.setAttribute('autoplay', '');
+        obj.video.setAttribute('muted', '');
+        obj.video.setAttribute('playsinline', '');
+        obj.video.setAttribute('webkit-playsinline', '');
+
+        // Reutiliza el MediaStream y no vuelve a asignar srcObject en cada
+        // heartbeat de Firebase; así no reinicia el decodificador del celular.
+        let stream = obj.cfSfuVideoStream;
+        if (!stream) {
+          stream = new MediaStream();
+          obj.cfSfuVideoStream = stream;
+        }
+        stream.getVideoTracks().forEach((existing) => {
+          if (existing !== track) stream.removeTrack(existing);
+        });
+        if (!stream.getVideoTracks().includes(track)) stream.addTrack(track);
+        if (obj.video.srcObject !== stream) obj.video.srcObject = stream;
+
+        if (obj.cfSfuVideoTrack !== track) {
+          if (obj.cfSfuVideoTrack && obj.cfSfuVideoHandlers) {
+            ['unmute', 'mute', 'ended'].forEach((name) => {
+              obj.cfSfuVideoTrack.removeEventListener(name, obj.cfSfuVideoHandlers.refresh);
+            });
+          }
+          const refresh = () => actualizarVisibilidadVideoLiveKitTile(
+            uid, liveKitRemoteTracks[uid] && liveKitRemoteTracks[uid].video
+          );
+          obj.cfSfuVideoTrack = track;
+          obj.cfSfuVideoHandlers = { refresh };
+          ['unmute', 'mute', 'ended'].forEach((name) => track.addEventListener(name, refresh));
+        }
+
+        if (obj.cfSfuVideoElementHandler) {
+          ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'].forEach((name) => {
+            obj.video.removeEventListener(name, obj.cfSfuVideoElementHandler);
+          });
+        }
+        const refreshFrame = () => actualizarVisibilidadVideoLiveKitTile(
+          uid, liveKitRemoteTracks[uid] && liveKitRemoteTracks[uid].video
+        );
+        obj.cfSfuVideoElementHandler = refreshFrame;
+        ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'].forEach((name) => {
+          obj.video.addEventListener(name, refreshFrame);
+        });
+        if (obj.video.paused) obj.video.play().then(refreshFrame).catch(refreshFrame);
+        else refreshFrame();
+        if (typeof obj.video.requestVideoFrameCallback === 'function' && !obj.cfSfuFrameCheckPending) {
+          obj.cfSfuFrameCheckPending = true;
+          obj.video.requestVideoFrameCallback(() => {
+            obj.cfSfuFrameCheckPending = false;
+            refreshFrame();
+          });
+        }
+      } else if (kind === 'audio' && obj.audioEl) {
+        obj.audioEl.autoplay = true;
+        obj.audioEl.playsInline = true;
+        obj.audioEl.volume = 1;
+        if (obj.cfSfuAudioTrack !== track) {
+          let audioStream = obj.cfSfuAudioStream;
+          if (!audioStream) {
+            audioStream = new MediaStream();
+            obj.cfSfuAudioStream = audioStream;
+          }
+          audioStream.getAudioTracks().forEach((existing) => {
+            if (existing !== track) audioStream.removeTrack(existing);
+          });
+          if (!audioStream.getAudioTracks().includes(track)) audioStream.addTrack(track);
+          if (obj.audioEl.srcObject !== audioStream) obj.audioEl.srcObject = audioStream;
+          obj.cfSfuAudioTrack = track;
           liveKitAudioNodes[uid] = { audioEl: obj.audioEl, track };
+          iniciarDetectorVozTile(uid, track);
+        }
+        if (obj.audioEl.paused) {
           obj.audioEl.play().catch(() => { liveKitAudioPlaybackNeedsUnlock = true; });
         }
-        iniciarDetectorVozTile(uid, track);
       }
     }
 
@@ -4680,8 +4762,22 @@
       Object.entries(cfSalaRemoteTracks).forEach(([uid, tracks]) => {
         const obj = tileElements[uid];
         if (obj) {
-          if (tracks.video && obj.video.srcObject) { obj.video.pause(); obj.video.srcObject = null; obj.tile.classList.remove('cam-live'); }
-          if (tracks.audio && obj.audioEl) { obj.audioEl.pause(); obj.audioEl.srcObject = null; }
+          if (tracks.video && obj.video.srcObject) {
+            obj.video.pause();
+            obj.video.srcObject = null;
+            obj.cfSfuVideoStream = null;
+            obj.cfSfuVideoTrack = null;
+            obj.cfSfuVideoHandlers = null;
+            obj.cfSfuVideoElementHandler = null;
+            obj.cfSfuFrameCheckPending = false;
+            obj.tile.classList.remove('cam-live');
+          }
+          if (tracks.audio && obj.audioEl) {
+            obj.audioEl.pause();
+            obj.audioEl.srcObject = null;
+            obj.cfSfuAudioStream = null;
+            obj.cfSfuAudioTrack = null;
+          }
           limpiarDetectorVozTile(uid);
         }
         delete liveKitRemoteTracks[uid];
