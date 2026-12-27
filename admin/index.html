@@ -2538,6 +2538,9 @@
       const pad = Math.round(W * 0.012);
       const gap = Math.round(W * 0.012);
       const camW = Math.round(W * 0.24);
+      // Cuando un hermano comparte pantalla y la cámara lateral es
+      // la del administrador, colocar la pantalla amplia a la izquierda
+      // y la cámara vertical a la derecha, como en la distribución solicitada.
       const screenX = pad;
       const screenY = pad;
       const screenW = W - (pad * 2) - gap - camW;
@@ -4654,7 +4657,7 @@
 
     // --- GESTIÓN DE SALA DE HERMANOS (/sala/index.html) + ESCENARIO EN VIVO SIN NECESIDAD DE LIVE ---
     let salaGestionIniciada = false;
-    let salaConfigState = { open: false, allowMic: true, allowCam: true, createdBy: null };
+    let salaConfigState = { open: false, allowMic: true, allowCam: true, createdBy: null, sessionId: null };
     let salaParticipantsMap = {};
     let isSalaBroadcaster = false;
     let salaStageHeartbeatTimer = null;
@@ -5321,10 +5324,11 @@
             open: !!val.open,
             allowMic: val.allowMic !== undefined ? !!val.allowMic : true,
             allowCam: val.allowCam !== undefined ? !!val.allowCam : true,
-            createdBy: val.createdBy || null
+            createdBy: val.createdBy || null,
+            sessionId: val.sessionId || null
           };
         } else {
-          salaConfigState = { open: false, allowMic: true, allowCam: true, createdBy: null };
+          salaConfigState = { open: false, allowMic: true, allowCam: true, createdBy: null, sessionId: null };
         }
         evaluarHostStageSala();
         renderizarPanelSala();
@@ -5391,28 +5395,38 @@
             db.ref('sala/stageLinks').remove(),
             db.ref('sala/adminAudio').remove()
           ]);
+          const sessionId = 'sala_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
           salaConfigState = {
             open: true,
             allowMic: !!salaConfigState.allowMic,
             allowCam: !!salaConfigState.allowCam,
-            createdBy: myAdminId
+            createdBy: myAdminId,
+            sessionId
           };
+          const openedAt = ahoraServidor();
           await db.ref('sala/config').set({
             open: true,
             allowMic: !!salaConfigState.allowMic,
             allowCam: !!salaConfigState.allowCam,
             createdBy: myAdminId,
+            sessionId,
             createdByName: myDisplayName || 'Admin',
-            createdAt: ahoraServidor(),
-            updatedAt: ahoraServidor()
+            createdAt: openedAt,
+            updatedAt: openedAt,
+            closedAt: null
           });
           await iniciarStageSalaAdmin();
         } else {
           if (!confirm('¿Deseas cerrar la sala de hermanos? Todos los participantes serán desconectados.')) return;
           detenerStageSalaAdmin(true);
+          const closedAt = ahoraServidor();
+          const closeId = 'cierre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
           await db.ref('sala/config').update({
             open: false,
-            updatedAt: ahoraServidor()
+            sessionId: null,
+            closedAt,
+            closeId,
+            updatedAt: closedAt
           });
           await Promise.all([
             db.ref('sala/participants').remove(),
