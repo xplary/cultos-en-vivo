@@ -1351,7 +1351,155 @@
         -webkit-backdrop-filter: blur(5px);
       }
     }
-</style>
+
+
+    /* Ajustes finales de presentación: barra discreta, controles centrados sin admin
+       y tarjetas pastel en degradado sobrio. No altera la lógica multimedia. */
+    header {
+      position: relative !important;
+      inset: auto !important;
+      display: flex !important;
+      width: 100% !important;
+      height: 42px !important;
+      min-height: 42px !important;
+      padding: 0 14px !important;
+      margin: 0 !important;
+      background: #0e070a !important;
+      border: 0 !important;
+      border-bottom: 1px solid rgba(225, 190, 202, 0.07) !important;
+      box-shadow: none !important;
+      pointer-events: auto !important;
+      z-index: 40 !important;
+    }
+    .header-left {
+      position: static !important;
+      display: flex !important;
+      width: auto !important;
+      max-width: none !important;
+      flex: 1 1 auto !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      gap: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      opacity: 1 !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .header-left h1 {
+      font-family: 'Cinzel', Georgia, serif !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      letter-spacing: .075em !important;
+      line-height: 1 !important;
+      text-transform: none !important;
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      background-clip: initial !important;
+      -webkit-text-fill-color: rgba(235, 215, 222, .72) !important;
+      color: rgba(235, 215, 222, .72) !important;
+    }
+    .header-left .sala-tag { display: none !important; }
+    .header-right {
+      position: static !important;
+      display: flex !important;
+      align-items: center !important;
+      margin-left: auto !important;
+      pointer-events: auto !important;
+    }
+
+    /* En la vista sin administrador, los controles se anclan al centro del
+       workspace y no dependen del ancho flex heredado de .stage-column. */
+    .workspace.participants-only .stage-column {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-end !important;
+      align-items: stretch !important;
+      z-index: 20 !important;
+      pointer-events: none !important;
+    }
+    .workspace.participants-only .controls-wrap {
+      position: absolute !important;
+      left: 50% !important;
+      right: auto !important;
+      bottom: 0 !important;
+      top: auto !important;
+      transform: translateX(-50%) !important;
+      display: flex !important;
+      align-self: auto !important;
+      justify-content: center !important;
+      align-items: center !important;
+      width: max-content !important;
+      max-width: calc(100vw - 20px) !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      background: linear-gradient(180deg, transparent, rgba(9, 6, 9, .58)) !important;
+      box-sizing: border-box !important;
+      pointer-events: auto !important;
+      z-index: 35 !important;
+    }
+    .workspace.participants-only .controls {
+      position: relative !important;
+      display: flex !important;
+      flex: 0 1 auto !important;
+      width: max-content !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      margin: 0 auto !important;
+      justify-content: center !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .workspace.participants-only .controls > .ctrl-btn {
+      display: flex !important;
+      flex: 0 0 auto !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    /* Pasteles sobrios: degradado suave, sin brillo intenso. */
+    .hermano-tile {
+      background: var(--tile-pastel, #3b2932) !important;
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--tile-pastel, #5a414c) 74%, #f3e9ed 26%) 0%,
+        color-mix(in srgb, var(--tile-pastel, #5a414c) 64%, #2d2028 36%) 100%
+      ) !important;
+    }
+    .workspace.participants-only .hermano-tile:not(.cam-live) {
+      border-color: rgba(232, 211, 220, .16) !important;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .18) !important;
+    }
+
+    /* En móvil se conserva el comportamiento pedido: sin navbar visible. */
+    @media (max-width: 768px) {
+      header { display: none !important; }
+      .workspace.participants-only .controls-wrap {
+        left: 50% !important;
+        bottom: 0 !important;
+        width: max-content !important;
+        max-width: calc(100vw - 12px) !important;
+        padding: 6px 8px calc(9px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      .workspace.participants-only .controls {
+        gap: 7px !important;
+        padding: 6px 10px !important;
+      }
+    }
+
+  </style>
 </head>
 <body>
   <!-- Pantalla 1: Ingreso de nombre (solo si no está guardado en caché o al cambiar nombre) -->
@@ -1390,7 +1538,7 @@
 
   <header>
     <div class="header-left">
-      <h1>CUERPO DE CRISTO</h1>
+      <h1>Cuerpo de Cristo</h1>
       <span class="sala-tag">Sala de Hermanos</span>
     </div>
     <div class="header-right">
