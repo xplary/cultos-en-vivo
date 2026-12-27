@@ -5421,6 +5421,23 @@
           detenerStageSalaAdmin(true);
           const closedAt = ahoraServidor();
           const closeId = 'cierre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+          const closingSessionId = salaConfigState.sessionId;
+
+          // Publica primero el evento persistente. Si las reglas de Firebase
+          // tienen validación estricta y rechazan ese subnodo opcional, el cierre
+          // principal igualmente debe ejecutarse mediante sala/config.
+          if (closingSessionId) {
+            try {
+              await db.ref('sala/config/exitEvents/' + closingSessionId + '/_closed').set({
+                action: 'close',
+                closeId,
+                closedAt,
+                sessionId: closingSessionId
+              });
+            } catch (eventError) {
+              console.warn('No se pudo guardar el evento persistente de cierre; se usará el estado open=false.', eventError);
+            }
+          }
           await db.ref('sala/config').update({
             open: false,
             sessionId: null,
@@ -5428,6 +5445,7 @@
             closeId,
             updatedAt: closedAt
           });
+          salaConfigState = { ...salaConfigState, open: false, sessionId: null };
           await Promise.all([
             db.ref('sala/participants').remove(),
             db.ref('sala/signals').remove(),
@@ -5476,14 +5494,51 @@
 
     async function expulsarDeSala(uid) {
       if (!db || !salaParticipantsMap[uid]) return;
-      const nombre = salaParticipantsMap[uid].name || 'este hermano';
+      const participant = salaParticipantsMap[uid];
+      const nombre = participant.name || 'este hermano';
       if (!confirm('¿Retirar a ' + nombre + ' de la sala?')) return;
       try {
-        await db.ref('sala/participants/' + uid + '/kicked').set(true);
-        setTimeout(() => {
-          db.ref('sala/participants/' + uid).remove().catch(() => {});
-        }, 1200);
-      } catch (_) {}
+        const sessionId = participant.sessionId || salaConfigState.sessionId;
+        const kickId = 'kick_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+        const kickAt = ahoraServidor();
+        const kickEvent = {
+          action: 'kick',
+          kicked: true,
+          kickId,
+          kickedAt: kickAt,
+          sessionId: sessionId || null,
+          name: nombre
+        };
+
+        // Primero deja un evento persistente debajo de sala/config, una rama que
+        // ya utiliza la sala y cuyo listener puede recuperar el evento al volver
+        // de una desconexión. Después marca el registro individual como respaldo.
+        let eventSaved = false;
+        if (sessionId) {
+          try {
+            await db.ref('sala/config/exitEvents/' + sessionId + '/' + uid).set(kickEvent);
+            eventSaved = true;
+          } catch (eventError) {
+            console.warn('No se pudo guardar el evento persistente de expulsión; se usará el indicador individual.', eventError);
+          }
+        }
+
+        await db.ref('sala/participants/' + uid).update({
+          kicked: true,
+          kickId,
+          kickedAt: kickAt
+        });
+
+        // No se elimina inmediatamente el registro marcado: permite que un
+        // hermano con Firebase reconectando reciba el valor kicked=true. Se
+        // limpia al abrir la siguiente sesión junto con los demás participantes.
+        if (!eventSaved && !sessionId) {
+          console.warn('Expulsión aplicada mediante el registro individual.');
+        }
+      } catch (error) {
+        console.error('No se pudo retirar al hermano de la sala:', error);
+        alert('No se pudo retirar a este hermano. Comprueba la conexión e inténtalo nuevamente.');
+      }
     }
 
     async function copiarEnlaceSala() {
