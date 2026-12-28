@@ -4419,9 +4419,9 @@
       });
     }
 
-    // No se marca una suscripción como lista solo por tener SDP/conexión:
-    // también verificamos que el navegador reciba cada MID y que las cámaras
-    // comiencen a entregar medios (evento unmute) antes de conservar la sesión.
+    // Helper de diagnóstico opcional. No se usa para bloquear la cola de nuevas
+    // publicaciones: la suscripción se confirma al terminar /renegotiate y el
+    // evento ontrack se adjunta asíncronamente cuando el medio llega al navegador.
     function realtimeSfuWaitForTracks(pc, expectedMids, expectedVideoMids, receivedMids, receivedTracks, timeoutMs = 15000) {
       const expected = [...new Set((expectedMids || []).map(String))];
       const expectedVideo = [...new Set((expectedVideoMids || []).map(String))];
@@ -4530,6 +4530,7 @@
     let cfSalaPublisherRetryCount = 0;
     let cfSalaSubscriberRetryTimer = null;
     let cfSalaSubscriberRetryCount = 0;
+    let cfSalaSubscriberRetryKey = '';
     let cfSalaSubscriberPc = null;
     let cfSalaSubscriberSessionId = null;
     let cfSalaSubscriberKey = '';
@@ -4836,18 +4837,43 @@
       }, espera);
     }
 
-    function realtimeSfuSalaProgramarReintentoRecepcion() {
+    function realtimeSfuSalaProgramarReintentoRecepcion(publicacionAunNoDisponible = false) {
       if (!inRoom || cfSalaSubscriberRetryTimer) return;
-      const espera = Math.min(1400 * Math.pow(2, cfSalaSubscriberRetryCount), 10000);
-      cfSalaSubscriberRetryCount = Math.min(cfSalaSubscriberRetryCount + 1, 5);
+
+      // Cloudflare puede aceptar la sesión del publicador antes de que su primer
+      // paquete RTP esté disponible para los suscriptores. Estos dos errores son
+      // transitorios: se reintentan pronto para que un hermano recién llegado no
+      // espere la antigua escalera de 1.4, 2.8, 5.6 y 10 segundos.
+      const reintentosRapidos = [220, 420, 700, 1100, 1700, 2500, 3500];
+      const indice = Math.min(cfSalaSubscriberRetryCount, reintentosRapidos.length - 1);
+      const esperaBase = publicacionAunNoDisponible
+        ? reintentosRapidos[indice]
+        : Math.min(1400 * Math.pow(2, cfSalaSubscriberRetryCount), 10000);
+      // Un pequeño jitter evita que muchos teléfonos vuelvan a consultar al SFU
+      // exactamente en el mismo milisegundo cuando todos entran a la vez.
+      const espera = Math.round(esperaBase * (0.92 + Math.random() * 0.16));
+      cfSalaSubscriberRetryCount = Math.min(
+        cfSalaSubscriberRetryCount + 1,
+        publicacionAunNoDisponible ? reintentosRapidos.length - 1 : 5
+      );
+
       cfSalaSubscriberRetryTimer = setTimeout(() => {
         cfSalaSubscriberRetryTimer = null;
         if (!inRoom) return;
-        // El receptor puede seguir conectado aunque una publicación concreta
-        // haya fallado. Volvemos a conciliar solo las publicaciones pendientes.
+        // Se concilia solo lo que aún no se pudo suscribir. Las pistas que
+        // Cloudflare ya aceptó permanecen registradas y no se duplican.
         cfSalaSubscriberDesiredKey = null;
         conectarLiveKitHermano().catch(() => {});
       }, espera);
+    }
+
+    function realtimeSfuSalaEsPublicacionAunNoDisponible(failures) {
+      return (failures || []).some((item) => {
+        const code = String(item && item.errorCode || '').toLowerCase();
+        const detail = String(item && item.error || '').toLowerCase();
+        return code === 'not_found_track_error' || code === 'empty_track_error' ||
+          /not.?found|empty.track|not available|unavailable|no media|source.*ready/.test(detail);
+      });
     }
 
     async function realtimeSfuSalaClosePublisher(clearFirebase = true) {
@@ -5234,7 +5260,11 @@
       descriptors.forEach((descriptor, index) => {
         const allocation = allocations[index];
         if (!allocation || allocation.errorCode || allocation.errorDescription || typeof allocation.mid !== 'string') {
-          failures.push({ descriptor, error: (allocation && (allocation.errorDescription || allocation.errorCode)) || 'pista no disponible' });
+          failures.push({
+            descriptor,
+            errorCode: allocation && allocation.errorCode ? String(allocation.errorCode) : '',
+            error: (allocation && (allocation.errorDescription || allocation.errorCode)) || 'pista no disponible'
+          });
           return;
         }
         const mid = String(allocation.mid);
@@ -5247,16 +5277,17 @@
         throw new Error('Cloudflare asignó pistas, pero no devolvió la oferta SDP para recibirlas.');
       }
 
-      const receivedMids = pc.__sfuReceivedMids;
-      const receivedTracks = pc.__sfuReceivedTracks;
-      const mids = successful.map((item) => item.mid);
-      const videoMids = successful.filter((item) => item.descriptor.kind === 'video').map((item) => item.mid);
-
-      // Mantiene el mismo PeerConnection y procesa cada intercambio de oferta/respuesta completo.
+      // Mantiene el mismo PeerConnection y completa toda la negociación SFU.
+      // Cuando /renegotiate acepta la respuesta, la suscripción ya está creada.
+      // No esperamos aquí el evento browser 'track': ese evento puede llegar
+      // después, cuando entren los primeros paquetes de video/audio. Esperarlo
+      // dentro de la cola bloqueaba nuevas cámaras hasta 15 segundos.
       await realtimeSfuAnswerRemoteOffer(pc, response);
       await realtimeSfuWaitConnected(pc, 22000);
-      await realtimeSfuWaitForTracks(pc, mids, videoMids, receivedMids, receivedTracks, 15000);
 
+      // Registrar únicamente asignaciones confirmadas por Cloudflare y con el
+      // intercambio SDP completado. El handler ontrack usará cfSalaMidOwners,
+      // que se registró antes de aplicar la oferta, cuando llegue el medio real.
       successful.forEach(({ descriptor, mid }) => {
         cfSalaSubscribedPublications.set(realtimeSfuSalaPublicationKey(descriptor), { ...descriptor, mid });
       });
@@ -5282,6 +5313,7 @@
       if (!descriptors.length) {
         if (pc || cfSalaSubscribedPublications.size) await realtimeSfuSalaCloseSubscriber();
         cfSalaSubscriberDesiredKey = '';
+        cfSalaSubscriberRetryKey = '';
         cfSalaSubscriberRetryCount = 0;
         if (cfSalaSubscriberRetryTimer) { clearTimeout(cfSalaSubscriberRetryTimer); cfSalaSubscriberRetryTimer = null; }
         return;
@@ -5337,10 +5369,11 @@
       if (cfSalaSubscriberPc !== pc || !inRoom) return;
       if (failures.length && !cfSalaSubscribedPublications.size &&
           (pc.connectionState === 'new' || pc.connectionState === 'connecting')) {
-        // Si el publicador acaba de entrar y Cloudflare aún no expone su track,
-        // no se conserva un receptor vacío. El próximo intento crea una sesión limpia.
+        // Si todavía no existe ninguna asignación, se descarta este receptor
+        // vacío; para not_found/empty se reintenta pronto, no tras 30 segundos.
+        const origenAunNoDisponible = realtimeSfuSalaEsPublicacionAunNoDisponible(failures);
         await realtimeSfuSalaCloseSubscriber();
-        realtimeSfuSalaProgramarReintentoRecepcion();
+        realtimeSfuSalaProgramarReintentoRecepcion(origenAunNoDisponible);
         return;
       }
       cfSalaSubscriberKey = Array.from(cfSalaSubscribedPublications.keys()).sort().join('|');
@@ -5349,7 +5382,7 @@
 
       if (failures.length) {
         console.warn('Cloudflare SFU: publicaciones pendientes para reintentar:', failures.map((item) => item.descriptor.uid + '/' + item.descriptor.trackName + ': ' + item.error));
-        realtimeSfuSalaProgramarReintentoRecepcion();
+        realtimeSfuSalaProgramarReintentoRecepcion(realtimeSfuSalaEsPublicacionAunNoDisponible(failures));
       } else {
         cfSalaSubscriberRetryCount = 0;
         if (cfSalaSubscriberRetryTimer) { clearTimeout(cfSalaSubscriberRetryTimer); cfSalaSubscriberRetryTimer = null; }
@@ -5358,6 +5391,16 @@
 
     function conectarLiveKitHermano() {
       const requestedKey = realtimeSfuSalaRemoteList().map(realtimeSfuSalaPublicationKey).sort().join('|');
+      if (requestedKey !== cfSalaSubscriberRetryKey) {
+        cfSalaSubscriberRetryKey = requestedKey;
+        cfSalaSubscriberRetryCount = 0;
+        // Una publicación nueva debe adelantarse a un temporizador pendiente de
+        // otra publicación que aún no estaba disponible.
+        if (cfSalaSubscriberRetryTimer) {
+          clearTimeout(cfSalaSubscriberRetryTimer);
+          cfSalaSubscriberRetryTimer = null;
+        }
+      }
       const state = cfSalaSubscriberPc && cfSalaSubscriberPc.connectionState;
       const healthyOrPending = !!(cfSalaSubscriberPc && state !== 'closed' && state !== 'failed' && state !== 'disconnected');
       if (requestedKey === cfSalaSubscriberDesiredKey && (healthyOrPending || requestedKey === '')) return cfSalaSubscriberQueue;
@@ -5548,6 +5591,8 @@
       if (cfSalaPublisherRetryTimer) { clearTimeout(cfSalaPublisherRetryTimer); cfSalaPublisherRetryTimer = null; }
       if (cfSalaSubscriberRetryTimer) { clearTimeout(cfSalaSubscriberRetryTimer); cfSalaSubscriberRetryTimer = null; }
       cfSalaPublisherRetryCount = 0;
+      cfSalaSubscriberRetryCount = 0;
+      cfSalaSubscriberRetryKey = '';
       await Promise.all([realtimeSfuSalaClosePublisher(false), realtimeSfuSalaCloseSubscriber()]);
       realtimeSfuSalaCerrarProcesadorAudio();
       liveKitConnected = false;
