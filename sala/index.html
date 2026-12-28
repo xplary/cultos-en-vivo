@@ -4416,6 +4416,74 @@
       });
     }
 
+    // No se marca una suscripción como lista solo por tener SDP/conexión:
+    // también verificamos que el navegador reciba cada MID y que las cámaras
+    // comiencen a entregar medios (evento unmute) antes de conservar la sesión.
+    function realtimeSfuWaitForTracks(pc, expectedMids, expectedVideoMids, receivedMids, receivedTracks, timeoutMs = 15000) {
+      const expected = [...new Set((expectedMids || []).map(String))];
+      const expectedVideo = [...new Set((expectedVideoMids || []).map(String))];
+      const ready = () => expected.every((mid) => receivedMids.has(mid)) &&
+        expectedVideo.every((mid) => {
+          const track = receivedTracks.get(mid);
+          return !!(track && track.readyState === 'live' && !track.muted);
+        });
+      if (ready()) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        let done = false;
+        const watchedTracks = new Set();
+        const cleanup = () => {
+          clearTimeout(timer);
+          pc.removeEventListener('track', onTrack);
+          pc.removeEventListener('connectionstatechange', checkState);
+          watchedTracks.forEach((track) => {
+            track.removeEventListener('unmute', checkReady);
+            track.removeEventListener('ended', checkReady);
+          });
+        };
+        const finish = (error) => {
+          if (done) return;
+          done = true;
+          cleanup();
+          error ? reject(error) : resolve();
+        };
+        const checkReady = () => {
+          receivedTracks.forEach((track) => {
+            if (track && !watchedTracks.has(track)) {
+              watchedTracks.add(track);
+              track.addEventListener('unmute', checkReady);
+              track.addEventListener('ended', checkReady);
+            }
+          });
+          if (ready()) finish();
+        };
+        const checkState = () => {
+          if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+            finish(new Error('La conexión SFU terminó antes de recibir todas las cámaras.'));
+          }
+        };
+        const onTrack = (event) => {
+          const mid = event && event.transceiver && event.transceiver.mid;
+          if (mid != null) receivedMids.add(String(mid));
+          checkReady();
+        };
+        const timer = setTimeout(() => {
+          const missingTracks = expected.filter((mid) => !receivedMids.has(mid));
+          const silentVideo = expectedVideo.filter((mid) => {
+            const track = receivedTracks.get(mid);
+            return !track || track.readyState !== 'live' || track.muted;
+          });
+          finish(new Error(
+            'Recepción multimedia incompleta: ' + missingTracks.length +
+            ' pistas sin evento y ' + silentVideo.length + ' cámaras sin señal.'
+          ));
+        }, timeoutMs);
+        pc.addEventListener('track', onTrack);
+        pc.addEventListener('connectionstatechange', checkState);
+        checkReady();
+        checkState();
+      });
+    }
+
     async function realtimeSfuCreateSession() {
       // La Connection API exige /sessions/new sin cuerpo.
       const data = await realtimeSfuRequest('/v1/sessions/new', 'POST');
@@ -4463,6 +4531,7 @@
     let cfSalaPublisherRetryTimer = null;
     let cfSalaPublisherRetryCount = 0;
     let cfSalaSubscriberRetryTimer = null;
+    let cfSalaSubscriberRetryCount = 0;
     let cfSalaSubscriberPc = null;
     let cfSalaSubscriberSessionId = null;
     let cfSalaSubscriberKey = '';
@@ -4521,6 +4590,8 @@
 
     function realtimeSfuSalaProgramarReintentoRecepcion() {
       if (!inRoom || cfSalaSubscriberRetryTimer) return;
+      const espera = Math.min(1800 * Math.pow(2, cfSalaSubscriberRetryCount), 12000);
+      cfSalaSubscriberRetryCount = Math.min(cfSalaSubscriberRetryCount + 1, 4);
       cfSalaSubscriberRetryTimer = setTimeout(() => {
         cfSalaSubscriberRetryTimer = null;
         if (!inRoom) return;
@@ -4528,7 +4599,7 @@
         if (cfSalaSubscriberPc && (state === 'connecting' || state === 'connected' || state === 'new')) return;
         cfSalaSubscriberDesiredKey = null;
         conectarLiveKitHermano().catch(() => {});
-      }, 1800);
+      }, espera);
     }
 
     async function realtimeSfuSalaClosePublisher(clearFirebase = true) {
@@ -4810,31 +4881,48 @@
         if (!inRoom) return null;
         const key = requestedKey;
         await realtimeSfuSalaCloseSubscriber();
-        if (revision !== cfSalaSubscriberRevision || !descriptors.length) return null;
+        if (revision !== cfSalaSubscriberRevision) return null;
+        if (!descriptors.length) {
+          cfSalaSubscriberKey = '';
+          cfSalaSubscriberRetryCount = 0;
+          if (cfSalaSubscriberRetryTimer) { clearTimeout(cfSalaSubscriberRetryTimer); cfSalaSubscriberRetryTimer = null; }
+          return null;
+        }
 
         const pc = new RTCPeerConnection({ iceServers: REALTIME_SFU_ICE });
         pc.addEventListener('connectionstatechange', () => {
           if ((pc.connectionState === 'failed' || pc.connectionState === 'disconnected') && cfSalaSubscriberPc === pc) {
+            // Descarta la conexión anterior antes de reintentar: nunca se deja
+            // una PeerConnection desconectada ocupando el slot de recepción.
             cfSalaSubscriberPc = null;
             cfSalaSubscriberSessionId = null;
             cfSalaSubscriberKey = '';
             cfSalaSubscriberDesiredKey = null;
             liveKitConnected = false;
             liveKitRoom = null;
+            try { pc.close(); } catch (_) {}
             realtimeSfuSalaProgramarReintentoRecepcion();
           }
         });
         const sessionId = await realtimeSfuCreateSession();
         pc.__sfuSessionId = sessionId;
+        const receivedMids = new Set();
+        const receivedTracks = new Map();
+        const expectedMids = [];
+        const expectedVideoMids = [];
+        const subscriptionFailures = [];
         pc.ontrack = (event) => {
           const mid = event.transceiver && event.transceiver.mid;
+          if (mid != null) {
+            receivedMids.add(String(mid));
+            if (event.track) receivedTracks.set(String(mid), event.track);
+          }
           const owner = mid != null ? cfSalaMidOwners[String(mid)] : null;
           if (!owner || !event.track) return;
           realtimeSfuSalaAttachTrack(owner.uid, owner.kind, event.track);
         };
         cfSalaSubscriberPc = pc;
         cfSalaSubscriberSessionId = sessionId;
-        cfSalaSubscriberKey = key;
         liveKitRoom = { startAudio: () => Promise.resolve() };
         liveKitConnected = false;
 
@@ -4846,15 +4934,37 @@
               tracks: batch.map((item) => ({ location: 'remote', sessionId: item.sessionId, trackName: item.trackName }))
             });
             const tracks = realtimeSfuCheckTrackResults(response, batch.length, false);
-            tracks.forEach((track, index) => {
-              if (track && !track.errorCode && !track.errorDescription && typeof track.mid === 'string') cfSalaMidOwners[String(track.mid)] = batch[index];
+            let successfulInBatch = 0;
+            batch.forEach((descriptor, index) => {
+              const track = tracks[index];
+              if (!track || track.errorCode || track.errorDescription || typeof track.mid !== 'string') {
+                subscriptionFailures.push(
+                  (descriptor.uid || 'hermano') + '/' + descriptor.trackName + ': ' +
+                  ((track && (track.errorDescription || track.errorCode)) || 'pista no disponible')
+                );
+                return;
+              }
+              successfulInBatch++;
+              expectedMids.push(String(track.mid));
+              if (descriptor.kind === 'video') expectedVideoMids.push(String(track.mid));
+              cfSalaMidOwners[String(track.mid)] = descriptor;
             });
+            if (successfulInBatch && !response.sessionDescription) {
+              throw new Error('Cloudflare no devolvió la negociación de las pistas de recepción.');
+            }
             if (response.sessionDescription) await realtimeSfuAnswerRemoteOffer(pc, response);
           }
           await realtimeSfuWaitConnected(pc, 22000);
+          if (subscriptionFailures.length) {
+            throw new Error('Una o más pistas no estaban publicadas todavía: ' + subscriptionFailures.slice(0, 3).join('; '));
+          }
+          await realtimeSfuWaitForTracks(pc, expectedMids, expectedVideoMids, receivedMids, receivedTracks, 15000);
           if (revision !== cfSalaSubscriberRevision || !inRoom) { pc.close(); return null; }
+          cfSalaSubscriberKey = key;
+          cfSalaSubscriberDesiredKey = key;
           liveKitConnected = true;
           liveKitAudioPlaybackNeedsUnlock = false;
+          cfSalaSubscriberRetryCount = 0;
           if (cfSalaSubscriberRetryTimer) { clearTimeout(cfSalaSubscriberRetryTimer); cfSalaSubscriberRetryTimer = null; }
           return liveKitRoom;
         } catch (error) {
