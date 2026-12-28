@@ -643,9 +643,47 @@
     .controls-wrap {
       padding: 5px 10px calc(10px + env(safe-area-inset-bottom, 0px));
       display: flex;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
+      gap: 6px;
       flex-shrink: 0;
+    }
+    .media-warmup-status {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 22px;
+      max-width: min(92vw, 310px);
+      padding: 3px 10px;
+      border: 1px solid rgba(244, 198, 212, 0.12);
+      border-radius: 999px;
+      background: rgba(27, 12, 18, 0.72);
+      color: #d8c5cc;
+      font-size: 10px !important;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .media-warmup-status.visible { display: inline-flex; }
+    .media-warmup-spinner {
+      width: 11px;
+      height: 11px;
+      flex: 0 0 11px;
+      border: 1.5px solid rgba(255, 220, 229, 0.22);
+      border-top-color: #fb7185;
+      border-radius: 50%;
+      animation: spin 0.78s linear infinite;
+    }
+    .ctrl-btn:disabled {
+      opacity: 0.48;
+      cursor: wait;
+      filter: saturate(0.65);
+      transform: none !important;
     }
     .controls {
       display: flex;
@@ -1609,8 +1647,12 @@
         </div>
       </div>
 
-      <!-- Dock de controles de los hermanos -->
+      <!-- Preparación breve de la conexión SFU antes de habilitar la cámara -->
       <div class="controls-wrap">
+        <div id="mediaWarmupStatus" class="media-warmup-status" role="status" aria-live="polite" aria-atomic="true">
+          <span class="media-warmup-spinner" aria-hidden="true"></span>
+          <span id="mediaWarmupText">Preparando conexión de cámara…</span>
+        </div>
         <div class="controls">
           <button type="button" id="micBtn" class="ctrl-btn off" onclick="toggleMic()" title="Micrófono" aria-label="Micrófono">
             <svg id="iconMicOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
@@ -2579,6 +2621,30 @@
       connText.textContent = texto || (conectado ? 'Conectado' : 'Conectando...');
     }
 
+    function realtimeSfuSalaActualizarWarmupUI() {
+      const status = document.getElementById('mediaWarmupStatus');
+      const text = document.getElementById('mediaWarmupText');
+      const camBtn = document.getElementById('camBtn');
+      const visible = !!(inRoom && !cfSalaPublisherWarmupComplete);
+      if (status) status.classList.toggle('visible', visible);
+      if (text && visible) {
+        text.textContent = cfSalaPublisherRetryCount > 0
+          ? 'Preparando conexión… reintentando'
+          : 'Preparando conexión de cámara…';
+      }
+      if (camBtn) {
+        camBtn.disabled = visible;
+        if (visible) {
+          camBtn.title = 'Preparando la conexión de cámara…';
+          camBtn.setAttribute('aria-label', 'Preparando conexión de cámara');
+          camBtn.setAttribute('aria-busy', 'true');
+        } else {
+          camBtn.removeAttribute('aria-busy');
+          camBtn.setAttribute('aria-label', 'Cámara');
+        }
+      }
+    }
+
     function actualizarUIControles() {
       const micBtn = document.getElementById('micBtn');
       const iconMicOn = document.getElementById('iconMicOn');
@@ -2628,6 +2694,7 @@
       }
 
       flipBtn.style.display = (camPermitida && myCamOn) ? 'flex' : 'none';
+      realtimeSfuSalaActualizarWarmupUI();
     }
 
     function aplicarPermisosEfectivosLegacy(notificar = false) {
@@ -4559,6 +4626,24 @@
     // Una sola publicación estable por participante. Los MIDs camera/microphone
     // no cambian al apagar o encender dispositivos: solo cambia el track del sender.
     let cfSalaPublisherSenders = { camera: null, microphone: null };
+    // Al entrar se publica primero una pista negra sintética de bajo consumo.
+    // Así la sesión SFU y el MID de cámara quedan listos antes de que el usuario
+    // encienda su cámara física por primera vez.
+    let cfSalaPublisherWarmupRequested = false;
+    let cfSalaPublisherWarmupComplete = false;
+
+    function realtimeSfuSalaIniciarWarmupInicial() {
+      // Algunos navegadores antiguos no implementan canvas.captureStream().
+      // En ese caso no bloqueamos la cámara: se conserva el flujo de publicación
+      // normal como fallback, en vez de dejar al usuario esperando indefinidamente.
+      const warmupTrack = realtimeSfuSalaKeepAliveVideo();
+      const disponible = !!(warmupTrack && warmupTrack.readyState === 'live');
+      cfSalaPublisherWarmupRequested = disponible;
+      cfSalaPublisherWarmupComplete = !disponible;
+      realtimeSfuSalaActualizarWarmupUI();
+      actualizarUIControles();
+      return disponible;
+    }
 
     function liveKitModoSFU() { return true; }
     function liveKitConfigurado() { return true; }
@@ -4760,6 +4845,13 @@
       const tracks = [];
       if (myCamOn && localVideoTrack && localVideoTrack.readyState === 'live') {
         tracks.push({ kind: 'video', track: localVideoTrack, trackName: 'camera' });
+      } else if (cfSalaPublisherWarmupRequested || cfSalaPublisherSenders.camera) {
+        // Publicación negra y sin acceso a la cámara física. Al encenderla,
+        // replaceTrack cambia la fuente en el mismo MID sin renegociar.
+        const keepAliveVideo = realtimeSfuSalaKeepAliveVideo();
+        if (keepAliveVideo && keepAliveVideo.readyState === 'live') {
+          tracks.push({ kind: 'video', track: keepAliveVideo, trackName: 'camera' });
+        }
       }
       const outgoingAudioTrack = myMicOn ? realtimeSfuSalaAudioTrackParaPublicar() : null;
       if (outgoingAudioTrack && outgoingAudioTrack.readyState === 'live') {
@@ -4823,12 +4915,15 @@
     }
 
     function realtimeSfuSalaProgramarReintentoPublicacion() {
-      if (!inRoom || (!myCamOn && !myMicOn) || cfSalaPublisherRetryTimer || cfSalaPublisherRetryCount >= 5) return;
-      const espera = Math.min(1200 * Math.pow(2, cfSalaPublisherRetryCount), 10000);
-      cfSalaPublisherRetryCount++;
+      const warmupPendiente = cfSalaPublisherWarmupRequested && !cfSalaPublisherWarmupComplete;
+      if (!inRoom || (!myCamOn && !myMicOn && !warmupPendiente) || cfSalaPublisherRetryTimer) return;
+      const espera = Math.min(900 * Math.pow(2, Math.min(cfSalaPublisherRetryCount, 4)), 8000);
+      cfSalaPublisherRetryCount = Math.min(cfSalaPublisherRetryCount + 1, 5);
+      realtimeSfuSalaActualizarWarmupUI();
       cfSalaPublisherRetryTimer = setTimeout(() => {
         cfSalaPublisherRetryTimer = null;
-        if (!inRoom || (!myCamOn && !myMicOn)) return;
+        const sigueCalentando = cfSalaPublisherWarmupRequested && !cfSalaPublisherWarmupComplete;
+        if (!inRoom || (!myCamOn && !myMicOn && !sigueCalentando)) return;
         const state = cfSalaPublisherPc && (cfSalaPublisherPc.connectionState || cfSalaPublisherPc.iceConnectionState);
         if (!cfSalaPublisherPc || state === 'failed' || state === 'disconnected' || state === 'closed') {
           cfSalaPublisherDesiredKey = null;
@@ -4937,6 +5032,9 @@
                 cfSalaPublisherKey = '';
                 cfSalaPublisherSenders = { camera: null, microphone: null };
                 cfSalaPublisherDesiredKey = null;
+                if (!myCamOn && !myMicOn) {
+                  realtimeSfuSalaIniciarWarmupInicial();
+                }
                 realtimeSfuSalaWritePublication(null).catch(() => {});
                 realtimeSfuSalaProgramarReintentoPublicacion();
               }
@@ -5034,6 +5132,12 @@
           await realtimeSfuSalaWritePublication(cfSalaPublisherSessionId);
           cfSalaPublisherRetryCount = 0;
           if (cfSalaPublisherRetryTimer) { clearTimeout(cfSalaPublisherRetryTimer); cfSalaPublisherRetryTimer = null; }
+          const publisherIceReady = pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed';
+          if (cfSalaPublisherWarmupRequested && cfSalaPublisherSenders.camera && cfSalaPublisherSessionId && publisherIceReady) {
+            cfSalaPublisherWarmupRequested = false;
+            cfSalaPublisherWarmupComplete = true;
+            actualizarUIControles();
+          }
           conectarLiveKitHermano().catch(() => {});
 
           const finalKey = realtimeSfuSalaPublishKey(realtimeSfuSalaLocalTracks());
@@ -5051,9 +5155,12 @@
             cfSalaPublisherSenders = { camera: null, microphone: null };
           }
           cfSalaPublisherDesiredKey = null;
+          if (!myCamOn && !myMicOn) {
+            realtimeSfuSalaIniciarWarmupInicial();
+          }
           await realtimeSfuSalaWritePublication(null).catch(() => {});
           realtimeSfuSalaProgramarReintentoPublicacion();
-          if (typeof mostrarToast === 'function') mostrarToast('No se pudo activar el audio/video SFU. Reintentando conexión…');
+          if (!cfSalaPublisherWarmupRequested && typeof mostrarToast === 'function') mostrarToast('No se pudo activar el audio/video SFU. Reintentando conexión…');
         }
       });
       return cfSalaPublisherQueue;
@@ -5512,7 +5619,11 @@
     async function entrarSalaHermanos() {
       const result = await entrarSalaHermanosLegacy();
       if (inRoom) {
-        sincronizarPistasLiveKitHermano().catch(() => {});
+        // La cámara física sigue apagada y no se solicita permiso aquí.
+        // Primero se prepara la sesión SFU con un video negro sintético; el
+        // control de cámara queda habilitado cuando Cloudflare confirma la sesión.
+        const warmupDisponible = realtimeSfuSalaIniciarWarmupInicial();
+        if (warmupDisponible) sincronizarPistasLiveKitHermano().catch(() => {});
         conectarLiveKitHermano().catch(() => {});
       }
       return result;
@@ -5551,7 +5662,10 @@
     }
 
     async function toggleCam() {
-      // No bloquear el botón si la primera publicación aún está negociándose.
+      if (inRoom && !cfSalaPublisherWarmupComplete) {
+        mostrarToast('Preparando la conexión de cámara…');
+        return;
+      }
       // En una publicación estable, desacoplamos antes de detener la pista física.
       if (inRoom && myCamOn && puedoUsarCam() && realtimeSfuSalaPublisherReadyForDetach('camera')) {
         await realtimeSfuSalaDetachSenderBeforeStop('camera');
@@ -5586,6 +5700,9 @@
     async function cerrarLiveKitHermano() {
       ++cfSalaPublisherRevision;
       ++cfSalaSubscriberRevision;
+      cfSalaPublisherWarmupRequested = false;
+      cfSalaPublisherWarmupComplete = false;
+      realtimeSfuSalaActualizarWarmupUI();
       cfSalaPublisherDesiredKey = null;
       cfSalaSubscriberDesiredKey = null;
       if (cfSalaPublisherRetryTimer) { clearTimeout(cfSalaPublisherRetryTimer); cfSalaPublisherRetryTimer = null; }
