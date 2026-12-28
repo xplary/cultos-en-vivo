@@ -2821,12 +2821,15 @@
         const newV = st.getVideoTracks()[0];
         if (!newV) throw new Error('Sin pista');
 
-        if (localVideoTrack) {
-          localUserStream.removeTrack(localVideoTrack);
-          try { localVideoTrack.stop(); } catch (_) {}
-        }
+        // Cambia primero la fuente del emisor SFU y después detiene la pista anterior.
+        // Así replaceTrack nunca recibe como estado previo una pista ya terminada.
+        const oldVideoTrack = localVideoTrack;
+        if (oldVideoTrack) localUserStream.removeTrack(oldVideoTrack);
         localVideoTrack = newV;
         localUserStream.addTrack(localVideoTrack);
+
+        await sincronizarPistasLiveKitHermano();
+        if (oldVideoTrack) { try { oldVideoTrack.stop(); } catch (_) {} }
 
         actualizarTracksLocalesEnPeers();
         actualizarMiCuadroLocal();
@@ -4422,11 +4425,9 @@
     function realtimeSfuWaitForTracks(pc, expectedMids, expectedVideoMids, receivedMids, receivedTracks, timeoutMs = 15000) {
       const expected = [...new Set((expectedMids || []).map(String))];
       const expectedVideo = [...new Set((expectedVideoMids || []).map(String))];
-      const ready = () => expected.every((mid) => receivedMids.has(mid)) &&
-        expectedVideo.every((mid) => {
-          const track = receivedTracks.get(mid);
-          return !!(track && track.readyState === 'live' && !track.muted);
-        });
+      // ontrack confirma que el MID remoto quedó negociado. No exigimos unmute
+      // aquí: con cámara apagada el track existe, pero no debe transportar frames.
+      const ready = () => expected.every((mid) => receivedMids.has(mid) && receivedTracks.has(mid));
       if (ready()) return Promise.resolve();
       return new Promise((resolve, reject) => {
         let done = false;
@@ -4468,13 +4469,10 @@
         };
         const timer = setTimeout(() => {
           const missingTracks = expected.filter((mid) => !receivedMids.has(mid));
-          const silentVideo = expectedVideo.filter((mid) => {
-            const track = receivedTracks.get(mid);
-            return !track || track.readyState !== 'live' || track.muted;
-          });
+          const missingVideo = expectedVideo.filter((mid) => !receivedTracks.has(mid));
           finish(new Error(
             'Recepción multimedia incompleta: ' + missingTracks.length +
-            ' pistas sin evento y ' + silentVideo.length + ' cámaras sin señal.'
+            ' pistas sin evento y ' + missingVideo.length + ' cámaras sin pista remota.'
           ));
         }, timeoutMs);
         pc.addEventListener('track', onTrack);
@@ -4540,32 +4538,54 @@
     let cfSalaSubscriberDesiredKey = null;
     const cfSalaMidOwners = Object.create(null);
     const cfSalaRemoteTracks = Object.create(null);
+    // Una sola publicación estable por participante. Los MIDs camera/microphone
+    // no cambian al apagar o encender dispositivos: solo cambia el track del sender.
+    let cfSalaPublisherSenders = { camera: null, microphone: null };
 
     function liveKitModoSFU() { return true; }
     function liveKitConfigurado() { return true; }
 
     function realtimeSfuSalaLocalTracks() {
       const tracks = [];
-      if (myCamOn && localVideoTrack && localVideoTrack.readyState === 'live') tracks.push({ kind: 'video', track: localVideoTrack, trackName: 'camera' });
-      if (myMicOn && localAudioTrack && localAudioTrack.readyState === 'live') tracks.push({ kind: 'audio', track: localAudioTrack, trackName: 'microphone' });
+      if (myCamOn && localVideoTrack && localVideoTrack.readyState === 'live') {
+        tracks.push({ kind: 'video', track: localVideoTrack, trackName: 'camera' });
+      }
+      if (myMicOn && localAudioTrack && localAudioTrack.readyState === 'live') {
+        tracks.push({ kind: 'audio', track: localAudioTrack, trackName: 'microphone' });
+      }
       return tracks;
+    }
+
+    function realtimeSfuSalaTrackActual(trackName) {
+      if (trackName === 'camera') {
+        return myCamOn && localVideoTrack && localVideoTrack.readyState === 'live' ? localVideoTrack : null;
+      }
+      if (trackName === 'microphone') {
+        return myMicOn && localAudioTrack && localAudioTrack.readyState === 'live' ? localAudioTrack : null;
+      }
+      return null;
     }
 
     function realtimeSfuSalaPublishKey(tracks) {
       return tracks.map((item) => item.trackName + ':' + item.track.id).sort().join('|');
     }
 
-    function realtimeSfuSalaWritePublication(sessionId, tracks) {
+    function realtimeSfuSalaTieneMediaLocal(tracks = realtimeSfuSalaLocalTracks()) {
+      return tracks.some((item) => item.track && item.track.readyState === 'live');
+    }
+
+    function realtimeSfuSalaWritePublication(sessionId) {
       if (!db || !inRoom || !mySalaId) return Promise.resolve();
-      const publicaCamara = !!(sessionId && tracks.some((item) => item.trackName === 'camera'));
-      const publicaMicrofono = !!(sessionId && tracks.some((item) => item.trackName === 'microphone'));
-      // Estado de cámara/micrófono y publicación SFU se anuncian juntos. Así los
-      // demás hermanos no dependen de una actualización separada de camOn.
+      const publicaCamara = !!(myCamOn && localVideoTrack && localVideoTrack.readyState === 'live');
+      const publicaMicrofono = !!(myMicOn && localAudioTrack && localAudioTrack.readyState === 'live');
+      const sfuTracks = sessionId
+        ? Object.fromEntries(Object.keys(cfSalaPublisherSenders).filter((name) => cfSalaPublisherSenders[name]).map((name) => [name, true]))
+        : null;
       const meta = {
         camOn: publicaCamara,
         micOn: publicaMicrofono,
         sfuSessionId: sessionId || null,
-        sfuTracks: sessionId ? Object.fromEntries(tracks.map((item) => [item.trackName, true])) : null,
+        sfuTracks,
         sfuRoomSessionId: sessionId ? (joinedSalaSessionId || null) : null,
         sfuUpdatedAt: ahoraServidor(),
         lastSeen: ahoraServidor()
@@ -4580,8 +4600,8 @@
       cfSalaPublisherRetryTimer = setTimeout(() => {
         cfSalaPublisherRetryTimer = null;
         if (!inRoom || (!myCamOn && !myMicOn)) return;
-        const keyActual = realtimeSfuSalaPublishKey(realtimeSfuSalaLocalTracks());
-        if (keyActual && (cfSalaPublisherKey !== keyActual || !cfSalaPublisherPc || cfSalaPublisherPc.connectionState !== 'connected')) {
+        const state = cfSalaPublisherPc && (cfSalaPublisherPc.connectionState || cfSalaPublisherPc.iceConnectionState);
+        if (!cfSalaPublisherPc || state === 'failed' || state === 'disconnected' || state === 'closed') {
           cfSalaPublisherDesiredKey = null;
           sincronizarPistasLiveKitHermano().catch(() => {});
         }
@@ -4603,90 +4623,181 @@
     }
 
     async function realtimeSfuSalaClosePublisher(clearFirebase = true) {
+      ++cfSalaPublisherRevision;
       const oldPc = cfSalaPublisherPc;
       cfSalaPublisherPc = null;
       cfSalaPublisherSessionId = null;
       cfSalaPublisherKey = '';
+      cfSalaPublisherDesiredKey = null;
+      cfSalaPublisherSenders = { camera: null, microphone: null };
       if (oldPc) { try { oldPc.close(); } catch (_) {} }
       if (clearFirebase && db && inRoom) {
-        try { await realtimeSfuSalaWritePublication(null, []); } catch (_) {}
+        try { await realtimeSfuSalaWritePublication(null); } catch (_) {}
       }
     }
 
     function sincronizarPistasLiveKitHermano() {
       const requestedTracks = realtimeSfuSalaLocalTracks();
       const requestedKey = realtimeSfuSalaPublishKey(requestedTracks);
-      if (requestedKey === cfSalaPublisherKey && cfSalaPublisherPc && cfSalaPublisherPc.connectionState !== 'closed') return cfSalaPublisherQueue;
-      // Los heartbeats de Firebase no deben cancelar una publicación que ya está negociándose.
-      if (requestedKey === cfSalaPublisherDesiredKey) return cfSalaPublisherQueue;
-      const revision = ++cfSalaPublisherRevision;
+      const currentState = cfSalaPublisherPc && cfSalaPublisherPc.connectionState;
+      const publisherHealthy = !!(cfSalaPublisherPc && currentState !== 'closed' && currentState !== 'failed' && currentState !== 'disconnected');
+      if (requestedKey === cfSalaPublisherKey && publisherHealthy) return cfSalaPublisherQueue;
+      // Evita negociar varias veces por los heartbeats de presencia.
+      if (requestedKey === cfSalaPublisherDesiredKey && (publisherHealthy || !realtimeSfuSalaTieneMediaLocal(requestedTracks))) return cfSalaPublisherQueue;
       cfSalaPublisherDesiredKey = requestedKey;
+
       cfSalaPublisherQueue = cfSalaPublisherQueue.catch(() => {}).then(async () => {
-        if (!inRoom || !db) return;
-        const tracks = requestedTracks;
-        const key = requestedKey;
-        if (!tracks.length) {
-          if (cfSalaPublisherRetryTimer) { clearTimeout(cfSalaPublisherRetryTimer); cfSalaPublisherRetryTimer = null; }
-          cfSalaPublisherRetryCount = 0;
-          await realtimeSfuSalaClosePublisher(true);
+        if (!inRoom || !db || !joinedSalaSessionId) return;
+        let tracks = realtimeSfuSalaLocalTracks();
+        let key = realtimeSfuSalaPublishKey(tracks);
+        let pc = cfSalaPublisherPc;
+        let sessionId = cfSalaPublisherSessionId;
+        let state = pc && (pc.connectionState || pc.iceConnectionState);
+        let needsNewSession = !pc || !sessionId || pc.signalingState === 'closed' || state === 'failed' || state === 'closed' || state === 'disconnected';
+
+        // No abrir una conexión de medios vacía al entrar a la sala.
+        if (needsNewSession && !realtimeSfuSalaTieneMediaLocal(tracks)) {
+          if (pc) await realtimeSfuSalaClosePublisher(true);
           return;
         }
 
-        let pc = null;
-        let sessionId = null;
         try {
-          pc = new RTCPeerConnection({ iceServers: REALTIME_SFU_ICE });
-          pc.addEventListener('connectionstatechange', () => {
-            if ((pc.connectionState === 'failed' || pc.connectionState === 'disconnected') && revision === cfSalaPublisherRevision) {
-              if (cfSalaPublisherPc === pc) {
+          if (needsNewSession) {
+            if (pc) await realtimeSfuSalaClosePublisher(true);
+            const lifecycleRevision = cfSalaPublisherRevision;
+            pc = new RTCPeerConnection({ iceServers: REALTIME_SFU_ICE });
+            const transceivers = {};
+            const senders = { camera: null, microphone: null };
+            tracks.forEach((item) => {
+              const transceiver = pc.addTransceiver(item.track, { direction: 'sendonly' });
+              transceivers[item.trackName] = transceiver;
+              senders[item.trackName] = transceiver.sender;
+            });
+            cfSalaPublisherPc = pc;
+            cfSalaPublisherSenders = senders;
+            pc.addEventListener('connectionstatechange', () => {
+              if ((pc.connectionState === 'failed' || pc.connectionState === 'disconnected') && cfSalaPublisherPc === pc) {
                 cfSalaPublisherPc = null;
                 cfSalaPublisherSessionId = null;
                 cfSalaPublisherKey = '';
+                cfSalaPublisherSenders = { camera: null, microphone: null };
+                cfSalaPublisherDesiredKey = null;
+                realtimeSfuSalaWritePublication(null).catch(() => {});
+                realtimeSfuSalaProgramarReintentoPublicacion();
               }
-              cfSalaPublisherDesiredKey = null;
-              realtimeSfuSalaProgramarReintentoPublicacion();
+            });
+
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await realtimeSfuWaitIce(pc);
+            sessionId = await realtimeSfuCreateSession();
+            if (lifecycleRevision !== cfSalaPublisherRevision || !inRoom || !joinedSalaSessionId) {
+              try { pc.close(); } catch (_) {}
+              return;
             }
-          });
-          const transceivers = tracks.map((item) => ({ item, transceiver: pc.addTransceiver(item.track, { direction: 'sendonly' }) }));
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
-          await realtimeSfuWaitIce(pc);
-          sessionId = await realtimeSfuCreateSession();
-          const requestTracks = transceivers.map(({ item, transceiver }) => {
-            if (typeof transceiver.mid !== 'string') throw new Error('No se pudo identificar el medio local para publicarlo.');
-            return { location: 'local', mid: transceiver.mid, trackName: item.trackName };
-          });
-          const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
-            sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
-            tracks: requestTracks
-          });
-          realtimeSfuCheckTrackResults(response, requestTracks.length);
-          if (!response.sessionDescription || response.sessionDescription.type !== 'answer') throw new Error('Cloudflare no devolvió la respuesta SDP de publicación.');
-          await pc.setRemoteDescription(response.sessionDescription);
-          await realtimeSfuWaitConnected(pc, 30000);
-          if (revision !== cfSalaPublisherRevision || !inRoom || !joinedSalaSessionId) {
-            pc.close();
+            const requestTracks = tracks.map((item) => {
+              const transceiver = transceivers[item.trackName];
+              if (!transceiver || typeof transceiver.mid !== 'string') throw new Error('No se pudo identificar el medio local para publicarlo.');
+              return { location: 'local', mid: transceiver.mid, trackName: item.trackName };
+            });
+            const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
+              sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
+              tracks: requestTracks
+            });
+            realtimeSfuCheckTrackResults(response, requestTracks.length);
+            if (!response.sessionDescription || response.sessionDescription.type !== 'answer') throw new Error('Cloudflare no devolvió la respuesta SDP de publicación.');
+            await pc.setRemoteDescription(response.sessionDescription);
+            await realtimeSfuWaitConnected(pc, 30000);
+            if (lifecycleRevision !== cfSalaPublisherRevision || !inRoom || !joinedSalaSessionId || cfSalaPublisherPc !== pc) {
+              try { pc.close(); } catch (_) {}
+              return;
+            }
+            cfSalaPublisherSessionId = sessionId;
+          } else {
+            // Si este dispositivo se activa por primera vez después de la cámara,
+            // agrega su MID a la misma sesión. Cada intercambio se completa aquí
+            // antes de que la cola permita la siguiente modificación.
+            const missingTracks = tracks.filter((item) => !cfSalaPublisherSenders[item.trackName]);
+            if (missingTracks.length) {
+              if (pc.signalingState !== 'stable') throw new Error('La publicación SFU todavía está negociando; se requiere reconstruir la sesión.');
+              const addedTransceivers = {};
+              missingTracks.forEach((item) => {
+                addedTransceivers[item.trackName] = pc.addTransceiver(item.track, { direction: 'sendonly' });
+              });
+              const offer = await pc.createOffer();
+              await pc.setLocalDescription(offer);
+              await realtimeSfuWaitIce(pc);
+              const requestTracks = missingTracks.map((item) => {
+                const transceiver = addedTransceivers[item.trackName];
+                if (!transceiver || typeof transceiver.mid !== 'string') throw new Error('No se pudo identificar el nuevo medio local.');
+                return { location: 'local', mid: transceiver.mid, trackName: item.trackName };
+              });
+              const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
+                sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
+                tracks: requestTracks
+              });
+              realtimeSfuCheckTrackResults(response, requestTracks.length);
+              if (!response.sessionDescription || response.sessionDescription.type !== 'answer') throw new Error('Cloudflare no devolvió la respuesta al agregar el medio.');
+              await pc.setRemoteDescription(response.sessionDescription);
+              await realtimeSfuWaitConnected(pc, 30000);
+              if (!inRoom || cfSalaPublisherPc !== pc || cfSalaPublisherSessionId !== sessionId) return;
+              Object.entries(addedTransceivers).forEach(([trackName, transceiver]) => {
+                cfSalaPublisherSenders[trackName] = transceiver.sender;
+              });
+            }
+          }
+
+          // Reemplaza fuentes sobre los senders ya publicados. Al apagar se usa
+          // null; al encender se conecta la pista nueva al mismo MID sin renegociar.
+          let pistasEstables = false;
+          for (let pasada = 0; pasada < 5; pasada++) {
+            tracks = realtimeSfuSalaLocalTracks();
+            key = realtimeSfuSalaPublishKey(tracks);
+            for (const trackName of ['camera', 'microphone']) {
+              const sender = cfSalaPublisherSenders[trackName];
+              if (!sender) continue;
+              const trackActual = realtimeSfuSalaTrackActual(trackName);
+              if (sender.track !== trackActual) await sender.replaceTrack(trackActual);
+            }
+            const latestTracks = realtimeSfuSalaLocalTracks();
+            if (realtimeSfuSalaPublishKey(latestTracks) === key) {
+              tracks = latestTracks;
+              pistasEstables = true;
+              break;
+            }
+          }
+          if (!pistasEstables) {
+            cfSalaPublisherDesiredKey = null;
+            setTimeout(() => { if (inRoom) sincronizarPistasLiveKitHermano().catch(() => {}); }, 0);
             return;
           }
-          const previousPc = cfSalaPublisherPc;
-          cfSalaPublisherPc = pc;
-          cfSalaPublisherSessionId = sessionId;
+
+          key = realtimeSfuSalaPublishKey(tracks);
+          if (!inRoom || !cfSalaPublisherPc || cfSalaPublisherPc !== pc) return;
           cfSalaPublisherKey = key;
-          await realtimeSfuSalaWritePublication(sessionId, tracks);
+          await realtimeSfuSalaWritePublication(cfSalaPublisherSessionId);
           cfSalaPublisherRetryCount = 0;
           if (cfSalaPublisherRetryTimer) { clearTimeout(cfSalaPublisherRetryTimer); cfSalaPublisherRetryTimer = null; }
-          // Reconciliar el receptor propio después de actualizar la lista publicada.
           conectarLiveKitHermano().catch(() => {});
-          if (previousPc && previousPc !== pc) { try { previousPc.close(); } catch (_) {} }
-        } catch (error) {
-          if (pc) { try { pc.close(); } catch (_) {} }
-          if (revision === cfSalaPublisherRevision) {
-            console.error('Cloudflare SFU publicación:', error);
+
+          const finalKey = realtimeSfuSalaPublishKey(realtimeSfuSalaLocalTracks());
+          if (finalKey !== cfSalaPublisherKey) {
             cfSalaPublisherDesiredKey = null;
-            await realtimeSfuSalaClosePublisher(true);
-            realtimeSfuSalaProgramarReintentoPublicacion();
-            if (typeof mostrarToast === 'function') mostrarToast('No se pudo activar el audio/video SFU. Reintentando conexión…');
+            setTimeout(() => { if (inRoom) sincronizarPistasLiveKitHermano().catch(() => {}); }, 0);
           }
+        } catch (error) {
+          console.error('Cloudflare SFU publicación:', error);
+          if (pc && cfSalaPublisherPc === pc) {
+            try { pc.close(); } catch (_) {}
+            cfSalaPublisherPc = null;
+            cfSalaPublisherSessionId = null;
+            cfSalaPublisherKey = '';
+            cfSalaPublisherSenders = { camera: null, microphone: null };
+          }
+          cfSalaPublisherDesiredKey = null;
+          await realtimeSfuSalaWritePublication(null).catch(() => {});
+          realtimeSfuSalaProgramarReintentoPublicacion();
+          if (typeof mostrarToast === 'function') mostrarToast('No se pudo activar el audio/video SFU. Reintentando conexión…');
         }
       });
       return cfSalaPublisherQueue;
@@ -4700,8 +4811,14 @@
         if (data.sessionId && data.sessionId !== joinedSalaSessionId) return;
         if (!data.sfuSessionId || (data.sfuRoomSessionId && data.sfuRoomSessionId !== joinedSalaSessionId)) return;
         const tracks = data.sfuTracks || {};
-        if (data.camOn && tracks.camera !== false) result.push({ uid, sessionId: data.sfuSessionId, trackName: 'camera', kind: 'video' });
-        if (data.micOn && tracks.microphone !== false) result.push({ uid, sessionId: data.sfuSessionId, trackName: 'microphone', kind: 'audio' });
+        // Las publicaciones persistentes se suscriben una sola vez. camOn/micOn
+        // controlan la visibilidad y el envío, no la existencia del MID remoto.
+        if (tracks.camera === true || (tracks.camera !== false && data.camOn)) {
+          result.push({ uid, sessionId: data.sfuSessionId, trackName: 'camera', kind: 'video' });
+        }
+        if (tracks.microphone === true || (tracks.microphone !== false && data.micOn)) {
+          result.push({ uid, sessionId: data.sfuSessionId, trackName: 'microphone', kind: 'audio' });
+        }
       });
       return result.sort((a, b) => (a.uid + a.trackName).localeCompare(b.uid + b.trackName));
     }
@@ -5057,7 +5174,36 @@
       return result;
     }
 
+    function realtimeSfuSalaPublisherReadyForDetach(trackName) {
+      const sender = cfSalaPublisherSenders[trackName];
+      const pc = cfSalaPublisherPc;
+      const activeKey = realtimeSfuSalaPublishKey(realtimeSfuSalaLocalTracks());
+      return !!(
+        sender && sender.track && pc && cfSalaPublisherSessionId &&
+        pc.connectionState === 'connected' && pc.signalingState === 'stable' &&
+        cfSalaPublisherKey === activeKey
+      );
+    }
+
+    async function realtimeSfuSalaDetachSenderBeforeStop(trackName) {
+      // Serializa el detach con el resto de operaciones SFU del publicador.
+      // Se ejecuta antes de que las funciones heredadas detengan la pista física.
+      const task = cfSalaPublisherQueue.catch(() => {}).then(async () => {
+        const sender = cfSalaPublisherSenders[trackName];
+        if (sender && sender.track) await sender.replaceTrack(null);
+      });
+      cfSalaPublisherQueue = task.catch((error) => {
+        console.warn('No se pudo liberar la pista SFU antes de apagarla:', error);
+      });
+      return cfSalaPublisherQueue;
+    }
+
     async function toggleCam() {
+      // No bloquear el botón si la primera publicación aún está negociándose.
+      // En una publicación estable, desacoplamos antes de detener la pista física.
+      if (inRoom && myCamOn && puedoUsarCam() && realtimeSfuSalaPublisherReadyForDetach('camera')) {
+        await realtimeSfuSalaDetachSenderBeforeStop('camera');
+      }
       const result = await toggleCamLegacy();
       await sincronizarPistasLiveKitHermano();
       return result;
@@ -5069,9 +5215,19 @@
       return result;
     }
 
-    function aplicarPermisosEfectivos(notificar = false) {
+    async function aplicarPermisosEfectivos(notificar = false) {
+      // Cuando administración retira un permiso, desacopla primero el sender
+      // si ya está publicado y estable; luego la lógica existente detiene el medio.
+      const tareas = [];
+      if (myCamOn && !puedoUsarCam() && realtimeSfuSalaPublisherReadyForDetach('camera')) {
+        tareas.push(realtimeSfuSalaDetachSenderBeforeStop('camera'));
+      }
+      if (myMicOn && !puedoUsarMic() && realtimeSfuSalaPublisherReadyForDetach('microphone')) {
+        tareas.push(realtimeSfuSalaDetachSenderBeforeStop('microphone'));
+      }
+      if (tareas.length) await Promise.all(tareas);
       const result = aplicarPermisosEfectivosLegacy(notificar);
-      sincronizarPistasLiveKitHermano().catch(() => {});
+      await sincronizarPistasLiveKitHermano();
       return result;
     }
 
