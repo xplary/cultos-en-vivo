@@ -2407,7 +2407,20 @@
       const myRef = db.ref('sala/participants/' + mySalaId);
       myRef.onDisconnect().remove();
       const ahora = ahoraServidor();
-      await myRef.set({
+      // Si la publicación de cámara sintética ya terminó de conectarse durante
+      // la pantalla de espera, incluir su identificador en el primer registro
+      // de presencia. Así los demás pueden suscribirse desde el primer evento
+      // de Firebase, sin esperar una segunda escritura de metadatos SFU.
+      const publisherPrewarmReady = !!(
+        cfSalaPublisherPc &&
+        cfSalaPublisherSessionId &&
+        cfSalaPublisherSenders.camera &&
+        cfSalaPublisherSenders.camera.track &&
+        cfSalaPublisherSenders.camera.track.readyState === 'live' &&
+        cfSalaPublisherPc.connectionState === 'connected' &&
+        cfSalaPublisherPc.signalingState === 'stable'
+      );
+      const initialPresence = {
         name: myDisplayName,
         micOn: false,
         camOn: false,
@@ -2415,7 +2428,18 @@
         sessionId: sessionIdAtJoin,
         joinedAt: ahora,
         lastSeen: ahora
+      };
+      if (publisherPrewarmReady) {
+        initialPresence.sfuSessionId = cfSalaPublisherSessionId;
+        initialPresence.sfuTracks = { camera: true };
+        initialPresence.sfuRoomSessionId = sessionIdAtJoin;
+        initialPresence.sfuUpdatedAt = ahora;
+      }
+      realtimeSfuTrace('Join presence prepared', {
+        hasPrewarmedPublisher: publisherPrewarmReady,
+        subscriberWillBeWarmed: true
       });
+      await myRef.set(initialPresence);
 
       // Evita que un ingreso lento vuelva a registrar al hermano después de que
       // administración haya cerrado o reiniciado la sala mientras la escritura estaba pendiente.
@@ -2431,6 +2455,11 @@
       // Desde aquí el registro base ya existe. Una publicación preconectada
       // puede añadirse sin que una escritura tardía de presencia la sobrescriba.
       cfSalaPublisherJoinPresenceReady = true;
+
+      // Prepara también el transporte receptor aunque todavía no haya otros
+      // participantes publicados. Cuando llegue la primera cámara, no tendrá
+      // que crear una sesión SFU receptora desde cero.
+      if (liveKitModoSFU()) conectarLiveKitHermano().catch(() => {});
 
       if (presenceTimer) clearInterval(presenceTimer);
       presenceTimer = setInterval(() => {
@@ -5400,6 +5429,7 @@
         });
       } else if (!tieneFotograma && (!participant || !participant.camOn)) {
         obj.cfSfuCameraVisibleReported = false;
+        obj.cfSfuRealCameraFrameReported = false;
       }
       if (tieneFotograma && obj.video.paused) obj.video.play().catch(() => {});
     }
@@ -5476,6 +5506,15 @@
                 height: obj.video.videoHeight
               });
             }
+            const participant = participantsMap[uid];
+            if (participant && participant.camOn && obj.video.videoWidth > 16 && !obj.cfSfuRealCameraFrameReported) {
+              obj.cfSfuRealCameraFrameReported = true;
+              realtimeSfuTrace('Remote real camera frame decoded', {
+                uid,
+                width: obj.video.videoWidth,
+                height: obj.video.videoHeight
+              });
+            }
             refreshFrame();
           });
         }
@@ -5535,6 +5574,9 @@
     }
 
     async function realtimeSfuSalaCloseSubscriber() {
+      // Invalida cualquier preparación de sesión que siga esperando una
+      // respuesta HTTP para que no reviva después de salir de la sala.
+      ++cfSalaSubscriberRevision;
       const pc = cfSalaSubscriberPc;
       cfSalaSubscriberPc = null;
       cfSalaSubscriberSessionId = null;
@@ -5545,6 +5587,87 @@
       Object.keys(cfSalaMidOwners).forEach((mid) => delete cfSalaMidOwners[mid]);
       if (pc) { try { pc.close(); } catch (_) {} }
       realtimeSfuSalaClearRemote();
+    }
+
+    // Crea y conserva una sesión receptora incluso cuando el participante aún
+    // no tiene a nadie a quien escuchar. Se adelantan la creación de la sesión
+    // SFU y el pool ICE; la primera suscripción remota reutiliza esta conexión.
+    async function realtimeSfuSalaAsegurarSuscriptorPreparado() {
+      if (!inRoom) return null;
+      const currentPc = cfSalaSubscriberPc;
+      const currentState = currentPc && currentPc.connectionState;
+      const currentHealthy = !!(
+        currentPc && cfSalaSubscriberSessionId &&
+        currentState !== 'closed' && currentState !== 'failed' && currentState !== 'disconnected'
+      );
+      if (currentHealthy) return { pc: currentPc, sessionId: cfSalaSubscriberSessionId };
+
+      const lifecycleRevision = cfSalaSubscriberRevision;
+      const iceServers = await realtimeSfuPrefetchIceServers();
+      if (!inRoom || lifecycleRevision !== cfSalaSubscriberRevision) return null;
+
+      const pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 2 });
+      pc.__sfuReceivedMids = new Set();
+      pc.__sfuReceivedTracks = new Map();
+      pc.ontrack = (event) => {
+        realtimeSfuTrace('Subscriber ontrack received', {
+          kind: event && event.track && event.track.kind,
+          mid: event && event.transceiver && event.transceiver.mid
+        });
+        const mid = event && event.transceiver && event.transceiver.mid;
+        if (mid == null) return;
+        const key = String(mid);
+        pc.__sfuReceivedMids.add(key);
+        if (event.track) pc.__sfuReceivedTracks.set(key, event.track);
+        const owner = cfSalaMidOwners[key];
+        if (owner && event.track) realtimeSfuSalaAttachTrack(owner.uid, owner.kind, event.track);
+      };
+      cfSalaSubscriberPc = pc;
+      cfSalaSubscriberSessionId = null;
+      liveKitRoom = { startAudio: () => Promise.resolve() };
+      liveKitConnected = false;
+
+      pc.addEventListener('connectionstatechange', () => {
+        if ((pc.connectionState === 'failed' || pc.connectionState === 'closed') && cfSalaSubscriberPc === pc) {
+          ++cfSalaSubscriberRevision;
+          cfSalaSubscriberPc = null;
+          cfSalaSubscriberSessionId = null;
+          cfSalaSubscriberKey = '';
+          cfSalaSubscribedPublications.clear();
+          Object.keys(cfSalaMidOwners).forEach((mid) => delete cfSalaMidOwners[mid]);
+          liveKitConnected = false;
+          liveKitRoom = null;
+          realtimeSfuSalaClearRemote();
+          try { pc.close(); } catch (_) {}
+          cfSalaSubscriberDesiredKey = null;
+          realtimeSfuSalaProgramarReintentoRecepcion();
+        }
+      });
+
+      const startedAt = performance.now();
+      try {
+        const sessionId = await realtimeSfuCreateSession();
+        if (!inRoom || lifecycleRevision !== cfSalaSubscriberRevision || cfSalaSubscriberPc !== pc) {
+          try { pc.close(); } catch (_) {}
+          return null;
+        }
+        pc.__sfuSessionId = sessionId;
+        cfSalaSubscriberSessionId = sessionId;
+        realtimeSfuTrace('Subscriber transport prepared', {
+          durationMs: Math.round(performance.now() - startedAt),
+          idle: cfSalaSubscribedPublications.size === 0,
+          iceCandidatePoolSize: 2
+        });
+        return { pc, sessionId };
+      } catch (error) {
+        if (cfSalaSubscriberPc === pc) {
+          cfSalaSubscriberPc = null;
+          cfSalaSubscriberSessionId = null;
+          liveKitRoom = null;
+        }
+        try { pc.close(); } catch (_) {}
+        throw error;
+      }
     }
 
     function realtimeSfuSalaPublicationKey(item) {
@@ -5615,7 +5738,21 @@
       }
 
       if (!descriptors.length) {
-        if (pc || cfSalaSubscribedPublications.size) await realtimeSfuSalaCloseSubscriber();
+        // No destruir el receptor vacío: dejarlo listo mientras el hermano
+        // permanece solo en la sala. Si se fueron todos los demás, renovar las
+        // asignaciones antiguas y dejar una sesión receptora nueva en espera.
+        const needsFreshIdleReceiver = !!(
+          cfSalaSubscribedPublications.size || !pc || !sessionId ||
+          state === 'closed' || state === 'failed' || state === 'disconnected'
+        );
+        if (needsFreshIdleReceiver) {
+          if (pc || cfSalaSubscribedPublications.size) await realtimeSfuSalaCloseSubscriber();
+          const prepared = await realtimeSfuSalaAsegurarSuscriptorPreparado();
+          if (prepared) {
+            pc = prepared.pc;
+            sessionId = prepared.sessionId;
+          }
+        }
         cfSalaSubscriberDesiredKey = '';
         cfSalaSubscriberRetryKey = '';
         cfSalaSubscriberRetryCount = 0;
@@ -5625,47 +5762,10 @@
 
       if (rebuild) {
         await realtimeSfuSalaCloseSubscriber();
-        const iceServers = await realtimeSfuPrefetchIceServers();
-        if (!inRoom) return;
-        // El pool inicia gathering antes de recibir la oferta SFU, mientras se
-        // crea la sesión receptora y se solicitan las publicaciones.
-        pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 1 });
-        sessionId = await realtimeSfuCreateSession();
-        pc.__sfuSessionId = sessionId;
-        pc.__sfuReceivedMids = new Set();
-        pc.__sfuReceivedTracks = new Map();
-        pc.ontrack = (event) => {
-          realtimeSfuTrace('Subscriber ontrack received', {
-            kind: event && event.track && event.track.kind,
-            mid: event && event.transceiver && event.transceiver.mid
-          });
-          const mid = event && event.transceiver && event.transceiver.mid;
-          if (mid == null) return;
-          const key = String(mid);
-          pc.__sfuReceivedMids.add(key);
-          if (event.track) pc.__sfuReceivedTracks.set(key, event.track);
-          const owner = cfSalaMidOwners[key];
-          if (owner && event.track) realtimeSfuSalaAttachTrack(owner.uid, owner.kind, event.track);
-        };
-        cfSalaSubscriberPc = pc;
-        cfSalaSubscriberSessionId = sessionId;
-        liveKitRoom = { startAudio: () => Promise.resolve() };
-
-        pc.addEventListener('connectionstatechange', () => {
-          if ((pc.connectionState === 'failed' || pc.connectionState === 'closed') && cfSalaSubscriberPc === pc) {
-            cfSalaSubscriberPc = null;
-            cfSalaSubscriberSessionId = null;
-            cfSalaSubscriberKey = '';
-            cfSalaSubscribedPublications.clear();
-            Object.keys(cfSalaMidOwners).forEach((mid) => delete cfSalaMidOwners[mid]);
-            liveKitConnected = false;
-            liveKitRoom = null;
-            realtimeSfuSalaClearRemote();
-            try { pc.close(); } catch (_) {}
-            cfSalaSubscriberDesiredKey = null;
-            realtimeSfuSalaProgramarReintentoRecepcion();
-          }
-        });
+        const prepared = await realtimeSfuSalaAsegurarSuscriptorPreparado();
+        if (!prepared || !inRoom) return;
+        pc = prepared.pc;
+        sessionId = prepared.sessionId;
       }
 
       // Un participante que llega después se añade a esta conexión. Las cámaras
@@ -5715,7 +5815,10 @@
       }
       const state = cfSalaSubscriberPc && cfSalaSubscriberPc.connectionState;
       const healthyOrPending = !!(cfSalaSubscriberPc && state !== 'closed' && state !== 'failed' && state !== 'disconnected');
-      if (requestedKey === cfSalaSubscriberDesiredKey && (healthyOrPending || requestedKey === '')) return cfSalaSubscriberQueue;
+      // Incluso sin publicaciones remotas, conserva/prepara un receptor SFU.
+      // No omitir la reconciliación solo porque la lista esté vacía: el próximo
+      // hermano debe encontrar esta sesión lista y no crearla al encender cámara.
+      if (requestedKey === cfSalaSubscriberDesiredKey && healthyOrPending) return cfSalaSubscriberQueue;
       cfSalaSubscriberDesiredKey = requestedKey;
 
       cfSalaSubscriberQueue = cfSalaSubscriberQueue.catch(() => {}).then(async () => {
