@@ -4425,7 +4425,25 @@
     // Firebase conserva presencia/permisos; el Worker protege el App Secret.
     // ================================================================
     const REALTIME_SFU_WORKER = 'https://cuerpo-cristo-sfu.p9092004.workers.dev';
-    const REALTIME_SFU_ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+    const REALTIME_SFU_ICE_FALLBACK = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
+    let REALTIME_SFU_ICE = REALTIME_SFU_ICE_FALLBACK;
+    let realtimeSfuIceServersPromise = null;
+    let realtimeSfuIceServersExpireAt = 0;
+    let realtimeSfuIceServersRetryAfter = 0;
+    const REALTIME_SFU_DEBUG = (() => {
+      try { return new URLSearchParams(location.search).get('rtcdebug') === '1'; }
+      catch (_) { return false; }
+    })();
+
+    function realtimeSfuTrace(label, details = {}) {
+      if (!REALTIME_SFU_DEBUG) return;
+      try {
+        console.info('[Cuerpo de Cristo SFU]', label, {
+          elapsedPageMs: Math.round(performance.now()),
+          ...details
+        });
+      } catch (_) {}
+    }
 
     async function realtimeSfuRequest(path, method = 'GET', body) {
       const options = { method, headers: { Accept: 'application/json' } };
@@ -4433,29 +4451,103 @@
         options.headers['Content-Type'] = 'application/json';
         options.body = JSON.stringify(body);
       }
-      const response = await fetch(REALTIME_SFU_WORKER + path, options);
+      const startedAt = performance.now();
+      let response;
+      try {
+        response = await fetch(REALTIME_SFU_WORKER + path, options);
+      } catch (error) {
+        realtimeSfuTrace('Worker request failed', {
+          path: path.replace(/\/sessions\/[^/]+/g, '/sessions/:id'),
+          durationMs: Math.round(performance.now() - startedAt),
+          message: String(error && error.message || error)
+        });
+        throw error;
+      }
       const raw = await response.text();
       let data = {};
       try { data = raw ? JSON.parse(raw) : {}; } catch (_) { data = { message: raw.slice(0, 300) }; }
+      realtimeSfuTrace('Worker request', {
+        path: path.replace(/\/sessions\/[^/]+/g, '/sessions/:id'),
+        method,
+        status: response.status,
+        durationMs: Math.round(performance.now() - startedAt)
+      });
       if (!response.ok) {
         throw new Error(data.message || data.error || ('Worker HTTP ' + response.status));
       }
       return data;
     }
 
+    // Las credenciales TURN se generan en el Worker y se reutilizan durante
+    // toda la sesión. Si TURN no está configurado, la sala sigue funcionando
+    // con STUN como fallback, sin bloquear la entrada.
+    function realtimeSfuPrefetchIceServers(force = false) {
+      if (!force && realtimeSfuIceServersExpireAt > Date.now()) {
+        return Promise.resolve(REALTIME_SFU_ICE);
+      }
+      if (realtimeSfuIceServersPromise) return realtimeSfuIceServersPromise;
+      if (!force && Date.now() < realtimeSfuIceServersRetryAfter) {
+        return Promise.resolve(REALTIME_SFU_ICE);
+      }
+
+      const startedAt = performance.now();
+      realtimeSfuIceServersPromise = realtimeSfuRequest('/v1/turn/credentials', 'POST')
+        .then((data) => {
+          if (!data || !Array.isArray(data.iceServers) || !data.iceServers.length) {
+            throw new Error('El Worker no devolvió iceServers TURN válidos.');
+          }
+          REALTIME_SFU_ICE = data.iceServers;
+          const ttlSeconds = Math.max(3600, Number(data.ttl) || 86400);
+          realtimeSfuIceServersExpireAt = Date.now() + Math.max(60, ttlSeconds - 300) * 1000;
+          realtimeSfuIceServersRetryAfter = 0;
+          realtimeSfuTrace('TURN credentials ready', {
+            durationMs: Math.round(performance.now() - startedAt),
+            iceServerCount: REALTIME_SFU_ICE.length,
+            ttlSeconds
+          });
+          return REALTIME_SFU_ICE;
+        })
+        .catch((error) => {
+          REALTIME_SFU_ICE = REALTIME_SFU_ICE_FALLBACK;
+          realtimeSfuIceServersExpireAt = 0;
+          realtimeSfuIceServersRetryAfter = Date.now() + 60000;
+          console.warn('Cloudflare TURN no está disponible; se usará STUN:', error);
+          realtimeSfuTrace('TURN fallback to STUN', {
+            durationMs: Math.round(performance.now() - startedAt),
+            message: String(error && error.message || error)
+          });
+          return REALTIME_SFU_ICE;
+        })
+        .finally(() => {
+          realtimeSfuIceServersPromise = null;
+        });
+      return realtimeSfuIceServersPromise;
+    }
+
+    // Se solicita al cargar sala.html, antes de que el hermano pulse Cámara.
+    // Así el fetch de credenciales no queda en el camino crítico de la primera
+    // publicación SFU.
+    realtimeSfuPrefetchIceServers().catch(() => {});
+
     function realtimeSfuWaitIce(pc, timeoutMs = 12000) {
       if (pc.iceGatheringState === 'complete') return Promise.resolve();
+      const startedAt = performance.now();
       return new Promise((resolve) => {
         let done = false;
-        const finish = () => {
+        const finish = (timedOut = false) => {
           if (done) return;
           done = true;
           clearTimeout(timer);
           pc.removeEventListener('icegatheringstatechange', check);
+          realtimeSfuTrace('ICE gathering finished', {
+            durationMs: Math.round(performance.now() - startedAt),
+            timedOut,
+            state: pc.iceGatheringState
+          });
           resolve();
         };
-        const check = () => { if (pc.iceGatheringState === 'complete') finish(); };
-        const timer = setTimeout(finish, timeoutMs);
+        const check = () => { if (pc.iceGatheringState === 'complete') finish(false); };
+        const timer = setTimeout(() => finish(true), timeoutMs);
         pc.addEventListener('icegatheringstatechange', check);
         check();
       });
@@ -4484,6 +4576,45 @@
         pc.addEventListener('iceconnectionstatechange', check);
         check();
       });
+    }
+
+    async function realtimeSfuTraceIceRoute(pc, label) {
+      if (!REALTIME_SFU_DEBUG || !pc || typeof pc.getStats !== 'function') return;
+      try {
+        const stats = await pc.getStats();
+        let pair = null;
+        stats.forEach((item) => {
+          if (item.type === 'transport' && item.selectedCandidatePairId) {
+            pair = stats.get(item.selectedCandidatePairId) || pair;
+          }
+        });
+        if (!pair) {
+          stats.forEach((item) => {
+            if (item.type === 'candidate-pair' &&
+                (item.selected || (item.nominated && item.state === 'succeeded'))) pair = item;
+          });
+        }
+        if (!pair) {
+          realtimeSfuTrace(label + ' ICE route unavailable in stats');
+          return;
+        }
+        const local = pair.localCandidateId ? stats.get(pair.localCandidateId) : null;
+        const remote = pair.remoteCandidateId ? stats.get(pair.remoteCandidateId) : null;
+        realtimeSfuTrace(label + ' selected ICE route', {
+          localCandidateType: local && local.candidateType,
+          remoteCandidateType: remote && remote.candidateType,
+          protocol: local && local.protocol,
+          roundTripMs: Number.isFinite(pair.currentRoundTripTime)
+            ? Math.round(pair.currentRoundTripTime * 1000)
+            : null,
+          bytesSent: pair.bytesSent || 0,
+          bytesReceived: pair.bytesReceived || 0
+        });
+      } catch (error) {
+        realtimeSfuTrace(label + ' ICE stats failed', {
+          message: String(error && error.message || error)
+        });
+      }
     }
 
     // Helper de diagnóstico opcional. No se usa para bloquear la cola de nuevas
@@ -5014,7 +5145,11 @@
           if (needsNewSession) {
             if (pc) await realtimeSfuSalaClosePublisher(true);
             const lifecycleRevision = cfSalaPublisherRevision;
-            pc = new RTCPeerConnection({ iceServers: REALTIME_SFU_ICE });
+            const iceServers = await realtimeSfuPrefetchIceServers();
+            if (lifecycleRevision !== cfSalaPublisherRevision || !inRoom || !joinedSalaSessionId) return;
+            // Un conjunto prefetched mantiene baja la latencia de la primera oferta
+            // sin abrir un número excesivo de sockets TURN.
+            pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 1 });
             const transceivers = {};
             const senders = { camera: null, microphone: null };
             tracks.forEach((item) => {
@@ -5042,8 +5177,11 @@
 
             const offer = await pc.createOffer();
             await pc.setLocalDescription(offer);
+            // Crear la sesión SFU en paralelo con el gathering ICE: ambas tareas
+            // son independientes y así se elimina una espera de red consecutiva.
+            const createSessionPromise = realtimeSfuCreateSession();
             await realtimeSfuWaitIce(pc);
-            sessionId = await realtimeSfuCreateSession();
+            sessionId = await createSessionPromise;
             if (lifecycleRevision !== cfSalaPublisherRevision || !inRoom || !joinedSalaSessionId) {
               try { pc.close(); } catch (_) {}
               return;
@@ -5060,7 +5198,10 @@
             realtimeSfuCheckTrackResults(response, requestTracks.length);
             if (!response.sessionDescription || response.sessionDescription.type !== 'answer') throw new Error('Cloudflare no devolvió la respuesta SDP de publicación.');
             await pc.setRemoteDescription(response.sessionDescription);
+            realtimeSfuTrace('Publisher SDP answer applied');
             await realtimeSfuWaitConnected(pc, 30000);
+            realtimeSfuTrace('Publisher connected', { iceState: pc.iceConnectionState, connectionState: pc.connectionState });
+            realtimeSfuTraceIceRoute(pc, 'Publisher').catch(() => {});
             if (lifecycleRevision !== cfSalaPublisherRevision || !inRoom || !joinedSalaSessionId || cfSalaPublisherPc !== pc) {
               try { pc.close(); } catch (_) {}
               return;
@@ -5391,6 +5532,7 @@
       // dentro de la cola bloqueaba nuevas cámaras hasta 15 segundos.
       await realtimeSfuAnswerRemoteOffer(pc, response);
       await realtimeSfuWaitConnected(pc, 22000);
+      realtimeSfuTraceIceRoute(pc, 'Subscriber').catch(() => {});
 
       // Registrar únicamente asignaciones confirmadas por Cloudflare y con el
       // intercambio SDP completado. El handler ontrack usará cfSalaMidOwners,
@@ -5428,12 +5570,20 @@
 
       if (rebuild) {
         await realtimeSfuSalaCloseSubscriber();
-        pc = new RTCPeerConnection({ iceServers: REALTIME_SFU_ICE });
+        const iceServers = await realtimeSfuPrefetchIceServers();
+        if (!inRoom) return;
+        // El pool inicia gathering antes de recibir la oferta SFU, mientras se
+        // crea la sesión receptora y se solicitan las publicaciones.
+        pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 1 });
         sessionId = await realtimeSfuCreateSession();
         pc.__sfuSessionId = sessionId;
         pc.__sfuReceivedMids = new Set();
         pc.__sfuReceivedTracks = new Map();
         pc.ontrack = (event) => {
+          realtimeSfuTrace('Subscriber ontrack received', {
+            kind: event && event.track && event.track.kind,
+            mid: event && event.transceiver && event.transceiver.mid
+          });
           const mid = event && event.transceiver && event.transceiver.mid;
           if (mid == null) return;
           const key = String(mid);
