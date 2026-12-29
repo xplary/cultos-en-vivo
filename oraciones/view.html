@@ -4,82 +4,85 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#170d12">
-  <meta name="description" content="Panel público para consultar las peticiones de oración recibidas.">
-  <title>Oraciones recibidas · Cuerpo de Cristo</title>
+  <meta name="description" content="Oraciones recibidas · Cuerpo de Cristo">
+  <title>Oraciones · Cuerpo de Cristo</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #120b10; --panel: rgba(35,22,30,.9); --panel2: rgba(48,31,41,.78);
-      --line: rgba(255,230,237,.11); --text: #fff7f7; --muted: #c4adb6; --soft: #987f89;
-      --rose: #d9859a; --gold: #d6b78a; --green: #8fc3a2; --danger: #e79a9a;
-      --shadow: 0 24px 70px rgba(0,0,0,.34);
+      --bg:#120b10; --card:#241720; --card2:#2d1d27; --line:rgba(255,230,237,.10);
+      --text:#fff7f7; --muted:#c4adb6; --soft:#987f89; --rose:#d9859a;
+      --rose-light:#f0cbd4; --green:#8fc3a2; --danger:#e39a9d;
+      --shadow:0 16px 38px rgba(0,0,0,.22);
     }
-    * { box-sizing: border-box; }
-    html { min-height:100%; background:var(--bg); }
-    body { margin:0; min-height:100vh; color:var(--text); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:radial-gradient(ellipse at 10% 4%,rgba(139,60,83,.18),transparent 34rem),radial-gradient(ellipse at 90% 76%,rgba(100,119,94,.12),transparent 30rem),linear-gradient(145deg,#10090e,#1a1017 54%,#100b10); }
-    button,input { font:inherit; } button { cursor:pointer; }
-    .ambient { position:fixed;width:24rem;height:24rem;border-radius:50%;filter:blur(80px);opacity:.1;pointer-events:none;animation:drift 17s ease-in-out infinite alternate; }
-    .ambient.a {top:-13rem;left:-10rem;background:#c15d7c}.ambient.b{right:-12rem;bottom:-14rem;background:#719b7a;animation-delay:-6s}
-    @keyframes drift{to{transform:translate(34px,25px) scale(1.08)}}
-    @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    .shell{position:relative;width:min(1180px,calc(100% - 40px));margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom))}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
-    .brand{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
-    .brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#f0c4ce;background:linear-gradient(145deg,rgba(217,133,154,.24),rgba(214,183,138,.12));border:1px solid rgba(230,183,195,.28)}
-    .brand-copy strong{display:block;font:700 12px Georgia,serif;letter-spacing:.16em}.brand-copy span{display:block;margin-top:3px;color:var(--soft);font-size:11px}
-    .secure-pill,.live-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);color:var(--muted);font-size:11px;white-space:nowrap}
-    .secure-dot,.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px rgba(143,195,162,.65)}
-    .dashboard{display:none;animation:rise .45s ease both}.dashboard.visible{display:block}
-    .dash-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}.eyebrow{display:none}.dash-head h1{margin:0;font:500 clamp(28px,3.5vw,38px)/1.08 Georgia,serif;letter-spacing:-.04em}.dash-head p{display:none}
-    .summary-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}.summary-card:last-child{display:none}.summary-card{padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.027)}.summary-card span{display:block;color:var(--soft);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.summary-card strong{display:block;margin-top:8px;font:500 26px Georgia,serif;color:#f5dce2;font-variant-numeric:tabular-nums}.summary-card.green strong{color:#b9dfc2}.summary-card.gold strong{color:#e5c99d}
-    .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px;border:1px solid var(--line);border-radius:15px;background:rgba(36,23,31,.74);margin-bottom:12px}
-    .search-wrap{position:relative;flex:1 1 240px}.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--soft);pointer-events:none}.search-wrap input{padding-left:40px;min-height:42px}
-    .filters{display:flex;gap:6px;padding:4px;border-radius:12px;background:rgba(0,0,0,.18)}.filter{min-height:34px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:11px;font-weight:700}.filter.active{color:#f9e8ec;background:rgba(217,133,154,.17);box-shadow:inset 0 0 0 1px rgba(217,133,154,.2)}
-    .result-meta{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin:12px 2px 10px;color:var(--soft);font-size:11px}.result-meta strong{color:#dec4cc;font-weight:700}
-    .prayers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-    .prayer-card{position:relative;min-width:0;padding:17px;border:1px solid rgba(255,230,237,.11);border-radius:17px;background:linear-gradient(145deg,rgba(48,31,41,.78),rgba(28,19,26,.88));box-shadow:0 12px 30px rgba(0,0,0,.12);animation:rise .35s ease both;transition:transform .2s,border-color .2s,background .2s}.prayer-card:hover{transform:translateY(-2px);border-color:rgba(217,133,154,.27);background:linear-gradient(145deg,rgba(55,35,47,.88),rgba(31,21,29,.94))}
-    .prayer-top{display:flex;align-items:center;gap:11px;min-width:0}.avatar{width:39px;height:39px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;color:#f0cad3;background:rgba(217,133,154,.15);border:1px solid rgba(217,133,154,.19);font:600 16px Georgia,serif;text-transform:uppercase}.sender{min-width:0;flex:1}.sender strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#f7e6ea}.sender time{display:block;margin-top:4px;color:var(--soft);font-size:10px}.new-tag{flex:0 0 auto;padding:5px 8px;border-radius:999px;color:#b8dec1;background:rgba(110,164,125,.12);border:1px solid rgba(143,195,162,.16);font-size:9px;font-weight:800;letter-spacing:.05em}
-    .prayer-text{margin:17px 0 18px;color:#e7dbe0;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.audio-section{margin:14px 0 16px;padding:13px;border:1px solid rgba(217,133,154,.17);border-radius:13px;background:rgba(217,133,154,.055)}.audio-section-label{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:#e5c5ce;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.audio-section-label span{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:rgba(217,133,154,.13);font-size:13px}.audio-load-button{min-height:38px;padding:0 13px;border:1px solid rgba(217,133,154,.24);border-radius:10px;color:#f0cbd4;background:rgba(217,133,154,.1);font-size:10px;font-weight:800}.audio-load-button:disabled{opacity:.6;cursor:wait}.prayer-audio{display:block;width:100%;height:40px;margin-top:4px;accent-color:#d9859a}.audio-size{display:block;margin-top:8px;color:var(--soft);font-size:9px}.prayer-actions{display:flex;justify-content:flex-end;padding-top:12px;border-top:1px solid rgba(255,230,237,.07)}.tool-button{padding:8px 10px;border-radius:9px;color:#dcb4bf;background:rgba(217,133,154,.09);font-size:10px;font-weight:700}.tool-button svg{width:13px;height:13px}
-    .empty,.loading{grid-column:1/-1;text-align:center;padding:58px 20px;border:1px dashed rgba(255,230,237,.15);border-radius:18px;background:rgba(255,255,255,.018);color:var(--muted)}.empty-icon{width:48px;height:48px;margin:0 auto 14px;display:grid;place-items:center;border-radius:16px;background:rgba(217,133,154,.1);color:#e0a8b7}.empty strong{display:block;color:#f1dfe4;font:500 20px Georgia,serif;margin-bottom:7px}.empty span{font-size:11px;line-height:1.6}.loading{display:flex;align-items:center;justify-content:center;gap:11px;font-size:12px}.spinner{width:16px;height:16px;border:2px solid rgba(217,133,154,.2);border-top-color:var(--rose);border-radius:50%;animation:spin .8s linear infinite}
-    .older-wrap{display:flex;justify-content:center;margin-top:20px}.older-button{min-height:42px;padding:0 18px;display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(217,133,154,.22);border-radius:12px;background:rgba(217,133,154,.09);color:#f0cbd4;font-size:11px;font-weight:800;transition:background .2s,transform .2s}.older-button:hover:not(:disabled){background:rgba(217,133,154,.16);transform:translateY(-1px)}.older-button:disabled{opacity:.58;cursor:wait}
-    .footer{display:flex;justify-content:space-between;gap:12px;margin-top:45px;padding-top:17px;border-top:1px solid rgba(255,230,237,.08);color:#88737d;font-size:10px}.footer strong{color:#b69aa5;font:700 11px Georgia,serif;letter-spacing:.12em}
-    @media(max-width:760px){.shell{width:min(620px,calc(100% - 26px));padding-top:max(16px,env(safe-area-inset-top))}.topbar{margin-bottom:19px}.dash-head{align-items:center;flex-direction:row}.head-actions{width:auto;justify-content:flex-end}.summary-row{gap:8px;margin:12px 0}.summary-card{padding:12px 12px}.summary-card strong{font-size:23px}.prayers{grid-template-columns:1fr}.prayer-card{padding:18px}.toolbar{padding:10px}.search-wrap{flex-basis:100%}.filters{width:auto}.filter{flex:1}.footer{margin-top:25px;flex-direction:column;gap:5px}}
-    @media(max-width:410px){.secure-pill{font-size:0;padding:8px}.secure-pill svg{margin:0}.summary-card span{font-size:9px}.summary-card strong{font-size:21px}.brand-copy strong{font-size:11px}.dash-head h1{font-size:29px}}
+    *{box-sizing:border-box}
+    html{min-height:100%;background:var(--bg)}
+    body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 8% 0%,rgba(139,60,83,.18),transparent 30rem),radial-gradient(ellipse at 95% 85%,rgba(100,119,94,.10),transparent 28rem),linear-gradient(145deg,#10090e,#1a1017 54%,#100b10)}
+    button{font:inherit;cursor:pointer}
+    .shell{width:min(760px,calc(100% - 32px));margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom))}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+    .brand-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#f0c4ce;background:linear-gradient(145deg,rgba(217,133,154,.22),rgba(214,183,138,.10));border:1px solid rgba(230,183,195,.22)}
+    .brand-name{font:700 11px Georgia,serif;letter-spacing:.15em;color:#f4dfe5}
+    .live{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);color:var(--muted);font-size:10px}
+    .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(143,195,162,.5)}
+    .list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 13px}
+    .list-head h1{margin:0;font:500 clamp(24px,5vw,31px)/1.1 Georgia,serif;letter-spacing:-.035em}
+    .count{color:var(--soft);font-size:11px;white-space:nowrap}
+    .prayers{display:grid;grid-template-columns:1fr;gap:10px}
+    .prayer-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(48,31,41,.86),rgba(28,19,26,.94));box-shadow:var(--shadow);animation:rise .28s ease both;transition:border-color .18s,transform .18s}
+    .prayer-card:hover{border-color:rgba(217,133,154,.24);transform:translateY(-1px)}
+    .prayer-top{display:flex;align-items:center;gap:10px;min-width:0}
+    .avatar{width:39px;height:39px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;color:#f0cad3;background:rgba(217,133,154,.15);border:1px solid rgba(217,133,154,.2);font:600 16px Georgia,serif;text-transform:uppercase}
+    .sender{flex:1;min-width:0}.sender strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f7e6ea;font-size:13px;font-weight:750}.sender time{display:block;margin-top:4px;color:var(--soft);font-size:10px}
+    .today{flex:0 0 auto;padding:5px 8px;border-radius:999px;color:#b8dec1;background:rgba(110,164,125,.12);border:1px solid rgba(143,195,162,.16);font-size:9px;font-weight:800;letter-spacing:.05em}
+    .prayer-text{margin:13px 1px 0;color:#eadde2;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+    .audio-player{display:flex;align-items:center;gap:11px;margin-top:13px;padding:11px;border:1px solid rgba(217,133,154,.17);border-radius:14px;background:linear-gradient(120deg,rgba(217,133,154,.09),rgba(214,183,138,.045))}
+    .play-button{width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:50%;color:#2a1921;background:linear-gradient(145deg,#efc4ce,#d9859a);box-shadow:0 5px 16px rgba(217,133,154,.18);font-size:15px;font-weight:900;transition:transform .18s,filter .18s}
+    .play-button:hover{transform:scale(1.05);filter:brightness(1.06)}.play-button:disabled{opacity:.55;cursor:wait;transform:none}
+    .audio-main{flex:1;min-width:0}.audio-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.audio-title{color:#f0d5dc;font-size:11px;font-weight:750}.audio-time{color:var(--soft);font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .progress{display:block;width:100%;height:5px;margin:0;border:0;border-radius:999px;outline:0;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.13);accent-color:var(--rose);cursor:pointer}
+    .progress::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#f0bdca;border:2px solid #3b2631;box-shadow:0 0 0 3px rgba(217,133,154,.12)}
+    .progress::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#f0bdca;border:2px solid #3b2631;box-shadow:0 0 0 3px rgba(217,133,154,.12)}
+    .audio-hint{display:block;margin-top:6px;color:var(--soft);font-size:9px;min-height:11px}
+    .card-actions{display:flex;justify-content:flex-end;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,230,237,.065)}
+    .delete-button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid rgba(227,154,157,.17);border-radius:10px;color:#e9aeb0;background:rgba(227,154,157,.07);font-size:10px;font-weight:750;transition:background .18s,border-color .18s}
+    .delete-button:hover{background:rgba(227,154,157,.14);border-color:rgba(227,154,157,.3)}.delete-button:disabled{opacity:.5;cursor:wait}
+    .empty,.loading{padding:42px 18px;border:1px dashed rgba(255,230,237,.14);border-radius:17px;background:rgba(255,255,255,.018);color:var(--muted);text-align:center}
+    .empty-icon{width:46px;height:46px;margin:0 auto 12px;display:grid;place-items:center;border-radius:15px;color:#e0a8b7;background:rgba(217,133,154,.10);font-size:22px}
+    .empty strong{display:block;margin-bottom:6px;color:#f1dfe4;font:500 19px Georgia,serif}.empty span{font-size:11px;line-height:1.6}
+    .loading{display:flex;align-items:center;justify-content:center;gap:10px;font-size:11px}.spinner{width:16px;height:16px;border:2px solid rgba(217,133,154,.2);border-top-color:var(--rose);border-radius:50%;animation:spin .8s linear infinite}
+    .older-wrap{display:flex;justify-content:center;margin-top:15px}.older-button{min-height:40px;padding:0 16px;border:1px solid rgba(217,133,154,.20);border-radius:12px;background:rgba(217,133,154,.08);color:#f0cbd4;font-size:11px;font-weight:800}.older-button:disabled{opacity:.55;cursor:wait}
+    .delete-dialog{width:min(360px,calc(100% - 32px));padding:0;border:1px solid rgba(255,230,237,.15);border-radius:18px;background:#241720;color:var(--text);box-shadow:0 25px 80px rgba(0,0,0,.55)}.delete-dialog::backdrop{background:rgba(7,4,7,.72);backdrop-filter:blur(5px)}.dialog-inner{padding:20px}.dialog-inner h2{margin:0 0 8px;font:500 21px Georgia,serif}.dialog-inner p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.dialog-button{min-height:38px;padding:0 13px;border:1px solid var(--line);border-radius:10px;color:var(--muted);background:rgba(255,255,255,.04);font-size:11px;font-weight:750}.dialog-button.danger{border-color:rgba(227,154,157,.25);color:#ffdfe0;background:rgba(183,77,83,.27)}
+    @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(min-width:680px){.shell{width:min(820px,calc(100% - 48px));padding-top:24px}.prayers{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.prayer-card{padding:17px}}
+    @media(max-width:420px){.shell{width:calc(100% - 22px);padding-top:max(13px,env(safe-area-inset-top))}.topbar{margin-bottom:15px}.brand-mark{width:33px;height:33px;border-radius:11px}.brand-name{font-size:10px}.list-head{margin-bottom:10px}.list-head h1{font-size:25px}.prayer-card{padding:13px;border-radius:15px}.avatar{width:36px;height:36px;border-radius:12px}.audio-player{gap:9px;padding:9px}.play-button{width:39px;height:39px}.prayer-text{font-size:12px;margin-top:11px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   </style>
 </head>
 <body>
-  <div class="ambient a"></div><div class="ambient b"></div>
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="./index.html" aria-label="Cuerpo de Cristo">
-        <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 21h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-        <span class="brand-copy"><strong>CUERPO DE CRISTO</strong></span>
+        <span class="brand-mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 21h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+        <span class="brand-name">CUERPO DE CRISTO</span>
       </a>
+      <span class="live"><span class="live-dot"></span>En vivo</span>
     </header>
-
-    <section id="dashboard" class="dashboard visible" aria-live="polite">
-      <div class="dash-head">
-        <div><h1>Oraciones</h1></div>
-        <div class="head-actions"><span class="live-pill"><span class="live-dot"></span>En vivo</span></div>
-      </div>
-      <div class="summary-row">
-        <div class="summary-card"><span>Total</span><strong id="totalCount">—</strong></div>
-        <div class="summary-card green"><span>Hoy</span><strong id="todayCount">—</strong></div>
-        <div class="summary-card gold"><span>Últimas</span><strong id="loadedCount">—</strong></div>
-      </div>
-      <div class="toolbar">
-        <div class="search-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input id="searchInput" type="search" placeholder="Buscar oración…" aria-label="Buscar oraciones"></div>
-        <div class="filters" role="group" aria-label="Filtrar oraciones"><button class="filter active" data-filter="all" type="button">Todas</button><button class="filter" data-filter="today" type="button">Hoy</button></div>
-      </div>
-      <div class="result-meta"><span id="resultLabel">Cargando…</span></div>
-      <div id="prayersList" class="prayers"><div class="loading"><span class="spinner"></span>Conectando con Firebase…</div></div>
-      <div class="older-wrap" id="olderWrap" style="display:none"><button class="older-button" id="loadOlderButton" type="button">Ver anteriores <span aria-hidden="true">↓</span></button></div>
-    </section>
-
-    <footer class="footer"><strong>CUERPO DE CRISTO</strong><span>Diseñado por la Asoc. Jovenes de la Iglesia</span></footer>
+    <div class="list-head"><h1>Oraciones</h1><span class="count" id="resultLabel">Cargando…</span></div>
+    <section id="prayersList" class="prayers" aria-live="polite"><div class="loading"><span class="spinner"></span>Conectando…</div></section>
+    <div class="older-wrap" id="olderWrap" hidden><button class="older-button" id="loadOlderButton" type="button">Ver anteriores ↓</button></div>
   </main>
+
+  <dialog class="delete-dialog" id="deleteDialog" aria-labelledby="deleteTitle">
+    <div class="dialog-inner">
+      <h2 id="deleteTitle">¿Eliminar esta oración?</h2>
+      <p>Se eliminará la petición y, si tiene audio, también su grabación. Esta acción no se puede deshacer.</p>
+      <div class="dialog-actions">
+        <button class="dialog-button" id="cancelDeleteButton" type="button">Cancelar</button>
+        <button class="dialog-button danger" id="confirmDeleteButton" type="button">Eliminar</button>
+      </div>
+    </div>
+  </dialog>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
@@ -95,48 +98,33 @@
       measurementId: "G-PC8VKZ9DKG"
     };
 
-    const dashboard = document.getElementById('dashboard');
     const prayersList = document.getElementById('prayersList');
-    const searchInput = document.getElementById('searchInput');
     const resultLabel = document.getElementById('resultLabel');
-    const totalCount = document.getElementById('totalCount');
-    const todayCount = document.getElementById('todayCount');
-    const loadedCount = document.getElementById('loadedCount');
+    const olderWrap = document.getElementById('olderWrap');
+    const loadOlderButton = document.getElementById('loadOlderButton');
+    const deleteDialog = document.getElementById('deleteDialog');
+    const cancelDeleteButton = document.getElementById('cancelDeleteButton');
+    const confirmDeleteButton = document.getElementById('confirmDeleteButton');
 
+    const PAGE_SIZE = 100;
     let db = null;
     let prayersQuery = null;
     let prayersListener = null;
-    let currentPrayers = [];
     let latestPrayers = [];
     let olderPrayers = [];
+    let currentPrayers = [];
     let hasMoreOlder = false;
     let loadingOlder = false;
-    let activeFilter = 'all';
-    const PAGE_SIZE = 300;
-    const olderWrap = document.getElementById('olderWrap');
-    const loadOlderButton = document.getElementById('loadOlderButton');
+    let pendingDeleteId = null;
+    let activeAudio = null;
     const audioObjectUrls = new Map();
     const audioLoadPromises = new Map();
+    const audioElements = new Map();
 
     function initFirebase() {
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       db = firebase.database();
-      return db;
     }
-    function stopPrayerListener() {
-      if (prayersQuery && prayersListener) prayersQuery.off('value', prayersListener);
-      prayersQuery = null;
-      prayersListener = null;
-      currentPrayers = [];
-      latestPrayers = [];
-      olderPrayers = [];
-      hasMoreOlder = false;
-      loadingOlder = false;
-      olderWrap.style.display = 'none';
-      loadOlderButton.disabled = false;
-      loadOlderButton.textContent = 'Ver anteriores ↓';
-    }
-
     function formatDate(timestamp) {
       const date = new Date(Number(timestamp));
       if (!Number.isFinite(date.getTime()) || date.getTime() <= 0) return 'Fecha no disponible';
@@ -147,234 +135,276 @@
       const now = new Date();
       return Number.isFinite(date.getTime()) && date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
     }
-    function createEmpty(title, detail) {
-      const wrap = document.createElement('div'); wrap.className = 'empty';
+    function makeEmpty(title, message) {
+      const wrap = document.createElement('div');
+      wrap.className = 'empty';
       const icon = document.createElement('div'); icon.className = 'empty-icon'; icon.textContent = '♡';
       const heading = document.createElement('strong'); heading.textContent = title;
-      const text = document.createElement('span'); text.textContent = detail;
-      wrap.append(icon, heading, text); return wrap;
+      const detail = document.createElement('span'); detail.textContent = message;
+      wrap.append(icon, heading, detail);
+      return wrap;
     }
-    async function copyPrayer(item, button) {
-      const content = `${item.nombre || 'Hermano/a'}\n${formatDate(item.createdAt)}\n\n${item.oracion || (item.hasAudio ? 'Oración enviada en audio.' : '')}${item.hasAudio ? '\n\nIncluye audio.' : ''}`;
-      try {
-        await navigator.clipboard.writeText(content);
-        const old = button.textContent; button.textContent = 'Copiado ✓';
-        setTimeout(() => { if (button.isConnected) button.textContent = old; }, 1500);
-      } catch (_) {
-        const area = document.createElement('textarea'); area.value = content; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.append(area); area.select();
-        try { document.execCommand('copy'); button.textContent = 'Copiado ✓'; setTimeout(() => { if (button.isConnected) button.textContent = 'Copiar'; }, 1500); } catch (e) { button.textContent = 'No se pudo copiar'; }
-        area.remove();
-      }
+    function formatTime(seconds) {
+      const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+      return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
     }
     function base64ToBlob(base64, mimeType) {
       const binary = atob(base64);
       const bytes = new Uint8Array(binary.length);
-      for (let offset = 0; offset < binary.length; offset += 1) bytes[offset] = binary.charCodeAt(offset);
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < binary.length; offset += chunkSize) {
+        const slice = binary.slice(offset, offset + chunkSize);
+        for (let index = 0; index < slice.length; index += 1) bytes[offset + index] = slice.charCodeAt(index);
+      }
       return new Blob([bytes], { type: mimeType || 'audio/webm' });
     }
-
-    async function showPrayerAudio(item, section, button) {
-      const cachedUrl = audioObjectUrls.get(item.id);
-      if (cachedUrl) {
-        mountAudioPlayer(cachedUrl, section);
-        return;
+    function revokeAudioFor(id) {
+      const url = audioObjectUrls.get(id);
+      if (url) URL.revokeObjectURL(url);
+      audioObjectUrls.delete(id);
+      audioLoadPromises.delete(id);
+      const audio = audioElements.get(id);
+      if (audio) {
+        try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {}
       }
-      button.disabled = true;
-      button.textContent = 'Cargando audio…';
-      let task = audioLoadPromises.get(item.id);
-      if (!task) {
-        task = (async () => {
-          const snapshot = await db.ref(`oracionesAudio/${item.id}`).once('value');
-          const encoded = snapshot.val();
-          if (typeof encoded !== 'string' || !encoded.length) throw new Error('No se encontró el archivo de audio.');
-          if (encoded.length > 1_000_000) throw new Error('El audio supera el tamaño permitido.');
-          const blob = base64ToBlob(encoded, item.audioMimeType || 'audio/webm');
-          const url = URL.createObjectURL(blob);
-          audioObjectUrls.set(item.id, url);
-          return url;
-        })();
-        audioLoadPromises.set(item.id, task);
-      }
-      try {
-        const url = await task;
-        if (section.isConnected) mountAudioPlayer(url, section);
-      } catch (error) {
-        console.error('No se pudo cargar el audio de la oración:', error);
-        if (section.isConnected) {
-          button.disabled = false;
-          button.textContent = 'Reintentar audio';
-          const message = document.createElement('span');
-          message.className = 'audio-size';
-          message.textContent = error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite leer /oracionesAudio. Revisa las reglas.' : 'No se pudo cargar el audio. Intenta nuevamente.';
-          const old = section.querySelector('.audio-size');
-          if (old) old.remove();
-          section.append(message);
-        }
-      } finally {
-        if (audioLoadPromises.get(item.id) === task) audioLoadPromises.delete(item.id);
-      }
+      audioElements.delete(id);
+      if (activeAudio === audio) activeAudio = null;
     }
-
-    function mountAudioPlayer(url, section) {
-      const button = section.querySelector('.audio-load-button');
-      if (button) button.remove();
-      const oldPlayer = section.querySelector('audio');
-      if (oldPlayer) oldPlayer.remove();
-      const player = document.createElement('audio');
-      player.className = 'prayer-audio';
-      player.controls = true;
-      player.preload = 'metadata';
-      player.src = url;
-      player.setAttribute('aria-label', 'Reproducir oración enviada en audio');
-      section.append(player);
+    async function loadAudio(item, hint) {
+      const cached = audioObjectUrls.get(item.id);
+      if (cached) return cached;
+      if (audioLoadPromises.has(item.id)) return audioLoadPromises.get(item.id);
+      const task = (async () => {
+        const snapshot = await db.ref(`oracionesAudio/${item.id}`).once('value');
+        const encoded = snapshot.val();
+        if (typeof encoded !== 'string' || !encoded.length) throw new Error('No se encontró la grabación.');
+        if (encoded.length > 1_000_000) throw new Error('La grabación supera el tamaño permitido.');
+        const blob = base64ToBlob(encoded, item.audioMimeType || 'audio/webm');
+        const url = URL.createObjectURL(blob);
+        audioObjectUrls.set(item.id, url);
+        return url;
+      })();
+      audioLoadPromises.set(item.id, task);
+      try { return await task; }
+      finally { if (audioLoadPromises.get(item.id) === task) audioLoadPromises.delete(item.id); }
     }
-
-    function renderPrayers() {
-      const term = searchInput.value.trim().toLocaleLowerCase('es');
-      const filtered = currentPrayers.filter(item => {
-        if (activeFilter === 'today' && !isToday(item.createdAt)) return false;
-        if (!term) return true;
-        return String(item.nombre || '').toLocaleLowerCase('es').includes(term) || String(item.oracion || '').toLocaleLowerCase('es').includes(term) || (item.hasAudio === true && 'audio grabación voz'.includes(term));
+    function pauseOtherAudio(current) {
+      audioElements.forEach(audio => {
+        if (audio !== current && !audio.paused) audio.pause();
       });
-      resultLabel.textContent = `${filtered.length} ${filtered.length === 1 ? 'oración' : 'oraciones'}`;
+    }
+    function refreshAudioUI(id) {
+      const audio = audioElements.get(id);
+      const ui = audio && audio.__playerUI;
+      if (!audio || !ui) return;
+      const fallbackDuration = Number(ui.item.audioDurationMs || 0) / 1000;
+      const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallbackDuration;
+      const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      ui.time.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+      ui.progress.value = duration > 0 ? String(Math.round((current / duration) * 1000)) : '0';
+      ui.play.textContent = audio.paused ? '▶' : 'Ⅱ';
+      ui.play.setAttribute('aria-label', audio.paused ? 'Reproducir audio' : 'Pausar audio');
+      if (audio.error) ui.hint.textContent = 'No se pudo reproducir este audio';
+      else if (audio.ended) ui.hint.textContent = 'Reproducción finalizada';
+      else if (!audio.paused) ui.hint.textContent = 'Reproduciendo';
+      else if (audio.currentTime > 0) ui.hint.textContent = 'En pausa';
+      else ui.hint.textContent = 'Audio listo para escuchar';
+    }
+    function bindAudioEvents(audio, id) {
+      if (audio.dataset.eventsBound === 'true') return;
+      audio.dataset.eventsBound = 'true';
+      ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'ended', 'error', 'seeked'].forEach(eventName => {
+        audio.addEventListener(eventName, () => refreshAudioUI(id));
+      });
+      audio.addEventListener('ended', () => {
+        try { audio.currentTime = 0; } catch (_) {}
+        refreshAudioUI(id);
+      });
+    }
+    function createAudioPlayer(item) {
+      const wrapper = document.createElement('div'); wrapper.className = 'audio-player';
+      const play = document.createElement('button'); play.type = 'button'; play.className = 'play-button'; play.textContent = '▶';
+      play.setAttribute('aria-label', 'Cargar y reproducir audio');
+      const main = document.createElement('div'); main.className = 'audio-main';
+      const titleRow = document.createElement('div'); titleRow.className = 'audio-title-row';
+      const title = document.createElement('span'); title.className = 'audio-title'; title.textContent = 'Oración en audio';
+      const time = document.createElement('span'); time.className = 'audio-time'; time.textContent = `0:00 / ${formatTime(Number(item.audioDurationMs || 0) / 1000)}`;
+      titleRow.append(title, time);
+      const progress = document.createElement('input'); progress.className = 'progress'; progress.type = 'range'; progress.min = '0'; progress.max = '1000'; progress.step = '1'; progress.value = '0'; progress.setAttribute('aria-label', 'Progreso del audio');
+      const hint = document.createElement('span'); hint.className = 'audio-hint'; hint.textContent = 'Toca reproducir para escuchar';
+      main.append(titleRow, progress, hint); wrapper.append(play, main);
+
+      let audio = audioElements.get(item.id) || null;
+      let loading = false;
+      if (audio) {
+        audio.__playerUI = { play, time, progress, hint, item };
+        wrapper.append(audio);
+        refreshAudioUI(item.id);
+      }
+      const attachAudio = url => {
+        if (!audio) {
+          audio = document.createElement('audio');
+          audio.preload = 'metadata';
+          audio.hidden = true;
+          audioElements.set(item.id, audio);
+          bindAudioEvents(audio, item.id);
+        }
+        audio.__playerUI = { play, time, progress, hint, item };
+        if (audio.src !== url) audio.src = url;
+        wrapper.append(audio);
+        audio.load();
+        refreshAudioUI(item.id);
+      };
+      play.addEventListener('click', async () => {
+        if (loading) return;
+        audio = audioElements.get(item.id) || audio;
+        if (!audio || !audio.src) {
+          loading = true; play.disabled = true; play.textContent = '…'; hint.textContent = 'Cargando grabación…';
+          try {
+            const url = await loadAudio(item);
+            attachAudio(url);
+            hint.textContent = 'Audio listo · toca reproducir';
+          } catch (error) {
+            console.error('Error al cargar audio:', error);
+            play.textContent = '↻';
+            hint.textContent = error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite leer /oracionesAudio' : 'No se pudo cargar · toca para reintentar';
+          } finally {
+            loading = false; play.disabled = false;
+          }
+          return;
+        }
+        if (audio.paused) {
+          pauseOtherAudio(audio);
+          try { await audio.play(); activeAudio = audio; }
+          catch (error) { console.warn('El navegador bloqueó la reproducción:', error); hint.textContent = 'Toca reproducir nuevamente'; }
+        } else audio.pause();
+      });
+      progress.addEventListener('input', () => {
+        audio = audioElements.get(item.id) || audio;
+        if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        audio.currentTime = (Number(progress.value) / 1000) * audio.duration;
+        refreshAudioUI(item.id);
+      });
+      return wrapper;
+    }
+    function renderPrayers() {
       prayersList.replaceChildren();
-      olderWrap.style.display = hasMoreOlder && activeFilter === 'all' && !term ? 'flex' : 'none';
-      loadOlderButton.disabled = loadingOlder;
-      loadOlderButton.textContent = loadingOlder ? 'Cargando anteriores…' : 'Ver anteriores ↓';
-      if (!filtered.length) {
-        prayersList.append(createEmpty(term || activeFilter === 'today' ? 'No encontramos resultados' : 'Aún no hay oraciones', term || activeFilter === 'today' ? 'Prueba con otra búsqueda o revisa todas las peticiones.' : 'Cuando alguien envíe una petición, aparecerá aquí automáticamente.'));
+      if (!currentPrayers.length) {
+        prayersList.append(makeEmpty('Aún no hay oraciones', 'Cuando alguien comparta una petición, aparecerá aquí.'));
         return;
       }
       const fragment = document.createDocumentFragment();
-      filtered.forEach((item, index) => {
-        const card = document.createElement('article'); card.className = 'prayer-card'; card.style.animationDelay = `${Math.min(index * 35, 280)}ms`;
+      currentPrayers.forEach((item, index) => {
+        const card = document.createElement('article'); card.className = 'prayer-card'; card.style.animationDelay = `${Math.min(index * 25, 180)}ms`;
         const top = document.createElement('div'); top.className = 'prayer-top';
         const avatar = document.createElement('span'); avatar.className = 'avatar'; avatar.textContent = (String(item.nombre || '?').trim().charAt(0) || '?').toLocaleUpperCase('es');
         const sender = document.createElement('div'); sender.className = 'sender';
-        const name = document.createElement('strong'); name.textContent = item.nombre || 'Nombre no disponible';
-        const time = document.createElement('time'); time.dateTime = new Date(Number(item.createdAt) || Date.now()).toISOString(); time.textContent = formatDate(item.createdAt);
-        sender.append(name, time); top.append(avatar, sender);
-        if (isToday(item.createdAt)) { const tag = document.createElement('span'); tag.className = 'new-tag'; tag.textContent = 'HOY'; top.append(tag); }
-        if (item.oracion) {
-          const prayer = document.createElement('p'); prayer.className = 'prayer-text'; prayer.textContent = item.oracion;
-          card.append(prayer);
-        } else if (item.hasAudio === true) {
-          const prayer = document.createElement('p'); prayer.className = 'prayer-text'; prayer.textContent = 'Oración en audio.';
-          card.append(prayer);
-        }
-        if (item.hasAudio === true) {
-          const audioSection = document.createElement('div'); audioSection.className = 'audio-section';
-          const label = document.createElement('div'); label.className = 'audio-section-label';
-          const audioIcon = document.createElement('span'); audioIcon.textContent = '♫';
-          const labelText = document.createElement('span'); labelText.textContent = 'Oración en audio';
-          label.append(audioIcon, labelText);
-          const audioButton = document.createElement('button'); audioButton.type = 'button'; audioButton.className = 'audio-load-button'; audioButton.textContent = audioObjectUrls.has(item.id) ? 'Cargar reproductor' : 'Escuchar audio';
-          audioButton.addEventListener('click', () => showPrayerAudio(item, audioSection, audioButton));
-          audioSection.append(label, audioButton);
-          const size = document.createElement('span'); size.className = 'audio-size';
-          const duration = Number(item.audioDurationMs) > 0 ? ` · ${Math.round(Number(item.audioDurationMs) / 1000)} s` : '';
-          size.textContent = `${Number(item.audioSize) > 0 ? `${(Number(item.audioSize) / 1024).toFixed(0)} KB` : 'Archivo de audio'}${duration}`;
-          audioSection.append(size);
-          card.append(audioSection);
-          if (audioObjectUrls.has(item.id)) mountAudioPlayer(audioObjectUrls.get(item.id), audioSection);
-        }
-        const actions = document.createElement('div'); actions.className = 'prayer-actions';
-        const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'tool-button'; copy.textContent = 'Copiar'; copy.addEventListener('click', () => copyPrayer(item, copy));
-        actions.append(copy); card.append(actions); fragment.append(card);
+        const name = document.createElement('strong'); name.textContent = item.nombre || 'Hermano/a';
+        const date = document.createElement('time');
+        const dateValue = new Date(Number(item.createdAt) || Date.now());
+        date.dateTime = dateValue.toISOString(); date.textContent = formatDate(item.createdAt);
+        sender.append(name, date); top.append(avatar, sender);
+        if (isToday(item.createdAt)) { const tag = document.createElement('span'); tag.className = 'today'; tag.textContent = 'HOY'; top.append(tag); }
+        card.append(top);
+        if (item.oracion) { const prayer = document.createElement('p'); prayer.className = 'prayer-text'; prayer.textContent = item.oracion; card.append(prayer); }
+        if (item.hasAudio === true) card.append(createAudioPlayer(item));
+        const actions = document.createElement('div'); actions.className = 'card-actions';
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete-button'; remove.dataset.deleteId = item.id;
+        remove.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Eliminar</span>';
+        remove.addEventListener('click', () => openDeleteDialog(item.id));
+        actions.append(remove); card.append(actions); fragment.append(card);
       });
       prayersList.append(fragment);
     }
-
-    function mergeAndRenderPrayers() {
+    function mergePrayers() {
       const byId = new Map();
       [...olderPrayers, ...latestPrayers].forEach(item => byId.set(item.id, item));
-      currentPrayers = Array.from(byId.values()).sort((a,b) => {
-        const diff = Number(b.createdAt || 0) - Number(a.createdAt || 0);
-        return diff || String(b.id).localeCompare(String(a.id));
-      });
-      const today = currentPrayers.filter(item => isToday(item.createdAt)).length;
-      totalCount.textContent = String(currentPrayers.length);
-      todayCount.textContent = String(today);
-      loadedCount.textContent = String(latestPrayers.length);
+      currentPrayers = Array.from(byId.values()).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      resultLabel.textContent = `${currentPrayers.length} ${currentPrayers.length === 1 ? 'oración' : 'oraciones'}`;
+      olderWrap.hidden = !hasMoreOlder;
       renderPrayers();
     }
-
+    function openDeleteDialog(id) {
+      pendingDeleteId = id;
+      if (typeof deleteDialog.showModal === 'function') deleteDialog.showModal();
+      else if (window.confirm('¿Eliminar esta oración y su audio?')) deletePrayer(id);
+    }
+    async function deletePrayer(id) {
+      if (!id || confirmDeleteButton.disabled) return;
+      confirmDeleteButton.disabled = true; confirmDeleteButton.textContent = 'Eliminando…';
+      try {
+        const prayerToDelete = currentPrayers.find(item => item.id === id);
+        const updates = {};
+        updates[`oraciones/${id}`] = null;
+        if (prayerToDelete && prayerToDelete.hasAudio === true) {
+          updates[`oracionesAudio/${id}`] = null;
+        }
+        await db.ref().update(updates);
+        latestPrayers = latestPrayers.filter(item => item.id !== id);
+        olderPrayers = olderPrayers.filter(item => item.id !== id);
+        revokeAudioFor(id);
+        mergePrayers();
+        if (deleteDialog.open) deleteDialog.close();
+      } catch (error) {
+        console.error('No se pudo eliminar la oración:', error);
+        alert(error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite eliminar. Actualiza las reglas de /oraciones y /oracionesAudio.' : 'No se pudo eliminar. Comprueba la conexión e inténtalo nuevamente.');
+      } finally {
+        pendingDeleteId = null;
+        confirmDeleteButton.disabled = false; confirmDeleteButton.textContent = 'Eliminar';
+      }
+    }
     async function loadOlderPrayers() {
       if (loadingOlder || !hasMoreOlder || !currentPrayers.length) return;
-      loadingOlder = true;
-      loadOlderButton.disabled = true;
-      loadOlderButton.textContent = 'Cargando anteriores…';
+      loadingOlder = true; loadOlderButton.disabled = true; loadOlderButton.textContent = 'Cargando…';
       try {
-        const earliest = currentPrayers.reduce((oldest, item) =>
-          !oldest || Number(item.createdAt || 0) < Number(oldest.createdAt || 0) ||
-          (Number(item.createdAt || 0) === Number(oldest.createdAt || 0) && String(item.id).localeCompare(String(oldest.id)) < 0)
-            ? item : oldest, null);
-        if (!earliest || !Number.isFinite(Number(earliest.createdAt))) {
-          hasMoreOlder = false;
-          return;
-        }
-        const snapshot = await db.ref('oraciones')
-          .orderByChild('createdAt')
-          .endAt(Number(earliest.createdAt), earliest.id)
-          .limitToLast(PAGE_SIZE)
-          .once('value');
+        const earliest = currentPrayers.reduce((oldest, item) => !oldest || Number(item.createdAt || 0) < Number(oldest.createdAt || 0) ? item : oldest, null);
+        if (!earliest || !Number.isFinite(Number(earliest.createdAt))) { hasMoreOlder = false; return; }
+        const snapshot = await db.ref('oraciones').orderByChild('createdAt').endAt(Number(earliest.createdAt), earliest.id).limitToLast(PAGE_SIZE).once('value');
         const raw = snapshot.val() || {};
-        const page = Object.entries(raw)
-          .map(([id, value]) => ({ id, ...(value || {}) }))
-          .filter(item => typeof item.nombre === 'string' && (typeof item.oracion === 'string' || item.hasAudio === true));
+        const page = Object.entries(raw).map(([id, value]) => ({ id, ...(value || {}) })).filter(item => typeof item.nombre === 'string' && (typeof item.oracion === 'string' || item.hasAudio === true));
         const known = new Set(currentPrayers.map(item => item.id));
         const additions = page.filter(item => !known.has(item.id));
         if (additions.length) olderPrayers = [...olderPrayers, ...additions];
         if (page.length < PAGE_SIZE || additions.length === 0) hasMoreOlder = false;
-        mergeAndRenderPrayers();
-      } catch (error) {
-        console.error('Error cargando oraciones anteriores:', error);
-        resultLabel.textContent = 'No se pudieron cargar las anteriores. Intenta otra vez.';
-      } finally {
-        loadingOlder = false;
-        renderPrayers();
-      }
+        mergePrayers();
+      } catch (error) { console.error('Error cargando anteriores:', error); alert('No se pudieron cargar las oraciones anteriores.'); }
+      finally { loadingOlder = false; loadOlderButton.disabled = false; loadOlderButton.textContent = 'Ver anteriores ↓'; olderWrap.hidden = !hasMoreOlder; }
     }
-
-    function startPrayerListener() {
-      stopPrayerListener();
-      prayersList.innerHTML = '<div class="loading"><span class="spinner"></span>Sincronizando peticiones…</div>';
+    function startListener() {
+      prayersList.innerHTML = '<div class="loading"><span class="spinner"></span>Conectando…</div>';
       prayersQuery = db.ref('oraciones').orderByChild('createdAt').limitToLast(PAGE_SIZE);
-      prayersListener = (snapshot) => {
+      prayersListener = snapshot => {
         const raw = snapshot.val() || {};
-        latestPrayers = Object.entries(raw)
-          .map(([id, value]) => ({ id, ...(value || {}) }))
-          .filter(item => typeof item.nombre === 'string' && (typeof item.oracion === 'string' || item.hasAudio === true));
+        latestPrayers = Object.entries(raw).map(([id, value]) => ({ id, ...(value || {}) })).filter(item => typeof item.nombre === 'string' && (typeof item.oracion === 'string' || item.hasAudio === true));
         hasMoreOlder = latestPrayers.length === PAGE_SIZE || olderPrayers.length > 0;
-        mergeAndRenderPrayers();
+        mergePrayers();
       };
-      prayersQuery.on('value', prayersListener, (error) => {
+      prayersQuery.on('value', prayersListener, error => {
         console.error('Error leyendo oraciones:', error);
-        prayersList.replaceChildren(createEmpty('No se pudieron cargar las oraciones', error && error.code === 'PERMISSION_DENIED' ? 'La lectura pública de /oraciones está bloqueada. Revisa las reglas de Realtime Database.' : 'Comprueba la conexión y la configuración de Firebase.'));
-        resultLabel.textContent = 'Error de acceso';
+        prayersList.replaceChildren(makeEmpty('No se pudieron cargar', error && error.code === 'PERMISSION_DENIED' ? 'Revisa las reglas públicas de /oraciones.' : 'Comprueba tu conexión e inténtalo nuevamente.'));
+        resultLabel.textContent = 'Sin conexión';
       });
     }
 
-    searchInput.addEventListener('input', renderPrayers);
+    cancelDeleteButton.addEventListener('click', () => { pendingDeleteId = null; deleteDialog.close(); });
+    confirmDeleteButton.addEventListener('click', () => deletePrayer(pendingDeleteId));
+    deleteDialog.addEventListener('click', event => { if (event.target === deleteDialog) { pendingDeleteId = null; deleteDialog.close(); } });
     loadOlderButton.addEventListener('click', loadOlderPrayers);
-    document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
-      activeFilter = button.dataset.filter || 'all';
-      document.querySelectorAll('.filter').forEach(item => item.classList.toggle('active', item === button));
-      renderPrayers();
-    }));
 
     try {
-      initFirebase();
-      startPrayerListener();
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      startListener();
     } catch (error) {
       console.error('No se pudo iniciar Firebase:', error);
-      prayersList.replaceChildren(createEmpty('No se pudo iniciar el panel', 'Comprueba la conexión y las reglas públicas de la ruta /oraciones.'));
-      resultLabel.textContent = 'Error de conexión';
+      prayersList.replaceChildren(makeEmpty('No se pudo conectar', 'Comprueba la configuración de Firebase.'));
+      resultLabel.textContent = 'Error';
     }
     window.addEventListener('beforeunload', () => {
-      stopPrayerListener();
+      if (prayersQuery && prayersListener) prayersQuery.off('value', prayersListener);
       audioObjectUrls.forEach(url => URL.revokeObjectURL(url));
-      audioObjectUrls.clear();
+      audioElements.forEach(audio => { try { audio.pause(); } catch (_) {} });
+      audioObjectUrls.clear(); audioElements.clear(); audioLoadPromises.clear();
     });
   </script>
 </body>
