@@ -1735,6 +1735,107 @@
         padding: 7px 6px !important;
       }
     }
+
+
+    /* Navbar sin marca ni estado: la identidad vive superpuesta en la esquina inferior izquierda. */
+    header[aria-label="Barra superior"] .conn-pill,
+    header .header-left,
+    header .header-right {
+      display: none !important;
+    }
+    .room-bottom-brand-wrap {
+      position: fixed !important;
+      left: clamp(18px, 2vw, 28px) !important;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      z-index: 90 !important;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 3px;
+      width: max-content;
+      max-width: min(48vw, 360px);
+      margin: 0 !important;
+      padding: 0 !important;
+      pointer-events: none !important;
+      transform: none !important;
+    }
+    .room-bottom-brand {
+      color: rgba(249,180,196,.62);
+      font-family: 'Cinzel', Georgia, serif !important;
+      font-size: clamp(12px, calc(.72vw + 6px), 18px) !important;
+      font-weight: 700;
+      letter-spacing: clamp(.08em, .12vw, .14em);
+      line-height: 1.1;
+      white-space: nowrap;
+      text-shadow: 0 1px 5px rgba(0,0,0,.45);
+    }
+    .room-bottom-credit {
+      color: rgba(249,180,196,.42);
+      font-size: clamp(9px, calc(.48vw + 4px), 13px) !important;
+      font-weight: 500;
+      letter-spacing: .025em;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .rail-toggle-control {
+      position: relative;
+      display: flex !important;
+      flex: 0 0 auto !important;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      background: rgba(255,255,255,.07);
+      color: #f3dce3;
+      border-color: rgba(251,182,206,.22);
+    }
+    .rail-toggle-control svg { width: 18px !important; height: 18px !important; }
+    .rail-toggle-control.active {
+      background: linear-gradient(135deg, #520d20 0%, #8a1632 60%, #b51f43 100%);
+      border-color: rgba(253,164,175,.45);
+      color: #fff1f4;
+      box-shadow: 0 3px 12px rgba(138,22,50,.28);
+    }
+    .rail-toggle-control:not(.active) {
+      background: rgba(255,255,255,.05);
+      border-color: rgba(255,255,255,.10);
+      color: #bdaab1;
+    }
+    .rail-control-count {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: #e6bcc8;
+      border: 1px solid rgba(35,12,21,.9);
+      color: #421522;
+      font-size: 9px !important;
+      font-weight: 800;
+      line-height: 1;
+    }
+    @media (max-width: 768px) {
+      /* El navbar sigue oculto en móvil; el control se conserva en el dock inferior. */
+      header { display: none !important; height: 0 !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; }
+      .rail-toggle-control { width: 39px; height: 39px; }
+      .rail-toggle-control svg { width: 17px !important; height: 17px !important; }
+      .room-bottom-brand-wrap {
+        left: max(10px, calc(env(safe-area-inset-left, 0px) + 10px)) !important;
+        bottom: calc(9px + env(safe-area-inset-bottom, 0px)) !important;
+        max-width: 42vw;
+      }
+      .room-bottom-brand { font-size: clamp(10px, 2.5vw, 12px) !important; letter-spacing: .09em; }
+      .room-bottom-credit { font-size: clamp(8px, 2vw, 9.5px) !important; }
+    }
+    @media (max-width: 380px) {
+      .controls { gap: 5px !important; padding-left: 7px !important; padding-right: 7px !important; }
+      .rail-toggle-control { width: 36px; height: 36px; }
+    }
 </style>
 </head>
 <body>
@@ -1772,26 +1873,12 @@
     </div>
   </div>
 
-  <header>
-    <div class="header-left">
-      <h1>Cuerpo de Cristo</h1>
-      <span class="sala-tag">Sala de Hermanos</span>
-    </div>
-    <div class="header-right">
-      <span id="connPill" class="conn-pill" title="Estado de conexión con el escenario">
-        <span class="conn-dot"></span>
-        <span id="connText">Conectando...</span>
-      </span>
-      <button type="button" id="railToggleBtn" class="rail-toggle-pill active" onclick="toggleBarraHermanos()" title="Mostrar u ocultar hermanos">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          <circle cx="9" cy="7" r="4"></circle>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-        </svg>
-        <span id="headerCountText">0</span>
-      </button>
-    </div>
+  <header aria-label="Barra superior">
+    <!-- Elemento de estado oculto: se conserva para la lógica de conexión, sin mostrar el indicador en el navbar. -->
+    <span id="connPill" class="conn-pill" title="Estado de conexión con el escenario" hidden aria-hidden="true">
+      <span class="conn-dot"></span>
+      <span id="connText">Conectando...</span>
+    </span>
   </header>
 
   <div class="workspace">
@@ -1898,6 +1985,16 @@
             </div>
           </div>
 
+          <button type="button" id="railToggleBtn" class="ctrl-btn rail-toggle-control active" onclick="toggleBarraHermanos()" title="Mostrar u ocultar hermanos" aria-label="Mostrar u ocultar hermanos" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span id="headerCountText" class="rail-control-count">0</span>
+          </button>
+
           <button type="button" id="leaveBtn" class="ctrl-btn leave" onclick="salirDeSala(true, '', true, false)" title="Salir de la sala" aria-label="Salir de la sala">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -1905,6 +2002,10 @@
               <line x1="21" y1="12" x2="9" y2="12"></line>
             </svg>
           </button>
+        </div>
+        <div class="room-bottom-brand-wrap" aria-label="Identidad de la iglesia">
+          <span class="room-bottom-brand">CUERPO DE CRISTO</span>
+          <span class="room-bottom-credit">Diseñado por la Asoc. Jovenes de la Iglesia</span>
         </div>
       </div>
     </section>
@@ -2198,12 +2299,7 @@
       '#F2D8DE', '#D6E9F4', '#E8DFF0', '#F5EACB', '#D4EDE8', '#F3DCEB',
       '#DDEAD0', '#D8E0F2', '#F6DFD0', '#DBEBF7', '#EBDCF7', '#E1EFD9',
       '#F4D8C9', '#D4E6E1', '#E8E4C8', '#DFD9F4', '#F5E0E5', '#D7E6EA',
-      '#E8E0D3', '#DCEBD9', '#F1DCE0', '#D9E1F5', '#E5E8D1', '#F3E1D2',
-      /* Tonos adicionales suaves: rojo, coral, verde salvia y eucalipto. */
-      '#F0C5CA', '#E8B8BE', '#EBC9C3', '#DFAFAF', '#F1D0D0', '#E5BFC8',
-      '#CDE3D1', '#BFD9C6', '#D6E8C9', '#B9D5BF', '#C9DFD5', '#DCE9C7',
-      '#E9C7B2', '#E7D2AC', '#D4E1B8', '#C7DCD9', '#C8D9E8', '#D9CBE8',
-      '#E8C9DC', '#D2E5E4', '#E6D8C8', '#D9C7BD', '#C9DCCB', '#E8C6C0'
+      '#E8E0D3', '#DCEBD9', '#F1DCE0', '#D9E1F5', '#E5E8D1', '#F3E1D2'
     ];
 
     function calcularColoresPastelParticipantes(mapa, sessionId) {
@@ -3266,11 +3362,13 @@
       if (workspace && workspace.classList.contains('participants-only')) {
         hermanosRail.classList.remove('collapsed');
         railToggleBtn.classList.add('active');
+        railToggleBtn.setAttribute('aria-pressed', 'true');
         mostrarToast('La cuadrícula de participantes permanece visible mientras no hay escenario.');
         return;
       }
       const colapsada = hermanosRail.classList.toggle('collapsed');
       railToggleBtn.classList.toggle('active', !colapsada);
+      railToggleBtn.setAttribute('aria-pressed', String(!colapsada));
     }
 
     function actualizarEstadoConexionUI(conectado, texto) {
