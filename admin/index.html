@@ -4910,6 +4910,7 @@
       if (!entry) return;
       if (entry.disconnectTimer) clearTimeout(entry.disconnectTimer);
       if (entry.handshakeTimer) clearTimeout(entry.handshakeTimer);
+      if (entry.terminalTimer) clearTimeout(entry.terminalTimer);
       if (entry.ref) {
         entry.ref.child('offer').off();
         entry.ref.child('childCandidates').off();
@@ -5149,7 +5150,7 @@
 
           const pc = new RTCPeerConnection(servers);
           const iceQueue = [];
-          const entry = { pc: pc, ref: peerRef, disconnectTimer: null, handshakeTimer: null };
+          const entry = { pc: pc, ref: peerRef, disconnectTimer: null, handshakeTimer: null, terminalTimer: null };
           salaStageConnections[peerId] = entry;
           actualizarHijosStageSala();
 
@@ -5175,21 +5176,32 @@
             if (salaStageConnections[peerId] !== entry) return;
             const st = pc.iceConnectionState;
             const cst = pc.connectionState || '';
-            if (st === 'connected' || st === 'completed' || cst === 'connected') {
+            const connected = st === 'connected' || st === 'completed' || cst === 'connected';
+            const disconnected = st === 'disconnected' || cst === 'disconnected';
+            const terminal = ['failed', 'closed'].includes(st) || ['failed', 'closed'].includes(cst);
+            if (connected) {
               if (entry.handshakeTimer) { clearTimeout(entry.handshakeTimer); entry.handshakeTimer = null; }
               if (entry.disconnectTimer) { clearTimeout(entry.disconnectTimer); entry.disconnectTimer = null; }
+              if (entry.terminalTimer) { clearTimeout(entry.terminalTimer); entry.terminalTimer = null; }
               optimizarCalidadSalaStageDirecta(pc);
               if (netMeterRunning) ejecutarCicloMedidor();
-            } else if (st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed') {
-              limpiarSalaStagePeer(peerId, true);
-            } else if (st === 'disconnected' || cst === 'disconnected') {
+            } else if (disconnected) {
+              // Los cortes ICE momentáneos suelen recuperarse sin renegociar.
               if (!entry.disconnectTimer) {
                 entry.disconnectTimer = setTimeout(() => {
+                  entry.disconnectTimer = null;
                   if (salaStageConnections[peerId] === entry && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected')) {
                     limpiarSalaStagePeer(peerId, true);
                   }
-                }, 4000);
+                }, 9500);
               }
+            } else if (terminal && !entry.terminalTimer) {
+              entry.terminalTimer = setTimeout(() => {
+                entry.terminalTimer = null;
+                if (salaStageConnections[peerId] === entry && (['failed', 'closed'].includes(pc.iceConnectionState) || ['failed', 'closed'].includes(pc.connectionState))) {
+                  limpiarSalaStagePeer(peerId, true);
+                }
+              }, 1800);
             }
           };
 
