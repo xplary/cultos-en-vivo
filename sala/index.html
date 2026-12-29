@@ -1545,6 +1545,135 @@
     }
     .stage-card.adaptive-screen-fit.stage-dual-video #stageVideo { width: 0 !important; }
 
+  
+
+    /* Composición del escenario igual a admin: pantalla principal + cámara lateral.
+       La cuadrícula usa el área completa del escenario y no depende del ratio metadata
+       de la cámara, por lo que funciona también mientras llega loadedmetadata. */
+    .stage-card.stage-dual-video {
+      display: grid !important;
+      grid-template-columns: minmax(0, 2.3fr) minmax(84px, 0.9fr) !important;
+      grid-template-rows: minmax(0, 1fr) !important;
+      align-items: stretch !important;
+      justify-content: stretch !important;
+      gap: 8px !important;
+      padding: 0 !important;
+    }
+    .stage-card.stage-dual-video #stageVideo {
+      grid-column: 1;
+      grid-row: 1;
+      display: block !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      flex: none !important;
+      object-fit: contain !important;
+      object-position: center;
+      background: #000;
+    }
+    .stage-card.stage-dual-video #stageCamVideo {
+      grid-column: 2;
+      grid-row: 1;
+      display: block !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      max-height: none !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      flex: none !important;
+      align-self: stretch !important;
+      object-fit: contain !important;
+      object-position: center;
+      background: #080808;
+    }
+    .stage-card.adaptive-screen-fit.stage-dual-video #stageVideo {
+      width: 100% !important;
+    }
+    @media (orientation: portrait) {
+      .stage-card.stage-dual-video {
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+      }
+      .stage-card.stage-dual-video #stageVideo {
+        grid-column: 1;
+        grid-row: 1;
+      }
+      .stage-card.stage-dual-video #stageCamVideo {
+        grid-column: 1;
+        grid-row: 2;
+      }
+    }
+
+    /* Selector sutil de reacciones: aparece por encima del botón principal. */
+    .reaction-control-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .reaction-control-wrap.picker-open { z-index: 10002; }
+    .reaction-picker {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px;
+      max-width: min(280px, calc(100vw - 24px));
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 18px;
+      background: rgba(31, 19, 27, .96);
+      box-shadow: 0 12px 34px rgba(0,0,0,.42), 0 0 0 1px rgba(244,198,212,.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate(-50%, 7px) scale(.97);
+      transform-origin: 50% 100%;
+      transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+    }
+    .reaction-control-wrap.picker-open .reaction-picker {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate(-50%, 0) scale(1);
+    }
+    .reaction-picker button {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      color: #fff;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background .14s ease, transform .14s ease, border-color .14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .reaction-picker button:hover,
+    .reaction-picker button:focus-visible {
+      outline: none;
+      background: rgba(255,255,255,.12);
+      border-color: rgba(255,255,255,.18);
+      transform: translateY(-2px);
+    }
+    .reaction-picker button:active { transform: scale(.92); }
+    @media (max-width: 380px) {
+      .reaction-picker { gap: 2px; padding: 6px; }
+      .reaction-picker button { width: 34px; min-width: 34px; height: 36px; font-size: 20px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1694,12 +1823,21 @@
             </svg>
           </button>
 
-          <button type="button" id="amenReactionBtn" class="ctrl-btn reaction-btn" onclick="enviarReaccionAmen()" title="Enviar reacción ¡Amén!" aria-label="Enviar reacción ¡Amén!">
-            <span class="reaction-btn-emoji" aria-hidden="true">🙌</span>
-            <span class="reaction-btn-label">¡Amén!</span>
-          </button>
+          <div id="reactionControlWrap" class="reaction-control-wrap">
+            <button type="button" id="amenReactionBtn" class="ctrl-btn reaction-btn" onclick="toggleSelectorReacciones(event)" title="Elegir reacción" aria-label="Elegir reacción" aria-haspopup="menu" aria-expanded="false" aria-controls="reactionPicker">
+              <span class="reaction-btn-emoji" aria-hidden="true">🙌</span>
+              <span class="reaction-btn-label">¡Amén!</span>
+            </button>
+            <div id="reactionPicker" class="reaction-picker" role="menu" aria-label="Elegir una reacción" aria-hidden="true">
+              <button type="button" role="menuitem" data-reaction="applause" title="Aplausos" aria-label="Aplausos" onclick="seleccionarReaccionSala('applause', event)">👏</button>
+              <button type="button" role="menuitem" data-reaction="heart" title="Corazón" aria-label="Corazón" onclick="seleccionarReaccionSala('heart', event)">❤️</button>
+              <button type="button" role="menuitem" data-reaction="amen" title="¡Amén!" aria-label="¡Amén!" onclick="seleccionarReaccionSala('amen', event)">🙌</button>
+              <button type="button" role="menuitem" data-reaction="love" title="Me encanta" aria-label="Me encanta" onclick="seleccionarReaccionSala('love', event)">😍</button>
+              <button type="button" role="menuitem" data-reaction="happy" title="Feliz" aria-label="Feliz" onclick="seleccionarReaccionSala('happy', event)">😊</button>
+            </div>
+          </div>
 
-          <button type="button" id="leaveBtn" class="ctrl-btn leave"  title="Salir de la sala" aria-label="Salir de la sala">
+          <button type="button" id="leaveBtn" class="ctrl-btn leave" onclick="salirDeSala(true, '', true, false)" title="Salir de la sala" aria-label="Salir de la sala">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -1798,6 +1936,7 @@
         if (!stageCard || !stageWrap) return;
 
         const desktop = window.matchMedia('(min-width: 769px)').matches;
+        const landscape = window.matchMedia('(orientation: landscape)').matches;
         const screenMode = stageCard.classList.contains('stage-screen-mode');
         const screenRatio = (stageVideo.videoWidth > 0 && stageVideo.videoHeight > 0)
           ? stageVideo.videoWidth / stageVideo.videoHeight
@@ -1810,7 +1949,7 @@
         const videoRatio = dualVideo ? screenRatio + cameraContribution + 0.018 : screenRatio;
         const panoramicComposite = screenMode && (dualVideo || videoRatio >= 2.05);
 
-        if (!desktop || !panoramicComposite || !videoRatio) {
+        if (!desktop || !landscape || !panoramicComposite || !videoRatio) {
           stageCard.classList.remove('adaptive-screen-fit');
           stageWrap.classList.remove('adaptive-screen-wrap');
           stageCard.style.removeProperty('width');
@@ -1880,6 +2019,14 @@
     let lastKickedSessionId = null;
     let sessionExitEventsRef = null;
     let sessionExitEventsHandler = null;
+    let salaFirebaseConnectionRef = null;
+    let salaFirebaseConnectionHandler = null;
+    let salaFirebaseConnectedState = null;
+    let salaNetworkRecoveryTimer = null;
+    let salaNetworkRecoveryRunning = false;
+    let salaNetworkRecoveryPendingReason = '';
+    let salaPresenceRepairRunning = false;
+    let salaMediaCleanupPromise = Promise.resolve();
     let lastWaitNote = '';
     let participantsMap = {};
     let presenceTimer = null;
@@ -2002,7 +2149,52 @@
       return result;
     }
 
-    function mostrarReaccionFlotanteSala(uid, nombre) {
+    const REACCIONES_SALA = Object.freeze({
+      applause: { emoji: '👏', label: 'Aplausos' },
+      heart: { emoji: '❤️', label: 'Corazón' },
+      amen: { emoji: '🙌', label: '¡Amén!' },
+      love: { emoji: '😍', label: 'Me encanta' },
+      happy: { emoji: '😊', label: 'Feliz' }
+    });
+
+    function cerrarSelectorReacciones() {
+      const wrap = document.getElementById('reactionControlWrap');
+      const button = document.getElementById('amenReactionBtn');
+      const picker = document.getElementById('reactionPicker');
+      if (wrap) wrap.classList.remove('picker-open');
+      if (button) button.setAttribute('aria-expanded', 'false');
+      if (picker) picker.setAttribute('aria-hidden', 'true');
+    }
+
+    function toggleSelectorReacciones(event) {
+      if (event) { event.preventDefault(); event.stopPropagation(); }
+      const wrap = document.getElementById('reactionControlWrap');
+      const button = document.getElementById('amenReactionBtn');
+      const picker = document.getElementById('reactionPicker');
+      if (!wrap || !picker) return;
+      const open = !wrap.classList.contains('picker-open');
+      wrap.classList.toggle('picker-open', open);
+      if (button) button.setAttribute('aria-expanded', open ? 'true' : 'false');
+      picker.setAttribute('aria-hidden', open ? 'false' : 'true');
+    }
+
+    function seleccionarReaccionSala(type, event) {
+      if (event) { event.preventDefault(); event.stopPropagation(); }
+      cerrarSelectorReacciones();
+      if (!Object.prototype.hasOwnProperty.call(REACCIONES_SALA, type)) return;
+      enviarReaccionSala(type);
+    }
+
+    document.addEventListener('click', (event) => {
+      const wrap = document.getElementById('reactionControlWrap');
+      if (wrap && !wrap.contains(event.target)) cerrarSelectorReacciones();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') cerrarSelectorReacciones();
+    });
+
+    function mostrarReaccionFlotanteSala(uid, nombre, type = 'amen') {
+      const details = REACCIONES_SALA[type] || REACCIONES_SALA.amen;
       let layer = document.getElementById('reactionFloatLayer');
       if (!layer) {
         layer = document.createElement('div');
@@ -2019,10 +2211,10 @@
       bubble.style.setProperty('--reaction-drift', (Math.round(Math.random() * 48) - 24) + 'px');
       const emoji = document.createElement('span');
       emoji.className = 'reaction-float-emoji';
-      emoji.textContent = '🙌';
+      emoji.textContent = details.emoji;
       const text = document.createElement('span');
       text.className = 'reaction-float-text';
-      text.textContent = '¡Amén!';
+      text.textContent = details.label;
       const sender = document.createElement('small');
       sender.className = 'reaction-float-sender';
       sender.textContent = nombre || 'Hermano';
@@ -2033,16 +2225,17 @@
 
     function procesarReaccionParticipanteSala(uid, participantData) {
       const reaction = participantData && participantData.lastReaction;
-      if (!reaction || reaction.type !== 'amen' || !reaction.id) return;
+      if (!reaction || !reaction.id || !Object.prototype.hasOwnProperty.call(REACCIONES_SALA, reaction.type)) return;
       if (reaction.sessionId && joinedSalaSessionId && reaction.sessionId !== joinedSalaSessionId) return;
       if (salaSeenReactionIds[uid] === reaction.id) return;
       salaSeenReactionIds[uid] = reaction.id;
       const age = ahoraServidor() - Number(reaction.createdAt || 0);
       if (age < -5000 || age > 25000) return;
-      mostrarReaccionFlotanteSala(uid, participantData.name || reaction.name || 'Hermano');
+      mostrarReaccionFlotanteSala(uid, participantData.name || reaction.name || 'Hermano', reaction.type);
     }
 
-    async function enviarReaccionAmen() {
+    async function enviarReaccionSala(type = 'amen') {
+      if (!Object.prototype.hasOwnProperty.call(REACCIONES_SALA, type)) return;
       if (!inRoom || !db || !joinedSalaSessionId) {
         mostrarToast('Las reacciones están disponibles dentro de la sala.');
         return;
@@ -2051,21 +2244,24 @@
       if (now - lastAmenReactionAt < 800) return;
       lastAmenReactionAt = now;
       const reaction = {
-        id: 'amen_' + now + '_' + Math.random().toString(36).slice(2, 8),
-        type: 'amen',
+        id: 'reaction_' + type + '_' + now + '_' + Math.random().toString(36).slice(2, 8),
+        type,
         sessionId: joinedSalaSessionId,
         name: myDisplayName || 'Hermano',
         createdAt: ahoraServidor()
       };
       try {
-        // Se escribe dentro del registro propio ya existente. Así se reutilizan
-        // las reglas Firebase que permiten actualizar micOn/camOn/presencia.
+        // La reacción se guarda en el registro de presencia existente; Firebase
+        // la distribuye a la sala y a administración mediante sus listeners actuales.
         await db.ref('sala/participants/' + mySalaId + '/lastReaction').set(reaction);
       } catch (error) {
         console.warn('No se pudo enviar la reacción:', error);
         mostrarToast('No se pudo enviar la reacción. Comprueba tu conexión.');
       }
     }
+
+    // Alias conservado para llamadas existentes y compatibilidad con la versión anterior.
+    async function enviarReaccionAmen() { return enviarReaccionSala('amen'); }
 
     function puedoUsarMic() {
       if (typeof myOverrides.allowMic === 'boolean') return myOverrides.allowMic;
@@ -2433,6 +2629,199 @@
       });
     }
 
+    function detenerVigilanciaConexionFirebase() {
+      if (salaFirebaseConnectionRef && salaFirebaseConnectionHandler) {
+        try { salaFirebaseConnectionRef.off('value', salaFirebaseConnectionHandler); } catch (_) {}
+      }
+      salaFirebaseConnectionRef = null;
+      salaFirebaseConnectionHandler = null;
+      salaFirebaseConnectedState = null;
+    }
+
+    function iniciarVigilanciaConexionFirebase(sessionId) {
+      detenerVigilanciaConexionFirebase();
+      if (!db || !sessionId) return;
+      const ref = db.ref('.info/connected');
+      let firstValue = true;
+      const handler = (snap) => {
+        const connected = snap.val() === true;
+        const previous = salaFirebaseConnectedState;
+        salaFirebaseConnectedState = connected;
+        if (firstValue) { firstValue = false; return; }
+        if (!connected) {
+          if (inRoom && joinedSalaSessionId === sessionId) {
+            actualizarEstadoConexionUI(false, 'Sin conexión…');
+          }
+          return;
+        }
+        if (previous === false && inRoom && joinedSalaSessionId === sessionId) {
+          realtimeSfuSalaProgramarRecuperacionRed('firebase-reconnected', 650);
+        }
+      };
+      salaFirebaseConnectionRef = ref;
+      salaFirebaseConnectionHandler = handler;
+      ref.on('value', handler, (error) => {
+        console.warn('No se pudo vigilar la conexión Firebase:', error);
+      });
+    }
+
+    function realtimeSfuSalaAsegurarHeartbeatPresencia() {
+      if (presenceTimer) return;
+      presenceTimer = setInterval(() => {
+        if (!db || !inRoom || !navigator.onLine) return;
+        db.ref('sala/participants/' + mySalaId + '/lastSeen').set(ahoraServidor()).catch(() => {});
+      }, 7000);
+    }
+
+    async function realtimeSfuSalaRestaurarPresencia(sessionId) {
+      if (!db || !inRoom || !sessionId || joinedSalaSessionId !== sessionId) return false;
+      if (salaPresenceRepairRunning) return false;
+      salaPresenceRepairRunning = true;
+      try {
+        const connectedSnap = await db.ref('.info/connected').once('value');
+        if (connectedSnap.val() !== true) return false;
+
+        const [configSnap, exitSnap, participantSnap] = await Promise.all([
+          db.ref('sala/config').once('value'),
+          db.ref('sala/config/exitEvents/' + sessionId).once('value'),
+          db.ref('sala/participants/' + mySalaId).once('value')
+        ]);
+        const config = configSnap.val() || {};
+        const exitEvents = exitSnap.val() || {};
+        const current = participantSnap.val() || {};
+
+        if (!config.open || String(config.sessionId || '') !== String(sessionId) || exitEvents._closed) {
+          salaConfig = { ...salaConfig, open: false, sessionId: null };
+          salirDeSala(false, 'El administrador cerró la sala. ¡Dios te bendiga!', false, false);
+          return false;
+        }
+        const kickEvent = exitEvents[mySalaId];
+        if ((kickEvent && (kickEvent.action === 'kick' || kickEvent.kicked === true)) || current.kicked) {
+          lastKickedSessionId = sessionId;
+          kickedFromRoom = true;
+          salirDeSala(false, 'Has sido retirado de la sala por el administrador.', false, true);
+          return false;
+        }
+
+        const participantRef = db.ref('sala/participants/' + mySalaId);
+        // Firebase onDisconnect es de un solo uso por conexión: se vuelve a armar
+        // antes de restaurar presencia después de cualquier reconexión.
+        await participantRef.onDisconnect().remove();
+
+        const now = ahoraServidor();
+        const presence = {
+          name: myDisplayName || formatearNombreHermano(savedRawName),
+          micOn: !!(myMicOn && localAudioTrack && localAudioTrack.readyState === 'live'),
+          camOn: !!(myCamOn && localVideoTrack && localVideoTrack.readyState === 'live'),
+          mediaVersion: myMediaVersion,
+          sessionId,
+          joinedAt: Number(current.joinedAt || now),
+          lastSeen: now
+        };
+        if (typeof myOverrides.allowMic === 'boolean') presence.allowMic = myOverrides.allowMic;
+        else if (typeof current.allowMic === 'boolean') presence.allowMic = current.allowMic;
+        if (typeof myOverrides.allowCam === 'boolean') presence.allowCam = myOverrides.allowCam;
+        else if (typeof current.allowCam === 'boolean') presence.allowCam = current.allowCam;
+
+        // La red anterior puede seguir reportando connectionState=connected
+        // unos instantes. No anunciamos su sessionId: la recuperación va a
+        // reconstruir el publicador y publicará el nuevo identificador al quedar listo.
+        presence.sfuSessionId = null;
+        presence.sfuTracks = null;
+        presence.sfuRoomSessionId = null;
+        presence.sfuUpdatedAt = now;
+
+        await participantRef.update(presence);
+        cfSalaPublisherJoinPresenceReady = true;
+        realtimeSfuSalaAsegurarHeartbeatPresencia();
+        realtimeSfuTrace('Participant presence restored after network loss', { sessionId });
+        return true;
+      } catch (error) {
+        realtimeSfuTrace('Presence restore failed', { message: String(error && error.message || error) });
+        return false;
+      } finally {
+        salaPresenceRepairRunning = false;
+      }
+    }
+
+    function realtimeSfuSalaProgramarRecuperacionRed(reason = 'network-change', delayMs = 1000) {
+      if (!inRoom || !joinedSalaSessionId) return;
+      if (salaNetworkRecoveryTimer) clearTimeout(salaNetworkRecoveryTimer);
+      salaNetworkRecoveryTimer = setTimeout(() => {
+        salaNetworkRecoveryTimer = null;
+        realtimeSfuSalaRecuperarConexionRed(reason).catch((error) => {
+          realtimeSfuTrace('Network recovery failed', { reason, message: String(error && error.message || error) });
+        });
+      }, Math.max(0, delayMs));
+    }
+
+    async function realtimeSfuSalaRecuperarConexionRed(reason = 'network-change') {
+      if (!inRoom || !db || !joinedSalaSessionId || !navigator.onLine) return;
+      if (salaNetworkRecoveryRunning) {
+        salaNetworkRecoveryPendingReason = reason;
+        return;
+      }
+      salaNetworkRecoveryRunning = true;
+      const sessionId = joinedSalaSessionId;
+      try {
+        const presenceReady = await realtimeSfuSalaRestaurarPresencia(sessionId);
+        if (!presenceReady || !inRoom || joinedSalaSessionId !== sessionId) return;
+
+        realtimeSfuTrace('Rebuilding media transports after network change', {
+          reason,
+          publisherState: cfSalaPublisherPc && cfSalaPublisherPc.connectionState,
+          subscriberState: cfSalaSubscriberPc && cfSalaSubscriberPc.connectionState
+        });
+        actualizarEstadoConexionUI(false, 'Reconectando…');
+
+        // No reutilizar sockets ICE de la red anterior: se crean sesiones SFU
+        // nuevas y se renegocia desde la red actual. La presencia permanece en Firebase.
+        cerrarConexionEscenario(true);
+        cerrarTodasConexionesHermanos();
+        await Promise.all([
+          realtimeSfuSalaClosePublisher(false),
+          realtimeSfuSalaCloseSubscriber()
+        ]);
+        if (!myCamOn && !myMicOn) realtimeSfuSalaIniciarWarmupInicial();
+        if (!inRoom || joinedSalaSessionId !== sessionId) return;
+
+        const results = await Promise.allSettled([
+          sincronizarPistasLiveKitHermano(),
+          conectarLiveKitHermano()
+        ]);
+        const rejected = results.find((result) => result.status === 'rejected');
+        if (rejected) throw rejected.reason;
+
+        if (inRoom && joinedSalaSessionId === sessionId) {
+          programarReconexionEscenario(850);
+          realtimeSfuSalaAsegurarHeartbeatPresencia();
+          realtimeSfuTrace('Media transport recovery completed', { reason, sessionId });
+        }
+      } finally {
+        salaNetworkRecoveryRunning = false;
+        if (salaNetworkRecoveryPendingReason && inRoom) {
+          const pendingReason = salaNetworkRecoveryPendingReason;
+          salaNetworkRecoveryPendingReason = '';
+          realtimeSfuSalaProgramarRecuperacionRed(pendingReason, 700);
+        }
+      }
+    }
+
+    async function realtimeSfuSalaRepararPrewarmTrasRed() {
+      if (inRoom || !salaConfig.open || !salaConfig.sessionId || !navigator.onLine) return;
+      const sessionId = String(salaConfig.sessionId);
+      try {
+        await realtimeSfuSalaClosePublisher(false);
+        realtimeSfuSalaCerrarKeepAlive();
+        if (salaConfig.open && String(salaConfig.sessionId) === sessionId) {
+          realtimeSfuSalaIniciarWarmupInicial();
+          await realtimeSfuSalaPrewarmPublisher();
+        }
+      } catch (error) {
+        realtimeSfuTrace('Waiting-room prewarm recovery failed', { message: String(error && error.message || error) });
+      }
+    }
+
     async function entrarSalaHermanosLegacy() {
       if (inRoom) return;
 
@@ -2476,7 +2865,11 @@
 
       // Registrar presencia en sala/participants
       const myRef = db.ref('sala/participants/' + mySalaId);
-      myRef.onDisconnect().remove();
+      // Registra la limpieza remota antes de escribir presencia: Firebase solo
+      // ejecuta cada onDisconnect una vez y debe estar armado por conexión.
+      try { await myRef.onDisconnect().remove(); }
+      catch (error) { console.warn('No se pudo registrar onDisconnect de presencia:', error); }
+      iniciarVigilanciaConexionFirebase(sessionIdAtJoin);
       const ahora = ahoraServidor();
       // Si la publicación de cámara sintética ya terminó de conectarse durante
       // la pantalla de espera, incluir su identificador en el primer registro
@@ -2533,11 +2926,8 @@
       // que crear una sesión SFU receptora desde cero.
       if (liveKitModoSFU()) conectarLiveKitHermano().catch(() => {});
 
-      if (presenceTimer) clearInterval(presenceTimer);
-      presenceTimer = setInterval(() => {
-        if (!db || !inRoom) return;
-        db.ref('sala/participants/' + mySalaId + '/lastSeen').set(ahoraServidor()).catch(() => {});
-      }, 7000);
+      if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+      realtimeSfuSalaAsegurarHeartbeatPresencia();
 
       // Escuchar cambios individuales (permisos o expulsión)
       myRef.on('value', (snap) => {
@@ -2547,13 +2937,12 @@
         // individual también debe expulsar al cliente, incluso si se perdió el evento
         // de /sala/config durante una reconexión.
         if (!data) {
-          // Si la sesión sigue abierta y desapareció solo el registro individual,
-          // tratarlo como expulsión. De lo contrario el listener de config podría
-          // volver a introducir al mismo hermano en la misma sesión.
+          // onDisconnect elimina presencia durante una pérdida real de red. No
+          // se interpreta como expulsión: la expulsión/cierre se valida mediante
+          // exitEvents y la configuración persistente de la sesión.
           if (salaConfig.open && joinedSalaSessionId && salaConfig.sessionId === joinedSalaSessionId) {
-            lastKickedSessionId = joinedSalaSessionId;
-            kickedFromRoom = true;
-            salirDeSala(false, 'Has sido retirado de la sala por el administrador.', false, true);
+            if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+            realtimeSfuSalaProgramarRecuperacionRed('presence-node-missing', 300);
           } else {
             salirDeSala(false, 'La sala fue cerrada por administración.', false, false);
           }
@@ -2596,6 +2985,9 @@
       liberarWakeLock();
 
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+      if (salaNetworkRecoveryTimer) { clearTimeout(salaNetworkRecoveryTimer); salaNetworkRecoveryTimer = null; }
+      salaNetworkRecoveryPendingReason = '';
+      detenerVigilanciaConexionFirebase();
       if (stageReconnectTimer) { clearTimeout(stageReconnectTimer); stageReconnectTimer = null; }
       if (stageHandshakeTimer) { clearTimeout(stageHandshakeTimer); stageHandshakeTimer = null; }
 
@@ -2675,8 +3067,13 @@
         renderizarCuadraditosHermanos();
         sincronizarConexionesHermanos();
         reanudarAudioSalaPorInteraccion();
-        if (liveKitModoSFU() && (!liveKitRoom || !liveKitConnected)) {
-          conectarLiveKitHermano().catch(() => {});
+        if (liveKitModoSFU()) {
+          const publisherState = cfSalaPublisherPc && cfSalaPublisherPc.connectionState;
+          const subscriberState = cfSalaSubscriberPc && cfSalaSubscriberPc.connectionState;
+          const transportNeedsRepair = !liveKitRoom || !liveKitConnected ||
+            ['failed', 'disconnected', 'closed'].includes(publisherState) ||
+            ['failed', 'disconnected', 'closed'].includes(subscriberState);
+          if (transportNeedsRepair) realtimeSfuSalaProgramarRecuperacionRed('page-visible', 500);
         }
         Object.entries(peerConnections).forEach(([uid, entry]) => {
           if (entry && entry.pc) reconciliarMediaRemotaPeer(uid, entry, entry.pc);
@@ -5976,7 +6373,25 @@
       liveKitConnected = false;
 
       pc.addEventListener('connectionstatechange', () => {
+        if (pc.connectionState === 'connected') {
+          if (pc.__sfuDisconnectTimer) clearTimeout(pc.__sfuDisconnectTimer);
+          pc.__sfuDisconnectTimer = null;
+          return;
+        }
+        if (pc.connectionState === 'disconnected' && cfSalaSubscriberPc === pc) {
+          if (!pc.__sfuDisconnectTimer) {
+            pc.__sfuDisconnectTimer = setTimeout(() => {
+              pc.__sfuDisconnectTimer = null;
+              if (cfSalaSubscriberPc === pc && pc.connectionState === 'disconnected') {
+                realtimeSfuSalaProgramarRecuperacionRed('subscriber-disconnected', 250);
+              }
+            }, 4200);
+          }
+          return;
+        }
         if ((pc.connectionState === 'failed' || pc.connectionState === 'closed') && cfSalaSubscriberPc === pc) {
+          if (pc.__sfuDisconnectTimer) clearTimeout(pc.__sfuDisconnectTimer);
+          pc.__sfuDisconnectTimer = null;
           ++cfSalaSubscriberRevision;
           cfSalaSubscriberPc = null;
           cfSalaSubscriberSessionId = null;
@@ -5988,7 +6403,7 @@
           realtimeSfuSalaClearRemote();
           try { pc.close(); } catch (_) {}
           cfSalaSubscriberDesiredKey = null;
-          realtimeSfuSalaProgramarReintentoRecepcion();
+          realtimeSfuSalaProgramarRecuperacionRed('subscriber-failed', 250);
         }
       });
 
@@ -6273,6 +6688,9 @@
     }
 
     async function entrarSalaHermanos() {
+      // Si el hermano pulsa Volver a entrar inmediatamente después de salir,
+      // espera a que termine de cerrarse el transporte anterior antes de reusarlo.
+      await salaMediaCleanupPromise.catch(() => {});
       if (inRoom) return;
       const joiningRoomSessionId = salaConfig.sessionId || null;
       // Si el hermano llega mientras el publicador todavía se está preparando,
@@ -6428,6 +6846,7 @@
       cfSalaSubscriberRetryKey = '';
       await Promise.all([realtimeSfuSalaClosePublisher(false), realtimeSfuSalaCloseSubscriber()]);
       realtimeSfuSalaCerrarProcesadorAudio();
+      realtimeSfuSalaCerrarKeepAlive();
       liveKitConnected = false;
       liveKitRoom = null;
     }
@@ -6435,18 +6854,33 @@
     function salirDeSala(pedirConfirmacion = false, mensajeAviso = '', fueManual = false, fueExpulsado = false) {
       const estabaDentro = inRoom;
       const result = salirDeSalaLegacy(pedirConfirmacion, mensajeAviso, fueManual, fueExpulsado);
-      if (estabaDentro && !inRoom) cerrarLiveKitHermano();
+      if (estabaDentro && !inRoom) {
+        salaMediaCleanupPromise = cerrarLiveKitHermano().catch((error) => {
+          console.warn('No se pudo cerrar por completo la conexión anterior:', error);
+        });
+      }
       return result;
     }
 
+    window.addEventListener('offline', () => {
+      if (inRoom) actualizarEstadoConexionUI(false, 'Sin conexión…');
+    });
     window.addEventListener('online', () => {
-      if (inRoom) {
-        sincronizarPistasLiveKitHermano().catch(() => {});
-        conectarLiveKitHermano().catch(() => {});
-      } else if (salaConfig.open && !exitedManually && !kickedFromRoom) {
-        realtimeSfuSalaPrewarmPublisher().catch(() => {});
+      if (inRoom) realtimeSfuSalaProgramarRecuperacionRed('browser-online', 850);
+      else if (salaConfig.open && !exitedManually && !kickedFromRoom) {
+        realtimeSfuSalaRepararPrewarmTrasRed();
       }
     });
+
+    // NetworkInformation no existe en todos los navegadores; se usa solo como
+    // señal adicional. El fallback universal es online/offline + Firebase .info.
+    const salaNetworkInformation = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (salaNetworkInformation && typeof salaNetworkInformation.addEventListener === 'function') {
+      salaNetworkInformation.addEventListener('change', () => {
+        if (inRoom) realtimeSfuSalaProgramarRecuperacionRed('network-information-change', 1100);
+        else if (salaConfig.open && !exitedManually && !kickedFromRoom) realtimeSfuSalaRepararPrewarmTrasRed();
+      });
+    }
     window.addEventListener('pagehide', () => { cerrarLiveKitHermano(); });
     window.addEventListener('beforeunload', () => { cerrarLiveKitHermano(); });
 
