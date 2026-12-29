@@ -122,9 +122,8 @@
       background: linear-gradient(145deg, rgba(76,48,62,.34), rgba(34,25,34,.28));
       box-shadow: 0 16px 42px rgba(0,0,0,.12), inset 0 1px rgba(255,255,255,.035);
       backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-      animation: prayerFloat var(--float-duration, 28s) ease-in-out infinite;
+      animation: prayerFloat var(--float-duration, 19s) ease-in-out infinite alternate;
       animation-delay: var(--float-delay, 0s);
-      will-change: translate;
     }
     .floating-prayer::before { content: "“"; display: block; height: 19px; color: rgba(217,133,154,.58); font: 28px/1 Georgia,serif; }
     .floating-prayer p { margin: 3px 0 9px; font: italic 12px/1.55 Georgia,serif; overflow-wrap: anywhere; }
@@ -136,13 +135,7 @@
     .floating-prayer.pos-3 { top: 57%; }
     .floating-prayer.pos-4 { top: 77%; }
     .floating-prayer.left.pos-2, .floating-prayer.right.pos-3 { transform: translateY(12px); }
-    /* Movimiento continuo, lento y contenido: cada tarjeta conserva su carril para no cruzarse. */
-    @keyframes prayerFloat {
-      0%, 100% { translate: 0 0; }
-      25% { translate: 8px -7px; }
-      50% { translate: 2px -15px; }
-      75% { translate: -7px -6px; }
-    }
+    @keyframes prayerFloat { from { translate: 0 0; } to { translate: 0 -13px; } }
     @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
       .floating-prayers { display: block; }
     }
@@ -222,10 +215,42 @@
       .brand { margin-bottom: 17px; }
       .footer { margin-top: 17px; }
     }
+
+    /* Ajuste del formulario cuando el teclado virtual está abierto */
+    @media (max-width: 760px) and (hover: none) and (pointer: coarse) {
+      body.keyboard-open { overflow-x: hidden; }
+      body.keyboard-open .page {
+        min-height: 0; height: auto;
+        justify-content: flex-start; padding-top: max(10px, env(safe-area-inset-top));
+        padding-bottom: max(22px, env(safe-area-inset-bottom));
+      }
+      body.keyboard-open .brand { display: none; }
+      body.keyboard-open .form-card { margin-top: 8px; }
+      body.keyboard-open textarea { min-height: 105px; max-height: 30vh; }
+      body.keyboard-open .floating-prayers,
+      body.keyboard-open .ambient { opacity: 0; }
+      body.keyboard-open .footer { margin-top: 12px; }
+    }
+    .success-toast {
+      position: fixed; z-index: 30; top: max(16px, env(safe-area-inset-top));
+      left: 50%; width: max-content; max-width: calc(100% - 28px);
+      display: flex; align-items: center; gap: 10px; padding: 13px 19px;
+      border: 1px solid rgba(166,224,181,.38); border-radius: 14px;
+      color: #e2f8e7; background: linear-gradient(135deg, rgba(37,105,65,.97), rgba(28,82,52,.97));
+      box-shadow: 0 14px 38px rgba(0,0,0,.32), inset 0 1px rgba(255,255,255,.12);
+      font-size: 13px; font-weight: 800; letter-spacing: .01em;
+      opacity: 0; visibility: hidden; transform: translate(-50%, -14px);
+      transition: opacity .24s ease, transform .24s ease, visibility .24s;
+      pointer-events: none;
+    }
+    .success-toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+    .success-toast-icon { width: 22px; height: 22px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: #174b2b; background: #bce9c7; }
+
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
+  <div class="success-toast" id="successToast" role="status" aria-live="polite"><span class="success-toast-icon" aria-hidden="true">✓</span><span>Oración enviada</span></div>
   <div class="ambient a" aria-hidden="true"></div><div class="ambient b" aria-hidden="true"></div>
   <div class="floating-prayers" id="floatingPrayers" aria-hidden="true"></div>
   <main class="page">
@@ -301,6 +326,8 @@
     const button = document.getElementById('sendButton');
     const buttonLabel = document.getElementById('sendLabel');
     const statusBox = document.getElementById('status');
+    const successToast = document.getElementById('successToast');
+    let successToastTimer = null;
     const honeypot = document.getElementById('website');
     const startRecordingButton = document.getElementById('startRecordingButton');
     const stopRecordingButton = document.getElementById('stopRecordingButton');
@@ -339,6 +366,51 @@
       text.textContent = message;
       statusBox.append(icon, text);
     }
+
+    function showSuccessToast() {
+      if (!successToast) return;
+      successToast.classList.add('show');
+      if (successToastTimer) clearTimeout(successToastTimer);
+      successToastTimer = setTimeout(() => successToast.classList.remove('show'), 4200);
+    }
+
+    // Detecta el teclado virtual mediante Visual Viewport y convierte la página
+    // en un flujo desplazable para que los campos y botones no queden tapados.
+    (function setupMobileKeyboardLayout() {
+      const mobile = window.matchMedia('(max-width: 760px) and (hover: none) and (pointer: coarse)');
+      const viewport = window.visualViewport;
+      if (!mobile.matches || !viewport) return;
+      let referenceHeight = Math.max(window.innerHeight, viewport.height);
+      let keyboardOpen = false;
+      const update = () => {
+        if (!mobile.matches) {
+          document.body.classList.remove('keyboard-open');
+          keyboardOpen = false;
+          return;
+        }
+        const focused = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+        const nextOpen = !!focused && (referenceHeight - viewport.height) > 115;
+        document.body.classList.toggle('keyboard-open', nextOpen);
+        if (nextOpen && !keyboardOpen) {
+          requestAnimationFrame(() => {
+            const active = document.activeElement;
+            if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+          });
+        }
+        keyboardOpen = nextOpen;
+        if (!focused && !nextOpen && viewport.height > referenceHeight - 80) {
+          referenceHeight = Math.max(window.innerHeight, viewport.height);
+        }
+      };
+      viewport.addEventListener('resize', update);
+      viewport.addEventListener('scroll', update);
+      window.addEventListener('resize', update);
+      document.querySelectorAll('input:not(.honeypot input), textarea').forEach(field => {
+        field.addEventListener('focus', () => setTimeout(update, 80));
+        field.addEventListener('blur', () => setTimeout(update, 180));
+      });
+      update();
+    })();
 
     function setSending(sending) {
       button.disabled = sending;
@@ -389,7 +461,7 @@
           const card = document.createElement('article');
           card.className = `floating-prayer ${positions[index][0]} ${positions[index][1]}`;
           card.style.setProperty('--float-delay', `${-(index * 1.7)}s`);
-          card.style.setProperty('--float-duration', `${25 + (index % 4) * 2}s`);
+          card.style.setProperty('--float-duration', `${17 + (index % 4) * 2}s`);
           const excerpt = document.createElement('p');
           excerpt.textContent = prayer.length > 118 ? `${prayer.slice(0, 115).trimEnd()}…` : prayer;
           const caption = document.createElement('span');
@@ -646,6 +718,7 @@
       // Campo trampa para reducir envíos automatizados sencillos.
       if (honeypot.value.trim()) {
         showStatus('success', 'Tu oración ha sido recibida. Gracias por compartirla.');
+        showSuccessToast();
         form.reset();
         counter.textContent = '0 / 2000';
         clearRecordedAudio();
@@ -699,6 +772,7 @@
         }
         await database.ref().update(updates);
         showStatus('success', 'Tu oración ha sido recibida. Gracias por confiar y compartirla.');
+        showSuccessToast();
         prayerInput.value = '';
         counter.textContent = '0 / 2000';
         clearRecordedAudio();
