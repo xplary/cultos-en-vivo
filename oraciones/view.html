@@ -23,29 +23,29 @@
     @keyframes drift{to{transform:translate(34px,25px) scale(1.08)}}
     @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
     @keyframes spin{to{transform:rotate(360deg)}}
-    .shell{position:relative;width:min(1180px,calc(100% - 40px));margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 0 max(28px,env(safe-area-inset-bottom))}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:40px}
+    .shell{position:relative;width:min(1180px,calc(100% - 40px));margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom))}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
     .brand{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
     .brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#f0c4ce;background:linear-gradient(145deg,rgba(217,133,154,.24),rgba(214,183,138,.12));border:1px solid rgba(230,183,195,.28)}
     .brand-copy strong{display:block;font:700 12px Georgia,serif;letter-spacing:.16em}.brand-copy span{display:block;margin-top:3px;color:var(--soft);font-size:11px}
     .secure-pill,.live-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);color:var(--muted);font-size:11px;white-space:nowrap}
     .secure-dot,.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px rgba(143,195,162,.65)}
     .dashboard{display:none;animation:rise .45s ease both}.dashboard.visible{display:block}
-    .dash-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:25px}.eyebrow{color:#e3b1be;text-transform:uppercase;font-size:10px;font-weight:800;letter-spacing:.2em}.dash-head h1{margin:10px 0 7px;font:500 clamp(32px,4vw,46px)/1.06 Georgia,serif;letter-spacing:-.04em}.dash-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
-    .summary-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin:23px 0}.summary-card{padding:17px 18px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.027)}.summary-card span{display:block;color:var(--soft);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.summary-card strong{display:block;margin-top:8px;font:500 26px Georgia,serif;color:#f5dce2;font-variant-numeric:tabular-nums}.summary-card.green strong{color:#b9dfc2}.summary-card.gold strong{color:#e5c99d}
-    .toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border:1px solid var(--line);border-radius:17px;background:rgba(36,23,31,.74);margin-bottom:17px}
+    .dash-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}.eyebrow{display:none}.dash-head h1{margin:0;font:500 clamp(28px,3.5vw,38px)/1.08 Georgia,serif;letter-spacing:-.04em}.dash-head p{display:none}
+    .summary-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}.summary-card:last-child{display:none}.summary-card{padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.027)}.summary-card span{display:block;color:var(--soft);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.summary-card strong{display:block;margin-top:8px;font:500 26px Georgia,serif;color:#f5dce2;font-variant-numeric:tabular-nums}.summary-card.green strong{color:#b9dfc2}.summary-card.gold strong{color:#e5c99d}
+    .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px;border:1px solid var(--line);border-radius:15px;background:rgba(36,23,31,.74);margin-bottom:12px}
     .search-wrap{position:relative;flex:1 1 240px}.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--soft);pointer-events:none}.search-wrap input{padding-left:40px;min-height:42px}
     .filters{display:flex;gap:6px;padding:4px;border-radius:12px;background:rgba(0,0,0,.18)}.filter{min-height:34px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:11px;font-weight:700}.filter.active{color:#f9e8ec;background:rgba(217,133,154,.17);box-shadow:inset 0 0 0 1px rgba(217,133,154,.2)}
-    .result-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:17px 2px 12px;color:var(--soft);font-size:11px}.result-meta strong{color:#dec4cc;font-weight:700}
-    .prayers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-    .prayer-card{position:relative;min-width:0;padding:20px;border:1px solid rgba(255,230,237,.11);border-radius:17px;background:linear-gradient(145deg,rgba(48,31,41,.78),rgba(28,19,26,.88));box-shadow:0 12px 30px rgba(0,0,0,.12);animation:rise .35s ease both;transition:transform .2s,border-color .2s,background .2s}.prayer-card:hover{transform:translateY(-2px);border-color:rgba(217,133,154,.27);background:linear-gradient(145deg,rgba(55,35,47,.88),rgba(31,21,29,.94))}
+    .result-meta{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin:12px 2px 10px;color:var(--soft);font-size:11px}.result-meta strong{color:#dec4cc;font-weight:700}
+    .prayers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+    .prayer-card{position:relative;min-width:0;padding:17px;border:1px solid rgba(255,230,237,.11);border-radius:17px;background:linear-gradient(145deg,rgba(48,31,41,.78),rgba(28,19,26,.88));box-shadow:0 12px 30px rgba(0,0,0,.12);animation:rise .35s ease both;transition:transform .2s,border-color .2s,background .2s}.prayer-card:hover{transform:translateY(-2px);border-color:rgba(217,133,154,.27);background:linear-gradient(145deg,rgba(55,35,47,.88),rgba(31,21,29,.94))}
     .prayer-top{display:flex;align-items:center;gap:11px;min-width:0}.avatar{width:39px;height:39px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;color:#f0cad3;background:rgba(217,133,154,.15);border:1px solid rgba(217,133,154,.19);font:600 16px Georgia,serif;text-transform:uppercase}.sender{min-width:0;flex:1}.sender strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#f7e6ea}.sender time{display:block;margin-top:4px;color:var(--soft);font-size:10px}.new-tag{flex:0 0 auto;padding:5px 8px;border-radius:999px;color:#b8dec1;background:rgba(110,164,125,.12);border:1px solid rgba(143,195,162,.16);font-size:9px;font-weight:800;letter-spacing:.05em}
     .prayer-text{margin:17px 0 18px;color:#e7dbe0;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.audio-section{margin:14px 0 16px;padding:13px;border:1px solid rgba(217,133,154,.17);border-radius:13px;background:rgba(217,133,154,.055)}.audio-section-label{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:#e5c5ce;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.audio-section-label span{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:rgba(217,133,154,.13);font-size:13px}.audio-load-button{min-height:38px;padding:0 13px;border:1px solid rgba(217,133,154,.24);border-radius:10px;color:#f0cbd4;background:rgba(217,133,154,.1);font-size:10px;font-weight:800}.audio-load-button:disabled{opacity:.6;cursor:wait}.prayer-audio{display:block;width:100%;height:40px;margin-top:4px;accent-color:#d9859a}.audio-size{display:block;margin-top:8px;color:var(--soft);font-size:9px}.prayer-actions{display:flex;justify-content:flex-end;padding-top:12px;border-top:1px solid rgba(255,230,237,.07)}.tool-button{padding:8px 10px;border-radius:9px;color:#dcb4bf;background:rgba(217,133,154,.09);font-size:10px;font-weight:700}.tool-button svg{width:13px;height:13px}
     .empty,.loading{grid-column:1/-1;text-align:center;padding:58px 20px;border:1px dashed rgba(255,230,237,.15);border-radius:18px;background:rgba(255,255,255,.018);color:var(--muted)}.empty-icon{width:48px;height:48px;margin:0 auto 14px;display:grid;place-items:center;border-radius:16px;background:rgba(217,133,154,.1);color:#e0a8b7}.empty strong{display:block;color:#f1dfe4;font:500 20px Georgia,serif;margin-bottom:7px}.empty span{font-size:11px;line-height:1.6}.loading{display:flex;align-items:center;justify-content:center;gap:11px;font-size:12px}.spinner{width:16px;height:16px;border:2px solid rgba(217,133,154,.2);border-top-color:var(--rose);border-radius:50%;animation:spin .8s linear infinite}
     .older-wrap{display:flex;justify-content:center;margin-top:20px}.older-button{min-height:42px;padding:0 18px;display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(217,133,154,.22);border-radius:12px;background:rgba(217,133,154,.09);color:#f0cbd4;font-size:11px;font-weight:800;transition:background .2s,transform .2s}.older-button:hover:not(:disabled){background:rgba(217,133,154,.16);transform:translateY(-1px)}.older-button:disabled{opacity:.58;cursor:wait}
     .footer{display:flex;justify-content:space-between;gap:12px;margin-top:45px;padding-top:17px;border-top:1px solid rgba(255,230,237,.08);color:#88737d;font-size:10px}.footer strong{color:#b69aa5;font:700 11px Georgia,serif;letter-spacing:.12em}
-    @media(max-width:760px){.shell{width:min(620px,calc(100% - 26px));padding-top:max(19px,env(safe-area-inset-top))}.topbar{margin-bottom:29px}.dash-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%;justify-content:space-between}.summary-row{gap:8px}.summary-card{padding:14px 12px}.summary-card strong{font-size:23px}.prayers{grid-template-columns:1fr}.prayer-card{padding:18px}.toolbar{padding:10px}.search-wrap{flex-basis:100%}.filters{width:100%}.filter{flex:1}.footer{margin-top:32px}}
-    @media(max-width:410px){.secure-pill{font-size:0;padding:9px}.secure-pill svg{margin:0}.summary-card span{font-size:9px}.summary-card strong{font-size:21px}brand-copy strong{font-size:11px}}
+    @media(max-width:760px){.shell{width:min(620px,calc(100% - 26px));padding-top:max(16px,env(safe-area-inset-top))}.topbar{margin-bottom:19px}.dash-head{align-items:center;flex-direction:row}.head-actions{width:auto;justify-content:flex-end}.summary-row{gap:8px;margin:12px 0}.summary-card{padding:12px 12px}.summary-card strong{font-size:23px}.prayers{grid-template-columns:1fr}.prayer-card{padding:18px}.toolbar{padding:10px}.search-wrap{flex-basis:100%}.filters{width:auto}.filter{flex:1}.footer{margin-top:25px;flex-direction:column;gap:5px}}
+    @media(max-width:410px){.secure-pill{font-size:0;padding:8px}.secure-pill svg{margin:0}.summary-card span{font-size:9px}.summary-card strong{font-size:21px}.brand-copy strong{font-size:11px}.dash-head h1{font-size:29px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   </style>
 </head>
@@ -55,28 +55,27 @@
     <header class="topbar">
       <a class="brand" href="./index.html" aria-label="Cuerpo de Cristo">
         <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 21h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-        <span class="brand-copy"><strong>CUERPO DE CRISTO</strong><span>Panel pastoral · Oraciones</span></span>
+        <span class="brand-copy"><strong>CUERPO DE CRISTO</strong></span>
       </a>
-      <span class="secure-pill"><span class="secure-dot"></span>Lectura en vivo</span>
     </header>
 
     <section id="dashboard" class="dashboard visible" aria-live="polite">
       <div class="dash-head">
-        <div><span class="eyebrow">Acompañamiento pastoral</span><h1>Oraciones recibidas</h1><p>Consulta en tiempo real las peticiones que comparte la congregación.</p></div>
-        <div class="head-actions"><span class="live-pill"><span class="live-dot"></span>Actualización en vivo</span></div>
+        <div><h1>Oraciones</h1></div>
+        <div class="head-actions"><span class="live-pill"><span class="live-dot"></span>En vivo</span></div>
       </div>
       <div class="summary-row">
-        <div class="summary-card"><span>Total recibidas</span><strong id="totalCount">—</strong></div>
-        <div class="summary-card green"><span>Recibidas hoy</span><strong id="todayCount">—</strong></div>
-        <div class="summary-card gold"><span>Últimas cargadas</span><strong id="loadedCount">—</strong></div>
+        <div class="summary-card"><span>Total</span><strong id="totalCount">—</strong></div>
+        <div class="summary-card green"><span>Hoy</span><strong id="todayCount">—</strong></div>
+        <div class="summary-card gold"><span>Últimas</span><strong id="loadedCount">—</strong></div>
       </div>
       <div class="toolbar">
-        <div class="search-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input id="searchInput" type="search" placeholder="Buscar por nombre o contenido…" aria-label="Buscar oraciones"></div>
+        <div class="search-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input id="searchInput" type="search" placeholder="Buscar oración…" aria-label="Buscar oraciones"></div>
         <div class="filters" role="group" aria-label="Filtrar oraciones"><button class="filter active" data-filter="all" type="button">Todas</button><button class="filter" data-filter="today" type="button">Hoy</button></div>
       </div>
-      <div class="result-meta"><span id="resultLabel">Cargando peticiones…</span><span>Sin límite de antigüedad · carga por páginas</span></div>
+      <div class="result-meta"><span id="resultLabel">Cargando…</span></div>
       <div id="prayersList" class="prayers"><div class="loading"><span class="spinner"></span>Conectando con Firebase…</div></div>
-      <div class="older-wrap" id="olderWrap" style="display:none"><button class="older-button" id="loadOlderButton" type="button">Cargar oraciones anteriores <span aria-hidden="true">↓</span></button></div>
+      <div class="older-wrap" id="olderWrap" style="display:none"><button class="older-button" id="loadOlderButton" type="button">Ver anteriores <span aria-hidden="true">↓</span></button></div>
     </section>
 
     <footer class="footer"><strong>CUERPO DE CRISTO</strong><span>Diseñado por la Asoc. Jovenes de la Iglesia</span></footer>
@@ -135,7 +134,7 @@
       loadingOlder = false;
       olderWrap.style.display = 'none';
       loadOlderButton.disabled = false;
-      loadOlderButton.textContent = 'Cargar oraciones anteriores ↓';
+      loadOlderButton.textContent = 'Ver anteriores ↓';
     }
 
     function formatDate(timestamp) {
@@ -163,7 +162,7 @@
         setTimeout(() => { if (button.isConnected) button.textContent = old; }, 1500);
       } catch (_) {
         const area = document.createElement('textarea'); area.value = content; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.append(area); area.select();
-        try { document.execCommand('copy'); button.textContent = 'Copiado ✓'; setTimeout(() => { if (button.isConnected) button.textContent = 'Copiar oración'; }, 1500); } catch (e) { button.textContent = 'No se pudo copiar'; }
+        try { document.execCommand('copy'); button.textContent = 'Copiado ✓'; setTimeout(() => { if (button.isConnected) button.textContent = 'Copiar'; }, 1500); } catch (e) { button.textContent = 'No se pudo copiar'; }
         area.remove();
       }
     }
@@ -237,11 +236,11 @@
         if (!term) return true;
         return String(item.nombre || '').toLocaleLowerCase('es').includes(term) || String(item.oracion || '').toLocaleLowerCase('es').includes(term) || (item.hasAudio === true && 'audio grabación voz'.includes(term));
       });
-      resultLabel.textContent = `${filtered.length} ${filtered.length === 1 ? 'oración mostrada' : 'oraciones mostradas'} · ${currentPrayers.length} cargadas`;
+      resultLabel.textContent = `${filtered.length} ${filtered.length === 1 ? 'oración' : 'oraciones'}`;
       prayersList.replaceChildren();
       olderWrap.style.display = hasMoreOlder && activeFilter === 'all' && !term ? 'flex' : 'none';
       loadOlderButton.disabled = loadingOlder;
-      loadOlderButton.textContent = loadingOlder ? 'Cargando anteriores…' : 'Cargar oraciones anteriores ↓';
+      loadOlderButton.textContent = loadingOlder ? 'Cargando anteriores…' : 'Ver anteriores ↓';
       if (!filtered.length) {
         prayersList.append(createEmpty(term || activeFilter === 'today' ? 'No encontramos resultados' : 'Aún no hay oraciones', term || activeFilter === 'today' ? 'Prueba con otra búsqueda o revisa todas las peticiones.' : 'Cuando alguien envíe una petición, aparecerá aquí automáticamente.'));
         return;
@@ -260,7 +259,7 @@
           const prayer = document.createElement('p'); prayer.className = 'prayer-text'; prayer.textContent = item.oracion;
           card.append(prayer);
         } else if (item.hasAudio === true) {
-          const prayer = document.createElement('p'); prayer.className = 'prayer-text'; prayer.textContent = 'Oración enviada mediante audio.';
+          const prayer = document.createElement('p'); prayer.className = 'prayer-text'; prayer.textContent = 'Oración en audio.';
           card.append(prayer);
         }
         if (item.hasAudio === true) {
@@ -280,7 +279,7 @@
           if (audioObjectUrls.has(item.id)) mountAudioPlayer(audioObjectUrls.get(item.id), audioSection);
         }
         const actions = document.createElement('div'); actions.className = 'prayer-actions';
-        const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'tool-button'; copy.textContent = 'Copiar oración'; copy.addEventListener('click', () => copyPrayer(item, copy));
+        const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'tool-button'; copy.textContent = 'Copiar'; copy.addEventListener('click', () => copyPrayer(item, copy));
         actions.append(copy); card.append(actions); fragment.append(card);
       });
       prayersList.append(fragment);
