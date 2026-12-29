@@ -70,7 +70,7 @@
     .audio-button:disabled { opacity: .58; cursor: wait; transform: none; }
     .audio-button.recording { color: #ffe2e3; border-color: rgba(235,111,119,.5); background: linear-gradient(135deg, rgba(170,65,75,.32), rgba(125,43,55,.22)); box-shadow: 0 0 0 3px rgba(233,117,125,.07); }
     .audio-button .button-icon { width: 14px; height: 14px; display: inline-grid; place-items: center; }
-    .audio-state { min-width: 0; min-height: 36px; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; border: 1px solid rgba(255,230,237,.09); border-radius: 999px; color: #cdb8c0; background: rgba(255,255,255,.035); font-size: 10px; }
+    .audio-state { min-width: 0; min-height: 30px; margin: 8px 0 0; display: flex; width: fit-content; max-width: 100%; align-items: center; justify-content: flex-start; gap: 7px; padding: 0 9px; border: 1px solid rgba(255,230,237,.09); border-radius: 999px; color: #cdb8c0; background: rgba(255,255,255,.035); font-size: 10px; }
     .audio-state[data-state="recording"] { color: #ffd9dc; border-color: rgba(233,117,125,.28); background: rgba(170,65,75,.13); }
     .audio-state[data-state="processing"] { color: #ead6bb; border-color: rgba(214,183,138,.24); }
     .audio-state[data-state="ready"] { color: #cce7d2; border-color: rgba(143,195,162,.24); background: rgba(83,150,102,.09); }
@@ -79,18 +79,28 @@
     .audio-state[data-state="processing"] .record-dot { background: #d6b78a; animation: statePulse .9s ease-in-out infinite; }
     .record-time { color: inherit; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .audio-hint { margin-top: 9px; color: var(--soft); font-size: 10px; line-height: 1.5; }
-    .audio-meter { display: none; height: 18px; align-items: center; gap: 3px; margin-top: 9px; }
-    .audio-meter span { width: 3px; height: 5px; border-radius: 4px; background: #e7808c; opacity: .8; }
+    .audio-meter { display: none; height: 28px; align-items: center; justify-content: space-between; gap: 3px; margin-top: 8px; padding: 0 2px; }
+    .audio-meter span { width: 3px; height: 5px; flex: 1 1 3px; max-width: 5px; border-radius: 4px; background: linear-gradient(180deg,#e9b4c0,#b96781); opacity: .8; }
     .audio-meter.active { display: flex; }
     .audio-meter.active span { animation: meterWave .72s ease-in-out infinite alternate; }
     .audio-meter span:nth-child(2n) { animation-delay: -.28s; }
     .audio-meter span:nth-child(3n) { animation-delay: -.52s; }
     .audio-meter span:nth-child(4n) { animation-delay: -.16s; }
-    .audio-preview-wrap { display: none; margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255,230,237,.09); }
-    .audio-preview-wrap.show { display: grid; gap: 8px; }
-    .audio-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #e9d5dc; font-size: 10px; font-weight: 800; }
+    .audio-preview-wrap { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,230,237,.09); }
+    .audio-preview-wrap.show { display: grid; grid-template-columns: 34px minmax(0,1fr); align-items: center; gap: 8px 10px; }
+    .audio-preview-heading { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #e9d5dc; font-size: 10px; font-weight: 800; }
     .audio-preview-meta { color: var(--soft); font-size: 9px; font-weight: 600; }
-    .audio-preview-wrap audio { width: 100%; height: 36px; }
+    .audio-preview-wrap audio { display: none; }
+    .custom-play { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid rgba(255,220,230,.25); border-radius: 50%; color: #2a1720; background: linear-gradient(135deg,#e6a9b9,#d8b68d); box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+    .custom-play svg { width: 13px; height: 13px; }
+    .player-main { min-width: 0; display: grid; gap: 5px; }
+    .waveform { height: 27px; display: flex; align-items: center; justify-content: space-between; gap: 2px; min-width: 0; overflow: hidden; }
+    .waveform span { flex: 1 1 2px; min-width: 2px; max-width: 4px; height: var(--bar-height, 6px); border-radius: 4px; background: rgba(218,151,170,.45); transition: background .12s linear; }
+    .waveform span.played { background: #e5a2b4; }
+    .player-bottom { display: flex; align-items: center; gap: 8px; }
+    .player-bottom input { min-height: 0; height: 14px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; accent-color: #e5a2b4; flex: 1; }
+    .player-time { color: #b99faa; font-size: 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .remove-audio { grid-column: 1 / -1; justify-self: start; }
     .remove-audio { justify-self: start; border: 0; padding: 4px 0; color: #e4a4aa; background: transparent; font-size: 10px; font-weight: 700; }
     .recording-pulse { animation: recordPulse 1.15s ease-in-out infinite; }
     @keyframes recordPulse { 50% { opacity: .4; transform: scale(.86); } }
@@ -170,14 +180,14 @@
       .audio-recorder { padding: 10px; border-radius: 13px; }
       .audio-recorder-row { gap: 8px; }
       .audio-button { min-height: 44px; padding: 0 12px; font-size: 11px; }
-      .audio-state { min-height: 36px; padding: 0 9px; gap: 6px; font-size: 10px; }
+      .audio-state { min-height: 29px; margin-top: 7px; padding: 0 8px; gap: 6px; font-size: 10px; }
       .record-time { font-size: 10px; }
       .audio-hint { margin-top: 8px; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
-      .audio-meter { height: 14px; margin-top: 7px; }
+      .audio-meter { height: 23px; margin-top: 6px; }
       .audio-meter.active span { animation-duration: .66s; }
       .audio-preview-wrap { margin-top: 10px; padding-top: 9px; gap: 7px; }
-      .audio-preview-wrap audio { width: 100%; max-width: 100%; height: 38px; }
       .audio-preview-heading { flex-wrap: wrap; }
+      .custom-play { width: 32px; height: 32px; }
       .send-button { min-height: 48px; margin-top: 16px; border-radius: 12px; font-size: 13px; }
       .status { margin-top: 11px; padding: 10px 12px; font-size: 12px; overflow-wrap: anywhere; }
       .footer { margin-top: 13px; font-size: 10px; }
@@ -191,7 +201,7 @@
       .audio-recorder { padding: 9px; }
       .audio-recorder-row { gap: 7px; }
       .audio-button { padding: 0 10px; }
-      .audio-state { flex: 1 1 100%; margin-left: 0; justify-content: center; }
+      .audio-state { width: fit-content; flex: 0 1 auto; margin-left: 0; justify-content: flex-start; }
       .footer { font-size: 9.5px; }
     }
     @media (max-width: 520px) and (min-height: 741px) {
@@ -280,17 +290,24 @@
               <button class="audio-button recording" id="stopRecordingButton" type="button" hidden>
                 <span class="button-icon" aria-hidden="true">■</span> Detener
               </button>
-              <div class="audio-state" id="audioState" data-state="idle" aria-live="polite">
+            </div>
+            <div class="audio-state" id="audioState" data-state="idle" aria-live="polite">
                 <span class="record-dot" id="audioStateDot" aria-hidden="true"></span>
                 <span id="audioStateLabel">Listo para grabar</span>
-                <span class="record-time" id="recordingTime" aria-live="off">00:00 / 01:30</span>
-              </div>
+              <span class="record-time" id="recordingTime" aria-live="off">00:00 / 01:30</span>
             </div>
             <div class="audio-meter" id="audioMeter" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
             <div class="audio-hint" id="audioHint" aria-live="polite">Graba tu voz o escribe tu petición. Puedes revisar el audio antes de enviarlo.</div>
             <div class="audio-preview-wrap" id="audioPreviewWrap">
-              <div class="audio-preview-heading"><span>Vista previa de tu audio</span><span class="audio-preview-meta" id="audioPreviewMeta"></span></div>
-              <audio id="audioPreview" controls preload="metadata"></audio>
+              <div class="audio-preview-heading"><span>Tu grabación</span><span class="audio-preview-meta" id="audioPreviewMeta"></span></div>
+              <button class="custom-play" id="audioPlayButton" type="button" aria-label="Reproducir audio">
+                <svg id="audioPlayIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+              <div class="player-main">
+                <div class="waveform" id="audioWaveform" aria-label="Visualizador de audio"></div>
+                <div class="player-bottom"><span class="player-time" id="audioCurrentTime">00:00</span><input id="audioSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="Posición del audio"><span class="player-time" id="audioTotalTime">00:00</span></div>
+              </div>
+              <audio id="audioPreview" preload="metadata"></audio>
               <button class="remove-audio" id="removeAudioButton" type="button">Eliminar grabación</button>
             </div>
           </div>
@@ -340,6 +357,12 @@
     const audioPreviewMeta = document.getElementById('audioPreviewMeta');
     const audioPreviewWrap = document.getElementById('audioPreviewWrap');
     const audioPreview = document.getElementById('audioPreview');
+    const audioPlayButton = document.getElementById('audioPlayButton');
+    const audioPlayIcon = document.getElementById('audioPlayIcon');
+    const audioWaveform = document.getElementById('audioWaveform');
+    const audioSeek = document.getElementById('audioSeek');
+    const audioCurrentTime = document.getElementById('audioCurrentTime');
+    const audioTotalTime = document.getElementById('audioTotalTime');
     const removeAudioButton = document.getElementById('removeAudioButton');
     const MAX_AUDIO_DURATION_MS = 90_000;
     const MAX_AUDIO_BYTES = 700 * 1024;
@@ -354,6 +377,7 @@
     let recordedAudioUrl = null;
     let isRequestingRecording = false;
     let recordingStopPending = false;
+    let waveformDecodeToken = 0;
 
     function showStatus(type, message) {
       statusBox.className = 'status show ' + type;
@@ -512,12 +536,91 @@
       audioPreview.removeAttribute('src');
       audioPreview.load();
       audioPreviewWrap.classList.remove('show');
+      audioPlayIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+      audioPlayButton.setAttribute('aria-label', 'Reproducir audio');
+      audioSeek.value = '0'; audioCurrentTime.textContent = '00:00'; audioTotalTime.textContent = '00:00';
+      audioWaveform.replaceChildren(); waveformDecodeToken++;
       audioPreviewMeta.textContent = '';
       recordingTime.textContent = '00:00 / 01:30';
       startRecordingLabel.textContent = 'Grabar audio';
       setAudioState('idle', 'Listo para grabar');
       audioHint.textContent = 'Graba tu voz o escribe tu petición. Puedes revisar el audio antes de enviarlo.';
     }
+
+    function formatPlayerTime(seconds) {
+      const value = Math.max(0, Math.floor(Number(seconds) || 0));
+      return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+    }
+
+    function paintWaveform(progress = 0) {
+      const bars = audioWaveform.children;
+      const activeIndex = Math.floor(progress * bars.length);
+      Array.from(bars).forEach((bar, index) => bar.classList.toggle('played', index <= activeIndex && progress > 0));
+    }
+
+    async function buildAudioWaveform(blob) {
+      const token = ++waveformDecodeToken;
+      audioWaveform.replaceChildren();
+      const fallback = Array.from({ length: 42 }, (_, i) => .22 + Math.abs(Math.sin(i * 1.71) * Math.cos(i * .37)) * .62);
+      let peaks = fallback;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          const context = new AudioContextClass();
+          const buffer = await context.decodeAudioData(await blob.arrayBuffer());
+          const channel = buffer.getChannelData(0);
+          const count = 42;
+          peaks = Array.from({ length: count }, (_, i) => {
+            const start = Math.floor(i * channel.length / count);
+            const end = Math.max(start + 1, Math.floor((i + 1) * channel.length / count));
+            let peak = 0;
+            for (let j = start; j < end; j += 4) peak = Math.max(peak, Math.abs(channel[j] || 0));
+            return Math.max(.12, Math.min(1, peak * 1.7));
+          });
+          await context.close();
+        }
+      } catch (_) { /* El reproductor sigue funcionando aunque no se pueda decodificar la forma de onda. */ }
+      if (token !== waveformDecodeToken) return;
+      peaks.forEach(height => {
+        const bar = document.createElement('span');
+        bar.style.setProperty('--bar-height', `${Math.max(4, Math.round(height * 25))}px`);
+        audioWaveform.append(bar);
+      });
+      paintWaveform(0);
+    }
+
+    audioPlayButton.addEventListener('click', async () => {
+      if (!audioPreview.src) return;
+      if (audioPreview.paused) {
+        try { await audioPreview.play(); }
+        catch (_) { showStatus('error', 'No se pudo reproducir el audio en este navegador.'); }
+      } else audioPreview.pause();
+    });
+    audioPreview.addEventListener('play', () => {
+      audioPlayIcon.innerHTML = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+      audioPlayButton.setAttribute('aria-label', 'Pausar audio');
+    });
+    audioPreview.addEventListener('pause', () => {
+      audioPlayIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+      audioPlayButton.setAttribute('aria-label', 'Reproducir audio');
+    });
+    audioPreview.addEventListener('loadedmetadata', () => {
+      audioTotalTime.textContent = formatPlayerTime(audioPreview.duration);
+      audioSeek.value = '0';
+    });
+    audioPreview.addEventListener('timeupdate', () => {
+      const duration = audioPreview.duration || 0;
+      const progress = duration ? audioPreview.currentTime / duration : 0;
+      audioCurrentTime.textContent = formatPlayerTime(audioPreview.currentTime);
+      audioSeek.value = String(Math.round(progress * 1000));
+      paintWaveform(progress);
+    });
+    audioPreview.addEventListener('ended', () => { audioSeek.value = '1000'; paintWaveform(1); });
+    audioSeek.addEventListener('input', () => {
+      if (Number.isFinite(audioPreview.duration) && audioPreview.duration > 0) {
+        audioPreview.currentTime = (Number(audioSeek.value) / 1000) * audioPreview.duration;
+      }
+    });
 
     async function startAudioRecording() {
       if (isRequestingRecording || recordingStopPending || (recorder && recorder.state === 'recording')) return;
@@ -613,6 +716,7 @@
           recordedAudioUrl = URL.createObjectURL(blob);
           audioPreview.src = recordedAudioUrl;
           audioPreviewWrap.classList.add('show');
+          buildAudioWaveform(blob);
           recordingTime.textContent = `${formatDuration(recordedAudioDuration)} / 01:30`;
           audioPreviewMeta.textContent = `${formatDuration(recordedAudioDuration)} · ${(blob.size / 1024).toFixed(0)} KB`;
           setAudioState('ready', 'Audio listo');
@@ -630,6 +734,7 @@
         audioPreview.load();
         audioPreviewWrap.classList.remove('show');
         audioPreviewMeta.textContent = '';
+        audioWaveform.replaceChildren(); waveformDecodeToken++;
 
         startRecordingButton.hidden = true;
         startRecordingButton.disabled = false;
