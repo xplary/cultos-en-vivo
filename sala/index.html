@@ -1594,7 +1594,7 @@
     @media (orientation: portrait) {
       .stage-card.stage-dual-video {
         grid-template-columns: minmax(0, 1fr) !important;
-        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+        grid-template-rows: minmax(0, 1.85fr) minmax(0, 0.92fr) !important;
       }
       .stage-card.stage-dual-video #stageVideo {
         grid-column: 1;
@@ -1914,13 +1914,20 @@
     stageCamVideo.setAttribute('aria-hidden', 'true');
     const stageWaitElement = stageCard.querySelector('.stage-wait-overlay');
     stageCard.insertBefore(stageCamVideo, stageWaitElement || null);
-    stageCamVideo.addEventListener('loadedmetadata', () => {
+    function actualizarComposicionCamaraEscenario() {
       const ratio = stageCamVideo.videoWidth > 0 && stageCamVideo.videoHeight > 0
         ? stageCamVideo.videoWidth / stageCamVideo.videoHeight : 0;
-      stageCard.classList.toggle('stage-camera-portrait', ratio > 0 && ratio < 1.05);
+      const node = (stageNodesMap && stageAdminHostId ? stageNodesMap[stageAdminHostId] : null) || stageLastKnownAdminNode;
+      const camaraRealLateral = ratio > 0 && ratio < 1.05;
+      const mostrarCamaraLateral = !!(node && node.stageMode === 'screen+cam');
+      stageCard.classList.toggle('stage-camera-portrait', camaraRealLateral);
+      stageCard.classList.toggle('stage-dual-video', mostrarCamaraLateral && !!stageCamVideo.srcObject);
       ajustarMarcoEscenarioCompartido();
-    });
-    stageCamVideo.addEventListener('resize', ajustarMarcoEscenarioCompartido);
+    }
+    stageCamVideo.addEventListener('loadedmetadata', actualizarComposicionCamaraEscenario);
+    // replaceTrack no dispara otro ontrack: sí dispara resize cuando el fallback
+    // horizontal pasa a la cámara vertical real. Recalcular aquí evita el 58% de alto.
+    stageCamVideo.addEventListener('resize', actualizarComposicionCamaraEscenario);
     stageVideo.volume = 1;
     if (typeof stageVideo.setSinkId === 'function') stageVideo.setSinkId('default').catch(() => {});
 
@@ -2052,7 +2059,25 @@
     let stageStream = null;
     let stageReconnectTimer = null;
     let stageHandshakeTimer = null;
+    // ICE disconnected puede ser transitorio: no tapar el escenario ni destruir
+    // la conexión hasta confirmar que la pérdida persiste.
+    let stageStateGraceTimer = null;
+    let stageStateGraceKind = '';
+    let stageHasRenderedVideo = false;
+    let stageNodeMissingTimer = null;
+    let stageLastKnownAdminNode = null;
     let stageConnecting = false;
+    let salaOfflineUiTimer = null;
+    let salaOfflineUiVisible = false;
+
+    function marcarPrimerVideoEscenario() {
+      if (stageVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && stageVideo.videoWidth > 0) {
+        stageHasRenderedVideo = true;
+        stageWaitOverlay.classList.add('hidden');
+      }
+    }
+    stageVideo.addEventListener('loadeddata', marcarPrimerVideoEscenario);
+    stageVideo.addEventListener('playing', marcarPrimerVideoEscenario);
     let relayHeartbeatTimer = null;
     const relayChildren = {};
 
@@ -2629,6 +2654,24 @@
       });
     }
 
+    function programarIndicadorSinConexionPersistente() {
+      if (salaOfflineUiTimer || !inRoom) return;
+      salaOfflineUiTimer = setTimeout(() => {
+        salaOfflineUiTimer = null;
+        if (inRoom && (!navigator.onLine || salaFirebaseConnectedState === false)) {
+          salaOfflineUiVisible = true;
+          actualizarEstadoConexionUI(false, 'Sin conexión…');
+        }
+      }, 7000);
+    }
+
+    function cancelarIndicadorSinConexionPendiente() {
+      if (salaOfflineUiTimer) {
+        clearTimeout(salaOfflineUiTimer);
+        salaOfflineUiTimer = null;
+      }
+    }
+
     function detenerVigilanciaConexionFirebase() {
       if (salaFirebaseConnectionRef && salaFirebaseConnectionHandler) {
         try { salaFirebaseConnectionRef.off('value', salaFirebaseConnectionHandler); } catch (_) {}
@@ -2649,11 +2692,10 @@
         salaFirebaseConnectedState = connected;
         if (firstValue) { firstValue = false; return; }
         if (!connected) {
-          if (inRoom && joinedSalaSessionId === sessionId) {
-            actualizarEstadoConexionUI(false, 'Sin conexión…');
-          }
+          if (inRoom && joinedSalaSessionId === sessionId) programarIndicadorSinConexionPersistente();
           return;
         }
+        if (navigator.onLine) cancelarIndicadorSinConexionPendiente();
         if (previous === false && inRoom && joinedSalaSessionId === sessionId) {
           realtimeSfuSalaProgramarRecuperacionRed('firebase-reconnected', 650);
         }
@@ -2723,12 +2765,24 @@
         if (typeof myOverrides.allowCam === 'boolean') presence.allowCam = myOverrides.allowCam;
         else if (typeof current.allowCam === 'boolean') presence.allowCam = current.allowCam;
 
-        // La red anterior puede seguir reportando connectionState=connected
-        // unos instantes. No anunciamos su sessionId: la recuperación va a
-        // reconstruir el publicador y publicará el nuevo identificador al quedar listo.
-        presence.sfuSessionId = null;
-        presence.sfuTracks = null;
-        presence.sfuRoomSessionId = null;
+        // Una reconexión de Firebase no implica que WebRTC también haya caído.
+        // Si el publicador sigue vivo, conservar su sessionId evita forzar a todos
+        // los receptores a volver a suscribirse y evita un corte visible del escenario.
+        const publisherPc = cfSalaPublisherPc;
+        const publisherState = publisherPc && publisherPc.connectionState;
+        const publisherIceState = publisherPc && publisherPc.iceConnectionState;
+        const publisherReusable = !!(
+          publisherPc && cfSalaPublisherSessionId &&
+          publisherPc.signalingState !== 'closed' &&
+          publisherState !== 'failed' && publisherState !== 'closed' &&
+          publisherIceState !== 'failed' && publisherIceState !== 'closed'
+        );
+        const activePublisherTracks = publisherReusable
+          ? Object.fromEntries(Object.keys(cfSalaPublisherSenders).filter((name) => cfSalaPublisherSenders[name]).map((name) => [name, true]))
+          : null;
+        presence.sfuSessionId = publisherReusable ? cfSalaPublisherSessionId : null;
+        presence.sfuTracks = activePublisherTracks;
+        presence.sfuRoomSessionId = publisherReusable ? sessionId : null;
         presence.sfuUpdatedAt = now;
 
         await participantRef.update(presence);
@@ -2755,6 +2809,11 @@
       }, Math.max(0, delayMs));
     }
 
+    function realtimeSfuSalaPcTerminal(pc) {
+      if (!pc) return false;
+      return ['failed', 'closed'].includes(pc.connectionState) || ['failed', 'closed'].includes(pc.iceConnectionState);
+    }
+
     async function realtimeSfuSalaRecuperarConexionRed(reason = 'network-change') {
       if (!inRoom || !db || !joinedSalaSessionId || !navigator.onLine) return;
       if (salaNetworkRecoveryRunning) {
@@ -2764,38 +2823,86 @@
       salaNetworkRecoveryRunning = true;
       const sessionId = joinedSalaSessionId;
       try {
+        const stagePcBefore = pcStage;
+        const publisherPcBefore = cfSalaPublisherPc;
+        const subscriberPcBefore = cfSalaSubscriberPc;
+        const subscriberReason = /^subscriber-(disconnected|failed)$/.test(String(reason || ''));
+        const subscriberStillDown = !!(subscriberPcBefore && (
+          ['disconnected', 'failed', 'closed'].includes(subscriberPcBefore.connectionState) ||
+          ['disconnected', 'failed', 'closed'].includes(subscriberPcBefore.iceConnectionState)
+        ));
+        const forceSubscriberRepair = subscriberReason && (!subscriberPcBefore || subscriberStillDown);
+        const stageNeedsRepair = !!(stagePcBefore && realtimeSfuSalaPcTerminal(stagePcBefore));
+        const publisherNeedsRepair = !!(publisherPcBefore && realtimeSfuSalaPcTerminal(publisherPcBefore)) ||
+          (!publisherPcBefore && (myCamOn || myMicOn || cfSalaPublisherWarmupRequested));
+        const subscriberNeedsRepair = forceSubscriberRepair || !!(subscriberPcBefore && realtimeSfuSalaPcTerminal(subscriberPcBefore)) || !subscriberPcBefore;
+
         const presenceReady = await realtimeSfuSalaRestaurarPresencia(sessionId);
         if (!presenceReady || !inRoom || joinedSalaSessionId !== sessionId) return;
 
-        realtimeSfuTrace('Rebuilding media transports after network change', {
+        realtimeSfuTrace('Selective media recovery after network change', {
           reason,
-          publisherState: cfSalaPublisherPc && cfSalaPublisherPc.connectionState,
-          subscriberState: cfSalaSubscriberPc && cfSalaSubscriberPc.connectionState
+          stageState: stagePcBefore && stagePcBefore.connectionState,
+          publisherState: publisherPcBefore && publisherPcBefore.connectionState,
+          subscriberState: subscriberPcBefore && subscriberPcBefore.connectionState,
+          rebuildStage: stageNeedsRepair,
+          rebuildPublisher: publisherNeedsRepair,
+          rebuildSubscriber: subscriberNeedsRepair
         });
-        actualizarEstadoConexionUI(false, 'Reconectando…');
 
-        // No reutilizar sockets ICE de la red anterior: se crean sesiones SFU
-        // nuevas y se renegocia desde la red actual. La presencia permanece en Firebase.
-        cerrarConexionEscenario(true);
-        cerrarTodasConexionesHermanos();
-        await Promise.all([
-          realtimeSfuSalaClosePublisher(false),
-          realtimeSfuSalaCloseSubscriber()
-        ]);
-        if (!myCamOn && !myMicOn) realtimeSfuSalaIniciarWarmupInicial();
-        if (!inRoom || joinedSalaSessionId !== sessionId) return;
+        const repairs = [];
+        if (stageNeedsRepair && pcStage === stagePcBefore) {
+          // La imagen anterior se mantiene debajo mientras se prepara el reemplazo.
+          if (!stageHasRenderedVideo) {
+            stageWaitOverlay.classList.remove('hidden');
+            stageWaitMsg.textContent = 'Restableciendo escenario...';
+          }
+          cerrarConexionEscenario(true);
+          programarReconexionEscenario(900);
+        } else if (!pcStage && stageAdminHostId && !stageConnecting) {
+          programarReconexionEscenario(900);
+        }
 
-        const results = await Promise.allSettled([
-          sincronizarPistasLiveKitHermano(),
-          conectarLiveKitHermano()
-        ]);
-        const rejected = results.find((result) => result.status === 'rejected');
-        if (rejected) throw rejected.reason;
+        if (publisherNeedsRepair) {
+          await realtimeSfuSalaClosePublisher(false);
+          if (myCamOn || myMicOn || cfSalaPublisherWarmupRequested) {
+            repairs.push(sincronizarPistasLiveKitHermano());
+          }
+        }
+
+        if (subscriberNeedsRepair) {
+          await realtimeSfuSalaCloseSubscriber();
+          repairs.push(conectarLiveKitHermano());
+        }
+
+        // Los peers heredados se reparan individualmente; los que siguen conectados
+        // no se destruyen por una reconexión exclusiva de Firebase.
+        Object.entries(peerConnections).forEach(([uid, peer]) => {
+          if (peer && realtimeSfuSalaPcTerminal(peer)) cerrarPeerHermano(uid);
+        });
+
+        if (repairs.length) {
+          const results = await Promise.allSettled(repairs);
+          const rejected = results.find((result) => result.status === 'rejected');
+          if (rejected) throw rejected.reason;
+        }
 
         if (inRoom && joinedSalaSessionId === sessionId) {
-          programarReconexionEscenario(850);
           realtimeSfuSalaAsegurarHeartbeatPresencia();
-          realtimeSfuTrace('Media transport recovery completed', { reason, sessionId });
+          const anyMediaConnected = [pcStage, cfSalaPublisherPc, cfSalaSubscriberPc].some((pc) => pc && (
+            pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed'
+          ));
+          if (anyMediaConnected) {
+            salaOfflineUiVisible = false;
+            cancelarIndicadorSinConexionPendiente();
+            actualizarEstadoConexionUI(true, 'En sala');
+          }
+          realtimeSfuTrace('Selective media recovery completed', {
+            reason,
+            stagePreserved: !stageNeedsRepair,
+            publisherPreserved: !publisherNeedsRepair,
+            subscriberPreserved: !subscriberNeedsRepair
+          });
         }
       } finally {
         salaNetworkRecoveryRunning = false;
@@ -3471,7 +3578,7 @@
         let adminNode = null;
         Object.entries(stageNodesMap).forEach(([nid, n]) => {
           if (!n || n.role !== 'admin' || !n.ready) return;
-          if (n.lastSeen && (ahora - n.lastSeen) > 25000) return;
+          if (n.lastSeen && (ahora - n.lastSeen) > 45000) return;
           if (!adminNode || (n.lastSeen || 0) > (adminNode.lastSeen || 0)) {
             adminId = nid;
             adminNode = n;
@@ -3479,18 +3586,41 @@
         });
 
         const prevAdminHost = stageAdminHostId;
-        stageAdminHostId = adminId;
-        actualizarVistaSinAdmin(!adminNode);
-        if (!adminNode && (pcStage || stageConnecting)) {
-          cerrarConexionEscenario(true);
-          if (stageVideo.srcObject) {
-            stageVideo.pause();
-            stageVideo.srcObject = null;
+        if (adminNode) {
+          if (stageNodeMissingTimer) { clearTimeout(stageNodeMissingTimer); stageNodeMissingTimer = null; }
+          stageLastKnownAdminNode = adminNode;
+          stageAdminHostId = adminId;
+        } else if (prevAdminHost && (pcStage || stageConnecting || stageHasRenderedVideo) && salaConfig.open) {
+          // La presencia del admin puede desaparecer brevemente cuando Firebase
+          // ejecuta onDisconnect durante un cambio de red. Mantener el último video
+          // y esperar antes de tratarlo como cierre real del escenario.
+          if (!stageNodeMissingTimer) {
+            stageNodeMissingTimer = setTimeout(() => {
+              stageNodeMissingTimer = null;
+              if (!inRoom || !salaConfig.open) return;
+              const nowCheck = ahoraServidor();
+              const adminStillMissing = !Object.values(stageNodesMap || {}).some((n) => n && n.role === 'admin' && n.ready && (!n.lastSeen || (nowCheck - n.lastSeen) <= 45000));
+              if (!adminStillMissing) return;
+              stageAdminHostId = null;
+              stageLastKnownAdminNode = null;
+              cerrarConexionEscenario(true);
+              if (stageVideo.srcObject) {
+                stageVideo.pause();
+                stageVideo.srcObject = null;
+              }
+              stageCamVideo.pause();
+              stageCamVideo.srcObject = null;
+              stageCard.classList.remove('stage-dual-video', 'stage-camera-portrait');
+              actualizarVistaSinAdmin(true);
+            }, 10000);
           }
-          stageCamVideo.pause();
-          stageCamVideo.srcObject = null;
-          stageCard.classList.remove('stage-dual-video', 'stage-camera-portrait');
+          // Preserve the currently displayed stage while waiting for the admin node to return.
+          return;
+        } else {
+          stageAdminHostId = adminId;
+          stageLastKnownAdminNode = null;
         }
+        actualizarVistaSinAdmin(!adminNode);
 
         const stageCardEl = document.getElementById('stageCard');
         const stageIsScreen = !!(adminNode && (adminNode.stageMode === 'screen'
@@ -3538,7 +3668,7 @@
 
       Object.entries(stageNodesMap).forEach(([nid, n]) => {
         if (!n || nid === mySalaId || !n.ready) return;
-        if (n.lastSeen && (ahora - n.lastSeen) > 25000) return;
+        if (n.lastSeen && (ahora - n.lastSeen) > 45000) return;
         const maxSlots = Number(n.maxSlots) || 2;
         const active = Number(n.activeChildren) || 0;
         if (active >= maxSlots) return;
@@ -3569,6 +3699,8 @@
 
     function cerrarConexionEscenario(limpiarEnlaceFirebase = false) {
       stageConnecting = false;
+      if (stageStateGraceTimer) { clearTimeout(stageStateGraceTimer); stageStateGraceTimer = null; }
+      stageStateGraceKind = '';
       if (stageHandshakeTimer) {
         clearTimeout(stageHandshakeTimer);
         stageHandshakeTimer = null;
@@ -3682,7 +3814,6 @@
           if (!stageSoundMuted) unmuteBanner.classList.add('visible');
         });
       };
-
       const intentarRegistrarRelay = () => {
         const recibidas = incomingVideoTracks.filter((track) => track && track.readyState === 'live').length;
         // El publicador nuevo siempre reserva dos líneas de video; espera ambas para
@@ -3716,13 +3847,7 @@
             if (stageCamVideo.srcObject !== stageCameraStream) stageCamVideo.srcObject = stageCameraStream;
             stageCamVideo.muted = true;
             stageCamVideo.play().catch(() => {});
-            const stageNode = stageNodesMap[stageAdminHostId] || {};
-            const showCamera = stageNode.stageMode === 'screen+cam';
-            stageCard.classList.toggle('stage-dual-video', !!showCamera);
-            const ratio = stageCamVideo.videoWidth > 0 && stageCamVideo.videoHeight > 0
-              ? stageCamVideo.videoWidth / stageCamVideo.videoHeight : 0;
-            stageCard.classList.toggle('stage-camera-portrait', ratio > 0 && ratio < 1.05);
-            ajustarMarcoEscenarioCompartido();
+            actualizarComposicionCamaraEscenario();
           }
         } else if (event.track.kind === 'audio') {
           incomingAudioTrack = event.track;
@@ -3738,27 +3863,69 @@
         if (pcStage !== pc) return;
         const st = pc.iceConnectionState;
         const cst = pc.connectionState || '';
-        if (st === 'connected' || st === 'completed' || cst === 'connected') {
+        const conectado = st === 'connected' || st === 'completed' || cst === 'connected';
+        const desconectado = st === 'disconnected' || cst === 'disconnected';
+        const terminal = st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed';
+
+        const cancelarGracia = () => {
+          if (stageStateGraceTimer) clearTimeout(stageStateGraceTimer);
+          stageStateGraceTimer = null;
+          stageStateGraceKind = '';
+        };
+
+        if (conectado) {
+          cancelarGracia();
           stageConnecting = false;
           if (stageHandshakeTimer) { clearTimeout(stageHandshakeTimer); stageHandshakeTimer = null; }
           actualizarEstadoConexionUI(true, 'En sala');
-        } else if (st === 'failed' || st === 'closed' || cst === 'failed' || cst === 'closed') {
-          stageWaitOverlay.classList.remove('hidden');
-          stageWaitMsg.textContent = 'Reconectando con el escenario...';
-          actualizarEstadoConexionUI(false, 'Reconectando...');
-          cerrarConexionEscenario(true);
-          programarReconexionEscenario(1200);
-        } else if (st === 'disconnected' || cst === 'disconnected') {
-          actualizarEstadoConexionUI(false, 'Inestable...');
-          setTimeout(() => {
-            if (pcStage === pc && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected')) {
+          return;
+        }
+
+        // ICE disconnected es transitorio. Mantener el último fotograma visible
+        // y no mostrar avisos ni reconstruir el peer durante una pausa breve.
+        if (desconectado) {
+          if (stageStateGraceKind !== 'disconnected') {
+            cancelarGracia();
+            stageStateGraceKind = 'disconnected';
+            stageStateGraceTimer = setTimeout(() => {
+              stageStateGraceTimer = null;
+              stageStateGraceKind = '';
+              if (pcStage !== pc) return;
+              const stillDisconnected = pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected';
+              if (!stillDisconnected) { evaluarEstado(); return; }
+              if (!stageHasRenderedVideo) {
+                stageWaitOverlay.classList.remove('hidden');
+                stageWaitMsg.textContent = 'Restableciendo escenario...';
+                actualizarEstadoConexionUI(false, 'Conectando...');
+              }
               cerrarConexionEscenario(true);
-              programarReconexionEscenario(1200);
+              programarReconexionEscenario(900);
+            }, 9500);
+          }
+          return;
+        }
+
+        // failed/closed son estados terminales: confirmarlos brevemente antes de
+        // reemplazar el transporte, por si el navegador vuelve a un estado recuperable.
+        if (terminal && stageStateGraceKind !== 'terminal') {
+          cancelarGracia();
+          stageStateGraceKind = 'terminal';
+          stageStateGraceTimer = setTimeout(() => {
+            stageStateGraceTimer = null;
+            stageStateGraceKind = '';
+            if (pcStage !== pc) return;
+            const stillTerminal = ['failed', 'closed'].includes(pc.iceConnectionState) || ['failed', 'closed'].includes(pc.connectionState);
+            if (!stillTerminal) { evaluarEstado(); return; }
+            if (!stageHasRenderedVideo) {
+              stageWaitOverlay.classList.remove('hidden');
+              stageWaitMsg.textContent = 'Restableciendo escenario...';
+              actualizarEstadoConexionUI(false, 'Conectando...');
             }
-          }, 4000);
+            cerrarConexionEscenario(true);
+            programarReconexionEscenario(900);
+          }, 1800);
         }
       };
-
       pc.oniceconnectionstatechange = evaluarEstado;
       pc.onconnectionstatechange = evaluarEstado;
 
@@ -6385,7 +6552,7 @@
               if (cfSalaSubscriberPc === pc && pc.connectionState === 'disconnected') {
                 realtimeSfuSalaProgramarRecuperacionRed('subscriber-disconnected', 250);
               }
-            }, 4200);
+            }, 9500);
           }
           return;
         }
@@ -6855,6 +7022,12 @@
       const estabaDentro = inRoom;
       const result = salirDeSalaLegacy(pedirConfirmacion, mensajeAviso, fueManual, fueExpulsado);
       if (estabaDentro && !inRoom) {
+        cancelarIndicadorSinConexionPendiente();
+        salaOfflineUiVisible = false;
+        if (stageStateGraceTimer) { clearTimeout(stageStateGraceTimer); stageStateGraceTimer = null; }
+        stageStateGraceKind = '';
+        if (stageNodeMissingTimer) { clearTimeout(stageNodeMissingTimer); stageNodeMissingTimer = null; }
+        stageLastKnownAdminNode = null;
         salaMediaCleanupPromise = cerrarLiveKitHermano().catch((error) => {
           console.warn('No se pudo cerrar por completo la conexión anterior:', error);
         });
@@ -6863,9 +7036,10 @@
     }
 
     window.addEventListener('offline', () => {
-      if (inRoom) actualizarEstadoConexionUI(false, 'Sin conexión…');
+      if (inRoom) programarIndicadorSinConexionPersistente();
     });
     window.addEventListener('online', () => {
+      if (navigator.onLine && salaFirebaseConnectedState === true) cancelarIndicadorSinConexionPendiente();
       if (inRoom) realtimeSfuSalaProgramarRecuperacionRed('browser-online', 850);
       else if (salaConfig.open && !exitedManually && !kickedFromRoom) {
         realtimeSfuSalaRepararPrewarmTrasRed();
