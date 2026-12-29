@@ -122,8 +122,9 @@
       background: linear-gradient(145deg, rgba(76,48,62,.34), rgba(34,25,34,.28));
       box-shadow: 0 16px 42px rgba(0,0,0,.12), inset 0 1px rgba(255,255,255,.035);
       backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-      animation: prayerFloat var(--float-duration, 19s) ease-in-out infinite alternate;
+      animation: prayerFloat var(--float-duration, 28s) ease-in-out infinite;
       animation-delay: var(--float-delay, 0s);
+      will-change: translate;
     }
     .floating-prayer::before { content: "“"; display: block; height: 19px; color: rgba(217,133,154,.58); font: 28px/1 Georgia,serif; }
     .floating-prayer p { margin: 3px 0 9px; font: italic 12px/1.55 Georgia,serif; overflow-wrap: anywhere; }
@@ -135,7 +136,13 @@
     .floating-prayer.pos-3 { top: 57%; }
     .floating-prayer.pos-4 { top: 77%; }
     .floating-prayer.left.pos-2, .floating-prayer.right.pos-3 { transform: translateY(12px); }
-    @keyframes prayerFloat { from { translate: 0 0; } to { translate: 0 -13px; } }
+    /* Movimiento continuo, lento y contenido: cada tarjeta conserva su carril para no cruzarse. */
+    @keyframes prayerFloat {
+      0%, 100% { translate: 0 0; }
+      25% { translate: 8px -7px; }
+      50% { translate: 2px -15px; }
+      75% { translate: -7px -6px; }
+    }
     @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
       .floating-prayers { display: block; }
     }
@@ -382,7 +389,7 @@
           const card = document.createElement('article');
           card.className = `floating-prayer ${positions[index][0]} ${positions[index][1]}`;
           card.style.setProperty('--float-delay', `${-(index * 1.7)}s`);
-          card.style.setProperty('--float-duration', `${17 + (index % 4) * 2}s`);
+          card.style.setProperty('--float-duration', `${25 + (index % 4) * 2}s`);
           const excerpt = document.createElement('p');
           excerpt.textContent = prayer.length > 118 ? `${prayer.slice(0, 115).trimEnd()}…` : prayer;
           const caption = document.createElement('span');
