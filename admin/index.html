@@ -1527,6 +1527,48 @@
         font-size: clamp(8px, 2vw, 9.5px) !important;
       }
     }
+
+
+    /* Identidad superpuesta: no participa en el flujo ni desplaza la barra de controles. */
+    .controls-wrap {
+      position: relative;
+    }
+    .controls-wrap .admin-bottom-meta {
+      position: absolute;
+      left: clamp(10px, 2vw, 24px);
+      right: clamp(10px, 2vw, 24px);
+      bottom: calc(100% + 5px);
+      z-index: 30;
+      width: auto;
+      max-width: none;
+      min-height: 0;
+      align-self: auto;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .controls-wrap .admin-bottom-brand-wrap {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+    .controls-wrap .admin-bottom-status {
+      flex: 0 0 auto;
+      min-width: 0;
+    }
+    @media (max-width: 480px) {
+      .controls-wrap .admin-bottom-meta {
+        left: 9px;
+        right: 9px;
+        bottom: calc(100% + 4px);
+        gap: 6px;
+      }
+    }
+
 </style>
 </head>
 <body>
