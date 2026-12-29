@@ -2191,10 +2191,11 @@
       lastWaitNote = '';
 
       if (salaConfig.open) {
+        // La conexión ya se prepara desde el instante en que Firebase anuncia
+        // que la sala está abierta. El ingreso esperará esa misma preparación.
         realtimeSfuSalaPrewarmPublisher().catch(() => {});
         entrarSalaHermanos();
       } else {
-        realtimeSfuSalaPrewarmPublisher().catch(() => {});
         mostrarPantallaEspera('');
       }
     }
@@ -2215,7 +2216,7 @@
     }
 
     memberNameInput.addEventListener('input', () => {
-      if (!inRoom && memberNameInput.value.trim().length >= 2) {
+      if (!inRoom && salaConfig.open && memberNameInput.value.trim().length >= 2) {
         realtimeSfuSalaPrewarmPublisher().catch(() => {});
       }
     });
@@ -2275,12 +2276,23 @@
           exitedManually = false;
           kickedFromRoom = false;
           lastKickedSessionId = null;
+          // Si la sala se cierra mientras este navegador está en espera, libera
+          // la sesión SFU y la pista sintética. No deja recursos de una sala cerrada.
+          if (!inRoom) realtimeSfuSalaDetenerPrewarm();
         } else if (salaConfig.sessionId && lastKickedSessionId
           && salaConfig.sessionId !== lastKickedSessionId) {
           // Una sesión nueva permite volver a entrar después de una expulsión anterior.
           kickedFromRoom = false;
           exitedManually = false;
           lastKickedSessionId = null;
+        }
+
+        // Precalienta el publicador desde la pantalla de espera/login, no desde
+        // el primer clic de Cámara. No requiere permiso de cámara ni identidad:
+        // solo publica una pista sintética negra que no se anuncia en Firebase
+        // hasta que el usuario entra realmente.
+        if (salaConfig.open && salaConfig.sessionId && !inRoom && !exitedManually && !kickedFromRoom) {
+          realtimeSfuSalaPrewarmPublisher().catch(() => {});
         }
 
         if (inRoom) {
@@ -2412,6 +2424,7 @@
       // de presencia. Así los demás pueden suscribirse desde el primer evento
       // de Firebase, sin esperar una segunda escritura de metadatos SFU.
       const publisherPrewarmReady = !!(
+        cfSalaPublisherPrewarmRoomSessionId === sessionIdAtJoin &&
         cfSalaPublisherPc &&
         cfSalaPublisherSessionId &&
         cfSalaPublisherSenders.camera &&
@@ -2609,6 +2622,10 @@
         if (db) {
           db.ref('sala/participants/' + mySalaId + '/lastSeen').set(ahoraServidor()).catch(() => {});
         }
+      } else if (!document.hidden && !inRoom && salaConfig.open && !exitedManually && !kickedFromRoom) {
+        // En móviles, el navegador puede suspender ICE/timers en segundo plano.
+        // Al volver a primer plano, repara el prewarm antes de que el hermano entre.
+        realtimeSfuSalaPrewarmPublisher().catch(() => {});
       }
     });
 
@@ -4777,6 +4794,9 @@
     let cfSalaPublisherWarmupComplete = false;
     let cfSalaPublisherJoinPresenceReady = false;
     let cfSalaPublisherPrewarmRetryTimer = null;
+    // Identifica la sesión de culto para la que se mantiene la publicación sintética
+    // precalentada mientras la sala está abierta, incluso antes de que haya asistentes.
+    let cfSalaPublisherPrewarmRoomSessionId = null;
 
     function realtimeSfuSalaIniciarWarmupInicial() {
       // Algunos navegadores antiguos no implementan canvas.captureStream().
@@ -4791,37 +4811,120 @@
       return disponible;
     }
 
-    // Prepara una sesión publicadora SFU mientras el hermano escribe su nombre
-    // o permanece esperando el culto. Solo publica una imagen negra sintética;
-    // no solicita permiso ni enciende la cámara física. Firebase no anuncia la
-    // publicación hasta que la presencia real del participante esté registrada.
-    function realtimeSfuSalaPrewarmPublisher() {
-      if (inRoom) return Promise.resolve();
-      const hasIdentity = !!(savedRawName || (memberNameInput && memberNameInput.value.trim()));
-      if (!hasIdentity) return Promise.resolve();
-      if (!db && !inicializarFirebase()) return Promise.resolve();
+    // Prepara la publicación SFU mientras la sala está abierta, incluso si todavía
+    // no hay participantes. Esta preparación pertenece a ESTE navegador: permite
+    // que el visitante que ya tiene /sala abierto llegue con su publicador listo.
+    // No solicita permiso ni enciende la cámara física.
+    async function realtimeSfuSalaPrewarmPublisher() {
+      if (inRoom) return true;
+      const roomSessionId = salaConfig && salaConfig.open && salaConfig.sessionId
+        ? String(salaConfig.sessionId)
+        : '';
+      if (!roomSessionId) return false;
+      if (!db && !inicializarFirebase()) return false;
+
+      // No reutilizar el publicador precalentado de una sesión de culto anterior.
+      if (cfSalaPublisherPrewarmRoomSessionId &&
+          cfSalaPublisherPrewarmRoomSessionId !== roomSessionId) {
+        if (cfSalaPublisherPrewarmRetryTimer) {
+          clearTimeout(cfSalaPublisherPrewarmRetryTimer);
+          cfSalaPublisherPrewarmRetryTimer = null;
+        }
+        cfSalaPublisherWarmupRequested = false;
+        cfSalaPublisherWarmupComplete = false;
+        await realtimeSfuSalaClosePublisher(false);
+        realtimeSfuSalaCerrarKeepAlive();
+      }
+      cfSalaPublisherPrewarmRoomSessionId = roomSessionId;
 
       const pc = cfSalaPublisherPc;
       const state = pc && (pc.connectionState || pc.iceConnectionState);
-      if (pc && cfSalaPublisherSessionId && state === 'connected') {
+      if (pc && cfSalaPublisherSessionId &&
+          cfSalaPublisherSenders.camera && cfSalaPublisherSenders.camera.track &&
+          cfSalaPublisherSenders.camera.track.readyState === 'live' &&
+          state === 'connected' && pc.signalingState === 'stable') {
         cfSalaPublisherWarmupRequested = false;
         cfSalaPublisherWarmupComplete = true;
-        return Promise.resolve(cfSalaPublisherQueue);
+        realtimeSfuSalaActualizarWarmupUI();
+        realtimeSfuTrace('Room publisher prewarm already ready', { roomSessionId });
+        return true;
       }
 
-      if (!cfSalaPublisherWarmupRequested || !cfSalaKeepAliveVideoTrack || cfSalaKeepAliveVideoTrack.readyState !== 'live') {
-        if (!realtimeSfuSalaIniciarWarmupInicial()) return Promise.resolve();
+      if (!cfSalaPublisherWarmupRequested || !cfSalaKeepAliveVideoTrack ||
+          cfSalaKeepAliveVideoTrack.readyState !== 'live') {
+        if (!realtimeSfuSalaIniciarWarmupInicial()) return false;
       }
-      realtimeSfuTrace('Publisher prewarm requested', { waitingForRoom: true });
-      return sincronizarPistasLiveKitHermano({ prewarmOnly: true }).catch((error) => {
-        realtimeSfuTrace('Publisher prewarm deferred', { message: String(error && error.message || error) });
-        if (!inRoom && !cfSalaPublisherPrewarmRetryTimer && (savedRawName || (memberNameInput && memberNameInput.value.trim()))) {
+
+      realtimeSfuTrace('Room publisher prewarm requested', {
+        roomSessionId,
+        waitingForParticipants: true
+      });
+
+      try {
+        await sincronizarPistasLiveKitHermano({
+          prewarmOnly: true,
+          roomSessionId
+        });
+        const currentPc = cfSalaPublisherPc;
+        const ready = !!(
+          currentPc && cfSalaPublisherSessionId &&
+          cfSalaPublisherPrewarmRoomSessionId === roomSessionId &&
+          currentPc.connectionState === 'connected' &&
+          currentPc.signalingState === 'stable' &&
+          cfSalaPublisherSenders.camera &&
+          cfSalaPublisherSenders.camera.track &&
+          cfSalaPublisherSenders.camera.track.readyState === 'live'
+        );
+        realtimeSfuTrace('Room publisher prewarm completed', {
+          roomSessionId,
+          ready,
+          connectionState: currentPc && currentPc.connectionState,
+          signalingState: currentPc && currentPc.signalingState
+        });
+        if (!ready && !inRoom && salaConfig.open && salaConfig.sessionId === roomSessionId &&
+            !cfSalaPublisherPrewarmRetryTimer) {
           cfSalaPublisherPrewarmRetryTimer = setTimeout(() => {
             cfSalaPublisherPrewarmRetryTimer = null;
-            if (!inRoom) realtimeSfuSalaPrewarmPublisher().catch(() => {});
-          }, 2500);
+            if (!inRoom && salaConfig.open && salaConfig.sessionId === roomSessionId) {
+              realtimeSfuSalaPrewarmPublisher().catch(() => {});
+            }
+          }, 1800);
         }
-      });
+        return ready;
+      } catch (error) {
+        realtimeSfuTrace('Room publisher prewarm deferred', {
+          roomSessionId,
+          message: String(error && error.message || error)
+        });
+        if (!inRoom && salaConfig.open && salaConfig.sessionId === roomSessionId &&
+            !cfSalaPublisherPrewarmRetryTimer) {
+          cfSalaPublisherPrewarmRetryTimer = setTimeout(() => {
+            cfSalaPublisherPrewarmRetryTimer = null;
+            if (!inRoom && salaConfig.open && salaConfig.sessionId === roomSessionId) {
+              realtimeSfuSalaPrewarmPublisher().catch(() => {});
+            }
+          }, 1800);
+        }
+        return false;
+      }
+    }
+
+    function realtimeSfuSalaDetenerPrewarm() {
+      if (inRoom) return Promise.resolve();
+      if (!cfSalaPublisherPc && !cfSalaPublisherPrewarmRoomSessionId &&
+          !cfSalaKeepAliveVideoTrack && !cfSalaPublisherPrewarmRetryTimer) return Promise.resolve();
+      if (cfSalaPublisherPrewarmRetryTimer) {
+        clearTimeout(cfSalaPublisherPrewarmRetryTimer);
+        cfSalaPublisherPrewarmRetryTimer = null;
+      }
+      cfSalaPublisherWarmupRequested = false;
+      cfSalaPublisherWarmupComplete = false;
+      cfSalaPublisherPrewarmRoomSessionId = null;
+      realtimeSfuSalaActualizarWarmupUI();
+      const closePromise = realtimeSfuSalaClosePublisher(false);
+      realtimeSfuSalaCerrarKeepAlive();
+      realtimeSfuTrace('Room closed; publisher prewarm released');
+      return closePromise;
     }
 
     function liveKitModoSFU() { return true; }
@@ -5194,11 +5297,15 @@
 
     function sincronizarPistasLiveKitHermano(options = {}) {
       const prewarmOnly = !!(options && options.prewarmOnly);
-      const hasPrewarmIdentity = !!(savedRawName || (memberNameInput && memberNameInput.value.trim()));
+      const prewarmRoomSessionId = prewarmOnly
+        ? String((options && options.roomSessionId) || salaConfig.sessionId || '')
+        : '';
       const contextIsValid = () => !!(
         db && (inRoom
-          ? !!joinedSalaSessionId
-          : (prewarmOnly && hasPrewarmIdentity))
+          ? !!joinedSalaSessionId && (!prewarmRoomSessionId || joinedSalaSessionId === prewarmRoomSessionId)
+          : (prewarmOnly && salaConfig.open && !!prewarmRoomSessionId &&
+             salaConfig.sessionId === prewarmRoomSessionId &&
+             cfSalaPublisherPrewarmRoomSessionId === prewarmRoomSessionId))
       );
       if (!contextIsValid()) return Promise.resolve();
       const requestedTracks = realtimeSfuSalaLocalTracks();
@@ -5256,11 +5363,11 @@
                 }
                 realtimeSfuSalaWritePublication(null).catch(() => {});
                 realtimeSfuSalaProgramarReintentoPublicacion();
-                if (!inRoom && hasPrewarmIdentity && !cfSalaPublisherPrewarmRetryTimer) {
+                if (!inRoom && salaConfig.open && salaConfig.sessionId && !cfSalaPublisherPrewarmRetryTimer) {
                   cfSalaPublisherPrewarmRetryTimer = setTimeout(() => {
                     cfSalaPublisherPrewarmRetryTimer = null;
-                    if (!inRoom) realtimeSfuSalaPrewarmPublisher().catch(() => {});
-                  }, 2500);
+                    if (!inRoom && salaConfig.open) realtimeSfuSalaPrewarmPublisher().catch(() => {});
+                  }, 1800);
                 }
               }
             });
@@ -5414,11 +5521,14 @@
           }
           await realtimeSfuSalaWritePublication(null).catch(() => {});
           realtimeSfuSalaProgramarReintentoPublicacion();
-          if (prewarmOnly && !inRoom && hasPrewarmIdentity && !cfSalaPublisherPrewarmRetryTimer) {
+          if (prewarmOnly && !inRoom && salaConfig.open &&
+              salaConfig.sessionId === prewarmRoomSessionId && !cfSalaPublisherPrewarmRetryTimer) {
             cfSalaPublisherPrewarmRetryTimer = setTimeout(() => {
               cfSalaPublisherPrewarmRetryTimer = null;
-              if (!inRoom) realtimeSfuSalaPrewarmPublisher().catch(() => {});
-            }, 2500);
+              if (!inRoom && salaConfig.open && salaConfig.sessionId === prewarmRoomSessionId) {
+                realtimeSfuSalaPrewarmPublisher().catch(() => {});
+              }
+            }, 1800);
           }
           if (inRoom && !cfSalaPublisherWarmupRequested && typeof mostrarToast === 'function') mostrarToast('No se pudo activar el audio/video SFU. Reintentando conexión…');
         }
@@ -5980,10 +6090,53 @@
     }
 
     async function entrarSalaHermanos() {
-      // Si ya se conoce el nombre, empieza el calentamiento antes de registrar
-      // la presencia y mostrar la sala. En la sala de espera suele terminar antes
-      // de que el hermano quiera encender su cámara.
-      if (!inRoom) realtimeSfuSalaPrewarmPublisher().catch(() => {});
+      if (inRoom) return;
+      const joiningRoomSessionId = salaConfig.sessionId || null;
+      // Si el hermano llega mientras el publicador todavía se está preparando,
+      // la espera ocurre ANTES de registrar su ingreso y de habilitar la cámara.
+      // Cuando la sala ya lleva abierta un tiempo, esta operación devuelve de
+      // inmediato porque el canal sintético ya está conectado.
+      if (salaConfig.open && joiningRoomSessionId) {
+        const isWarm = () => !!(
+          cfSalaPublisherPc && cfSalaPublisherSessionId &&
+          cfSalaPublisherSenders.camera && cfSalaPublisherSenders.camera.track &&
+          cfSalaPublisherSenders.camera.track.readyState === 'live' &&
+          cfSalaPublisherPc.connectionState === 'connected' &&
+          cfSalaPublisherPc.signalingState === 'stable' &&
+          cfSalaPublisherPrewarmRoomSessionId === joiningRoomSessionId
+        );
+        if (!isWarm()) {
+          // Inicia/recupera el prewarm una sola vez; los reintentos quedan a cargo
+          // del ciclo de recuperación para no abrir dos PeerConnections a la vez.
+          realtimeSfuSalaPrewarmPublisher().catch(() => false);
+          if (cfSalaKeepAliveVideoTrack && cfSalaKeepAliveVideoTrack.readyState === 'live') {
+            mostrarPantallaEspera('Preparando la conexión de cámara para entrar...');
+            const warmupStartedAt = performance.now();
+            const warmupDeadline = warmupStartedAt + 35000;
+            while (!isWarm() && Date.now() < warmupDeadline &&
+                   salaConfig.open && salaConfig.sessionId === joiningRoomSessionId) {
+              // Espera en intervalos breves sin bloquear los timers de recuperación.
+              await new Promise((resolve) => setTimeout(resolve, 250));
+              // Si no hay una negociación activa ni un reintento programado,
+              // vuelve a iniciar exactamente una preparación para esta sesión.
+              if (!cfSalaPublisherPc && !cfSalaPublisherDesiredKey &&
+                  !cfSalaPublisherPrewarmRetryTimer && salaConfig.open &&
+                  salaConfig.sessionId === joiningRoomSessionId) {
+                realtimeSfuSalaPrewarmPublisher().catch(() => false);
+              }
+            }
+            realtimeSfuTrace('Join waited for room prewarm', {
+              durationMs: Math.round(performance.now() - warmupStartedAt),
+              ready: isWarm(),
+              timedOut: !isWarm(),
+              roomSessionId: joiningRoomSessionId
+            });
+          }
+        }
+        // Si la sala se cerró o reinició mientras se preparaba el publicador,
+        // no registrar al hermano en la sesión antigua.
+        if (inRoom || !salaConfig.open || salaConfig.sessionId !== joiningRoomSessionId) return;
+      }
       const result = await entrarSalaHermanosLegacy();
       if (inRoom) {
         const publisherPc = cfSalaPublisherPc;
@@ -6080,6 +6233,7 @@
       cfSalaPublisherWarmupRequested = false;
       cfSalaPublisherWarmupComplete = false;
       cfSalaPublisherJoinPresenceReady = false;
+      cfSalaPublisherPrewarmRoomSessionId = null;
       realtimeSfuSalaActualizarWarmupUI();
       cfSalaPublisherDesiredKey = null;
       cfSalaSubscriberDesiredKey = null;
@@ -6106,16 +6260,15 @@
       if (inRoom) {
         sincronizarPistasLiveKitHermano().catch(() => {});
         conectarLiveKitHermano().catch(() => {});
+      } else if (salaConfig.open && !exitedManually && !kickedFromRoom) {
+        realtimeSfuSalaPrewarmPublisher().catch(() => {});
       }
     });
     window.addEventListener('pagehide', () => { cerrarLiveKitHermano(); });
     window.addEventListener('beforeunload', () => { cerrarLiveKitHermano(); });
 
-    if (savedRawName && !inRoom) {
-      setTimeout(() => {
-        if (savedRawName && !inRoom) realtimeSfuSalaPrewarmPublisher().catch(() => {});
-      }, 0);
-    }
+    // El listener de sala/config inicia el prewarm al abrirse la sala, incluso
+    // antes de que el visitante escriba su nombre, y lo libera al cerrarse.
 </script>
   <div id="reactionFloatLayer" aria-live="off"></div>
 </body>
