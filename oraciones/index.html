@@ -60,21 +60,40 @@
     input:focus, textarea:focus { border-color: rgba(217,133,154,.64); background: rgba(12,8,12,.55); box-shadow: 0 0 0 4px rgba(217,133,154,.09); }
     .field-hint { display: flex; justify-content: flex-end; margin-top: 7px; color: var(--soft); font-size: 10px; }
     .counter { font-variant-numeric: tabular-nums; }
-    .audio-recorder { padding: 14px; border: 1px solid rgba(255,230,237,.12); border-radius: 14px; background: rgba(12,8,12,.24); }
-    .audio-recorder-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .audio-button { min-height: 42px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(217,133,154,.25); border-radius: 11px; color: #f5dfe5; background: rgba(217,133,154,.12); font-size: 11px; font-weight: 800; transition: background .2s, transform .2s, border-color .2s; }
-    .audio-button:hover:not(:disabled) { background: rgba(217,133,154,.2); transform: translateY(-1px); }
-    .audio-button:disabled { opacity: .55; cursor: wait; }
-    .audio-button.recording { color: #ffd5d5; border-color: rgba(220,110,110,.38); background: rgba(170,65,75,.2); }
-    .record-dot { width: 8px; height: 8px; border-radius: 50%; background: #e9757d; box-shadow: 0 0 0 4px rgba(233,117,125,.12); }
-    .record-time { margin-left: auto; color: #cdb8c0; font-size: 11px; font-variant-numeric: tabular-nums; }
-    .audio-hint { margin-top: 9px; color: var(--soft); font-size: 10px; line-height: 1.55; }
-    .audio-preview-wrap { display: none; margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(255,230,237,.09); }
-    .audio-preview-wrap.show { display: grid; gap: 9px; }
-    .audio-preview-wrap audio { width: 100%; height: 38px; }
-    .remove-audio { justify-self: start; border: 0; padding: 5px 0; color: #e4a4aa; background: transparent; font-size: 10px; font-weight: 700; }
+    .audio-recorder { padding: 13px; border: 1px solid rgba(255,230,237,.13); border-radius: 15px; background: linear-gradient(145deg, rgba(12,8,12,.32), rgba(28,17,24,.48)); }
+    .audio-recorder-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .audio-button { min-height: 43px; padding: 0 15px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid rgba(217,133,154,.28); border-radius: 12px; color: #f7e6eb; background: linear-gradient(135deg, rgba(217,133,154,.18), rgba(217,133,154,.09)); font-size: 11px; font-weight: 800; transition: background .2s, transform .2s, border-color .2s, box-shadow .2s; }
+    .audio-button:hover:not(:disabled) { background: rgba(217,133,154,.24); transform: translateY(-1px); }
+    .audio-button:focus-visible { outline: 2px solid #e6b5c1; outline-offset: 3px; }
+    .audio-button:disabled { opacity: .58; cursor: wait; transform: none; }
+    .audio-button.recording { color: #ffe2e3; border-color: rgba(235,111,119,.5); background: linear-gradient(135deg, rgba(170,65,75,.32), rgba(125,43,55,.22)); box-shadow: 0 0 0 3px rgba(233,117,125,.07); }
+    .audio-button .button-icon { width: 14px; height: 14px; display: inline-grid; place-items: center; }
+    .audio-state { min-height: 34px; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid rgba(255,230,237,.09); border-radius: 999px; color: #cdb8c0; background: rgba(255,255,255,.035); font-size: 10px; }
+    .audio-state[data-state="recording"] { color: #ffd9dc; border-color: rgba(233,117,125,.28); background: rgba(170,65,75,.13); }
+    .audio-state[data-state="processing"] { color: #ead6bb; border-color: rgba(214,183,138,.24); }
+    .audio-state[data-state="ready"] { color: #cce7d2; border-color: rgba(143,195,162,.24); background: rgba(83,150,102,.09); }
+    .record-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #7f9f88; box-shadow: 0 0 0 3px rgba(127,159,136,.12); }
+    .audio-state[data-state="recording"] .record-dot { background: #ef7079; box-shadow: 0 0 0 4px rgba(239,112,121,.13); }
+    .audio-state[data-state="processing"] .record-dot { background: #d6b78a; animation: statePulse .9s ease-in-out infinite; }
+    .record-time { color: inherit; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .audio-hint { margin-top: 9px; color: var(--soft); font-size: 10px; line-height: 1.5; }
+    .audio-meter { display: none; height: 18px; align-items: center; gap: 3px; margin-top: 9px; }
+    .audio-meter span { width: 3px; height: 5px; border-radius: 4px; background: #e7808c; opacity: .8; }
+    .audio-meter.active { display: flex; }
+    .audio-meter.active span { animation: meterWave .72s ease-in-out infinite alternate; }
+    .audio-meter span:nth-child(2n) { animation-delay: -.28s; }
+    .audio-meter span:nth-child(3n) { animation-delay: -.52s; }
+    .audio-meter span:nth-child(4n) { animation-delay: -.16s; }
+    .audio-preview-wrap { display: none; margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255,230,237,.09); }
+    .audio-preview-wrap.show { display: grid; gap: 8px; }
+    .audio-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #e9d5dc; font-size: 10px; font-weight: 800; }
+    .audio-preview-meta { color: var(--soft); font-size: 9px; font-weight: 600; }
+    .audio-preview-wrap audio { width: 100%; height: 36px; }
+    .remove-audio { justify-self: start; border: 0; padding: 4px 0; color: #e4a4aa; background: transparent; font-size: 10px; font-weight: 700; }
     .recording-pulse { animation: recordPulse 1.15s ease-in-out infinite; }
-    @keyframes recordPulse { 50% { opacity: .45; transform: scale(.88); } }
+    @keyframes recordPulse { 50% { opacity: .4; transform: scale(.86); } }
+    @keyframes meterWave { from { height: 4px; opacity: .55; } to { height: 17px; opacity: 1; } }
+    @keyframes statePulse { 50% { opacity: .45; } }
     .send-button { width: 100%; min-height: 52px; margin-top: 23px; display: inline-flex; align-items: center; justify-content: center; gap: 11px; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; color: #24151c; font-weight: 800; font-size: 13px; letter-spacing: .02em; background: linear-gradient(115deg, #e2a3b2, #d8b68d); box-shadow: 0 9px 24px rgba(189,105,130,.18), inset 0 1px rgba(255,255,255,.45); transition: transform .2s, filter .2s, box-shadow .2s; }
     .send-button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 13px 28px rgba(189,105,130,.25); }
     .send-button:active:not(:disabled) { transform: translateY(0); }
@@ -89,22 +108,50 @@
     .footer { margin-top: clamp(22px, 4vh, 34px); color: #a58c97; font-size: 11px; letter-spacing: .025em; text-align: center; animation: rise .8s .12s ease both; }
     @keyframes rise { from { opacity: 0; transform: translateY(13px); } to { opacity: 1; transform: translateY(0); } }
     @media (max-width: 520px) {
-      .page { width: calc(100% - 26px); justify-content: center; padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(22px, env(safe-area-inset-bottom)); }
-      .brand { margin-bottom: 21px; }
-      .brand strong { font-size: clamp(16px, 4.8vw, 20px); }
-      .form-card { border-radius: 21px; padding: 23px 18px; }
-      .card-heading { margin-bottom: 20px; }
-      .card-heading h1 { font-size: 25px; }
-      textarea { min-height: 165px; }
+      .page { width: calc(100% - 26px); min-height: 100svh; justify-content: center; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+      .brand { margin-bottom: 12px; }
+      .brand strong { font-size: clamp(15px, 4.5vw, 19px); }
+      .form-card { border-radius: 20px; padding: 16px 15px; }
+      .card-heading { gap: 9px; margin-bottom: 12px; }
+      .card-heading h1 { font-size: clamp(21px, 6vw, 24px); }
+      .card-flower { width: 31px; height: 31px; border-radius: 10px; }
+      .field { margin-top: 10px; }
+      label { margin-bottom: 6px; font-size: 11px; }
+      input { min-height: 42px; padding: 10px 12px; border-radius: 11px; font-size: 13px; }
+      textarea { min-height: 82px; max-height: 112px; padding: 10px 12px; border-radius: 11px; font-size: 13px; line-height: 1.45; }
+      .field-hint { margin-top: 3px; }
+      .audio-recorder { padding: 9px; border-radius: 12px; }
+      .audio-recorder-row { gap: 7px; }
+      .audio-button { min-height: 39px; padding: 0 11px; font-size: 10px; }
+      .audio-state { min-height: 31px; padding: 0 8px; gap: 6px; font-size: 9px; }
+      .record-time { font-size: 9px; }
+      .audio-hint { margin-top: 6px; font-size: 9px; line-height: 1.35; }
+      .audio-meter { height: 13px; margin-top: 5px; }
+      .audio-meter.active span { animation-duration: .66s; }
+      .audio-preview-wrap { margin-top: 8px; padding-top: 8px; gap: 5px; }
+      .audio-preview-wrap audio { height: 32px; }
+      .send-button { min-height: 45px; margin-top: 12px; border-radius: 12px; font-size: 12px; }
+      .status { margin-top: 9px; padding: 9px 11px; font-size: 11px; }
+      .footer { margin-top: 11px; font-size: 9px; }
       .honeypot { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; opacity: 0 !important; }
-    .footer { margin-top: 22px; font-size: 10px; }
     }
-    @media (max-height: 700px) {
-      .page { justify-content: flex-start; }
+    @media (max-width: 520px) and (max-height: 740px) {
+      .page { justify-content: flex-start; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+      .brand { margin-bottom: 9px; }
+      .form-card { padding: 13px 13px; }
+      .card-heading { margin-bottom: 9px; }
+      .field { margin-top: 8px; }
+      textarea { min-height: 66px; max-height: 88px; }
+      .audio-recorder { padding: 8px; }
+      .audio-hint { margin-top: 5px; }
+      .send-button { min-height: 42px; margin-top: 9px; }
+      .footer { margin-top: 8px; }
+    }
+    @media (max-height: 700px) and (min-width: 521px) {
+      .page { justify-content: flex-start; padding-top: 18px; padding-bottom: 14px; }
       textarea { min-height: 125px; }
       .brand { margin-bottom: 17px; }
-      .honeypot { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; opacity: 0 !important; }
-    .footer { margin-top: 17px; }
+      .footer { margin-top: 17px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
   </style>
@@ -132,12 +179,22 @@
           <label>O comparte tu oración con tu voz</label>
           <div class="audio-recorder">
             <div class="audio-recorder-row">
-              <button class="audio-button" id="startRecordingButton" type="button"><span class="record-dot" aria-hidden="true"></span> Grabar audio</button>
-              <button class="audio-button recording" id="stopRecordingButton" type="button" hidden>Detener grabación</button>
-              <span class="record-time" id="recordingTime">00:00 / 01:30</span>
+              <button class="audio-button" id="startRecordingButton" type="button">
+                <span class="button-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span id="startRecordingLabel">Grabar audio</span>
+              </button>
+              <button class="audio-button recording" id="stopRecordingButton" type="button" hidden>
+                <span class="button-icon" aria-hidden="true">■</span> Detener
+              </button>
+              <div class="audio-state" id="audioState" data-state="idle" aria-live="polite">
+                <span class="record-dot" id="audioStateDot" aria-hidden="true"></span>
+                <span id="audioStateLabel">Listo para grabar</span>
+                <span class="record-time" id="recordingTime" aria-live="off">00:00 / 01:30</span>
+              </div>
             </div>
-            <div class="audio-hint" id="audioHint" aria-live="polite">Puedes escribir tu oración, grabarla o enviar ambas. Máximo 90 segundos.</div>
+            <div class="audio-meter" id="audioMeter" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="audio-hint" id="audioHint" aria-live="polite">Graba tu voz o escribe tu petición. Puedes revisar el audio antes de enviarlo.</div>
             <div class="audio-preview-wrap" id="audioPreviewWrap">
+              <div class="audio-preview-heading"><span>Vista previa de tu audio</span><span class="audio-preview-meta" id="audioPreviewMeta"></span></div>
               <audio id="audioPreview" controls preload="metadata"></audio>
               <button class="remove-audio" id="removeAudioButton" type="button">Eliminar grabación</button>
             </div>
@@ -179,6 +236,11 @@
     const stopRecordingButton = document.getElementById('stopRecordingButton');
     const recordingTime = document.getElementById('recordingTime');
     const audioHint = document.getElementById('audioHint');
+    const audioState = document.getElementById('audioState');
+    const audioStateLabel = document.getElementById('audioStateLabel');
+    const audioMeter = document.getElementById('audioMeter');
+    const startRecordingLabel = document.getElementById('startRecordingLabel');
+    const audioPreviewMeta = document.getElementById('audioPreviewMeta');
     const audioPreviewWrap = document.getElementById('audioPreviewWrap');
     const audioPreview = document.getElementById('audioPreview');
     const removeAudioButton = document.getElementById('removeAudioButton');
@@ -193,6 +255,8 @@
     let recordedAudio = null;
     let recordedAudioDuration = 0;
     let recordedAudioUrl = null;
+    let isRequestingRecording = false;
+    let recordingStopPending = false;
 
     function showStatus(type, message) {
       statusBox.className = 'status show ' + type;
@@ -237,7 +301,15 @@
     function updateRecordingClock() {
       const elapsed = Math.min(Date.now() - recordingStartedAt, MAX_AUDIO_DURATION_MS);
       recordingTime.textContent = `${formatDuration(elapsed)} / 01:30`;
-      if (elapsed >= MAX_AUDIO_DURATION_MS && recorder && recorder.state === 'recording') stopAudioRecording(true);
+      if (elapsed >= MAX_AUDIO_DURATION_MS && recorder && recorder.state === 'recording' && !recordingStopPending) {
+        stopAudioRecording(true);
+      }
+    }
+
+    function setAudioState(state, label) {
+      audioState.dataset.state = state;
+      audioStateLabel.textContent = label;
+      audioMeter.classList.toggle('active', state === 'recording');
     }
 
     function releaseRecordingStream() {
@@ -254,22 +326,29 @@
       audioPreview.removeAttribute('src');
       audioPreview.load();
       audioPreviewWrap.classList.remove('show');
+      audioPreviewMeta.textContent = '';
       recordingTime.textContent = '00:00 / 01:30';
-      audioHint.textContent = 'Puedes escribir tu oración, grabarla o enviar ambas. Máximo 90 segundos.';
+      startRecordingLabel.textContent = 'Grabar audio';
+      setAudioState('idle', 'Listo para grabar');
+      audioHint.textContent = 'Graba tu voz o escribe tu petición. Puedes revisar el audio antes de enviarlo.';
     }
 
     async function startAudioRecording() {
-      if (recorder && recorder.state === 'recording') return;
+      if (isRequestingRecording || recordingStopPending || (recorder && recorder.state === 'recording')) return;
       if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof MediaRecorder === 'undefined') {
         showStatus('error', 'Este navegador no permite grabar audio. Puedes escribir tu oración.');
         return;
       }
+
+      isRequestingRecording = true;
       startRecordingButton.disabled = true;
       audioHint.textContent = 'Solicitando permiso para usar el micrófono…';
+      setAudioState('processing', 'Preparando micrófono');
       try {
         recordingStream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
+
         const supportedTypes = [
           'audio/webm;codecs=opus',
           'audio/ogg;codecs=opus',
@@ -280,38 +359,61 @@
         const preferredType = supportedTypes.find(type => MediaRecorder.isTypeSupported(type));
         const options = { audioBitsPerSecond: 24000 };
         if (preferredType) options.mimeType = preferredType;
+
         try {
           recorder = new MediaRecorder(recordingStream, options);
         } catch (_) {
           recorder = new MediaRecorder(recordingStream);
         }
+
         recordingChunks = [];
-        recordedAudioDuration = 0;
+        recordingStopPending = false;
         recordingStartedAt = Date.now();
-        recorder.addEventListener('dataavailable', event => {
+        const activeRecorder = recorder;
+
+        activeRecorder.addEventListener('dataavailable', event => {
           if (event.data && event.data.size > 0) recordingChunks.push(event.data);
         });
-        recorder.addEventListener('error', event => {
+
+        activeRecorder.addEventListener('error', event => {
           console.error('Error de MediaRecorder:', event.error || event);
-          showStatus('error', 'Ocurrió un problema al grabar. Intenta nuevamente.');
+          if (recordingTimer) clearInterval(recordingTimer);
+          recordingTimer = null;
           releaseRecordingStream();
+          recorder = null;
+          recordingChunks = [];
+          recordingStopPending = false;
           startRecordingButton.disabled = false;
+          startRecordingButton.hidden = false;
           stopRecordingButton.hidden = true;
-        });
-        recorder.addEventListener('stop', () => {
+          stopRecordingButton.disabled = false;
+          setAudioState('idle', 'No se pudo grabar');
+          audioHint.textContent = 'Ocurrió un problema al grabar. Comprueba el micrófono e inténtalo otra vez.';
+          showStatus('error', 'Ocurrió un problema al grabar. Intenta nuevamente.');
+        }, { once: true });
+
+        activeRecorder.addEventListener('stop', () => {
           if (recordingTimer) clearInterval(recordingTimer);
           recordingTimer = null;
           recordedAudioDuration = Math.min(Date.now() - recordingStartedAt, MAX_AUDIO_DURATION_MS);
-          const mimeType = recorder && recorder.mimeType ? recorder.mimeType : (recordingChunks[0] && recordingChunks[0].type) || 'audio/webm';
+          const mimeType = activeRecorder.mimeType || (recordingChunks[0] && recordingChunks[0].type) || 'audio/webm';
           const blob = new Blob(recordingChunks, { type: mimeType });
+
           releaseRecordingStream();
-          startRecordingButton.disabled = false;
-          startRecordingButton.classList.remove('recording');
-          stopRecordingButton.hidden = true;
           recorder = null;
           recordingChunks = [];
+          recordingStopPending = false;
+          startRecordingButton.disabled = false;
+          startRecordingButton.hidden = false;
+          startRecordingButton.classList.remove('recording');
+          startRecordingLabel.textContent = 'Grabar de nuevo';
+          stopRecordingButton.hidden = true;
+          stopRecordingButton.disabled = false;
+
           if (!blob.size) {
+            setAudioState('idle', 'Sin audio');
             audioHint.textContent = 'No se obtuvo audio. Comprueba el micrófono e inténtalo otra vez.';
+            startRecordingLabel.textContent = 'Grabar audio';
             return;
           }
           if (blob.size > MAX_AUDIO_BYTES) {
@@ -319,26 +421,51 @@
             showStatus('error', 'El audio supera 700 KB. Intenta grabar una oración más corta.');
             return;
           }
+
           recordedAudio = blob;
           if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
           recordedAudioUrl = URL.createObjectURL(blob);
           audioPreview.src = recordedAudioUrl;
           audioPreviewWrap.classList.add('show');
           recordingTime.textContent = `${formatDuration(recordedAudioDuration)} / 01:30`;
-          audioHint.textContent = `Audio listo (${(blob.size / 1024).toFixed(0)} KB). Puedes escucharlo antes de enviarlo.`;
+          audioPreviewMeta.textContent = `${formatDuration(recordedAudioDuration)} · ${(blob.size / 1024).toFixed(0)} KB`;
+          setAudioState('ready', 'Audio listo');
+          audioHint.textContent = 'Escucha tu grabación. Si deseas, puedes volver a grabarla o eliminarla antes de enviar.';
         }, { once: true });
-        recorder.start(1000);
+
+        activeRecorder.start(500);
+        // Sustituye la vista previa anterior solo después de iniciar correctamente la nueva grabación.
+        recordedAudio = null;
+        recordedAudioDuration = 0;
+        if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+        recordedAudioUrl = null;
+        audioPreview.pause();
+        audioPreview.removeAttribute('src');
+        audioPreview.load();
+        audioPreviewWrap.classList.remove('show');
+        audioPreviewMeta.textContent = '';
+
+        startRecordingButton.hidden = true;
         startRecordingButton.disabled = false;
-        startRecordingButton.classList.add('recording');
-        startRecordingButton.innerHTML = '<span class="record-dot recording-pulse" aria-hidden="true"></span> Grabando…';
         stopRecordingButton.hidden = false;
-        audioHint.textContent = 'Grabando tu oración. Pulsa «Detener grabación» cuando termines.';
+        stopRecordingButton.disabled = false;
+        stopRecordingButton.textContent = '■  Detener';
+        recordingTime.textContent = '00:00 / 01:30';
+        setAudioState('recording', 'Grabando ahora');
+        audioHint.textContent = 'Tu oración se está grabando. Pulsa «Detener» cuando termines.';
         updateRecordingClock();
-        recordingTimer = setInterval(updateRecordingClock, 250);
+        recordingTimer = setInterval(updateRecordingClock, 200);
       } catch (error) {
         console.error('No se pudo iniciar la grabación:', error);
         releaseRecordingStream();
+        recorder = null;
+        recordingChunks = [];
+        recordingStopPending = false;
         startRecordingButton.disabled = false;
+        startRecordingButton.hidden = false;
+        stopRecordingButton.hidden = true;
+        stopRecordingButton.disabled = false;
+        setAudioState('idle', 'Listo para grabar');
         audioHint.textContent = 'No se pudo acceder al micrófono.';
         const message = error && error.name === 'NotAllowedError'
           ? 'Permite el acceso al micrófono en tu navegador para grabar una oración.'
@@ -346,18 +473,31 @@
             ? 'No se encontró un micrófono disponible en este dispositivo.'
             : 'No se pudo iniciar la grabación. Puedes escribir tu oración.';
         showStatus('error', message);
+      } finally {
+        isRequestingRecording = false;
       }
     }
 
     function stopAudioRecording(autoStopped = false) {
-      if (recorder && recorder.state === 'recording') {
-        if (autoStopped) audioHint.textContent = 'Se alcanzó el límite de 90 segundos. Preparando audio…';
-        stopRecordingButton.disabled = true;
-        try { recorder.stop(); } catch (error) { console.warn('No se pudo detener MediaRecorder:', error); }
+      if (!recorder || recorder.state !== 'recording' || recordingStopPending) return;
+      recordingStopPending = true;
+      if (recordingTimer) clearInterval(recordingTimer);
+      recordingTimer = null;
+      stopRecordingButton.disabled = true;
+      stopRecordingButton.textContent = 'Finalizando…';
+      setAudioState('processing', 'Guardando audio');
+      audioHint.textContent = autoStopped
+        ? 'Se alcanzó el límite de 90 segundos. Finalizando tu audio…'
+        : 'Terminando la grabación y preparando la vista previa…';
+      try {
+        recorder.stop();
+      } catch (error) {
+        console.warn('No se pudo detener MediaRecorder:', error);
+        recordingStopPending = false;
+        stopRecordingButton.disabled = false;
+        stopRecordingButton.textContent = '■  Detener';
+        setAudioState('recording', 'Grabando ahora');
       }
-      stopRecordingButton.disabled = false;
-      startRecordingButton.classList.remove('recording');
-      startRecordingButton.innerHTML = '<span class="record-dot" aria-hidden="true"></span> Grabar audio';
     }
 
     function blobToBase64(blob) {
@@ -384,8 +524,8 @@
       if (button.disabled) return;
       statusBox.className = 'status';
 
-      if (recorder && recorder.state === 'recording') {
-        showStatus('error', 'Detén la grabación antes de enviar tu oración.');
+      if (isRequestingRecording || recordingStopPending || (recorder && recorder.state === 'recording')) {
+        showStatus('error', 'Espera a que termine la grabación antes de enviar tu oración.');
         return;
       }
 
@@ -465,7 +605,7 @@
 
     window.addEventListener('beforeunload', () => {
       if (recordingTimer) clearInterval(recordingTimer);
-      if (recorder && recorder.state === 'recording') { try { recorder.stop(); } catch (_) {} }
+      if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (_) {} }
       releaseRecordingStream();
       if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
     });
