@@ -1674,7 +1674,68 @@
       .reaction-picker button { width: 34px; min-width: 34px; height: 36px; font-size: 20px; }
     }
 
-  </style>
+  
+
+    /* Ajuste responsive final: tarjetas de hermanos con un tamaño legible en todos los formatos. */
+    @media (min-width: 769px) {
+      .workspace:not(.participants-only) > #hermanosRail {
+        flex: 0 0 clamp(218px, 21vw, 292px) !important;
+        width: clamp(218px, 21vw, 292px) !important;
+        min-width: 218px !important;
+        max-width: 292px !important;
+        padding: 10px 9px !important;
+      }
+      .workspace:not(.participants-only) > #hermanosRail .hermanos-list {
+        gap: 9px;
+        padding-right: 2px;
+      }
+      .workspace:not(.participants-only) > #hermanosRail .hermano-tile {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 12px;
+      }
+    }
+    @media (min-width: 769px) and (max-width: 960px) {
+      .workspace:not(.participants-only) > #hermanosRail {
+        flex-basis: 208px !important;
+        width: 208px !important;
+        min-width: 208px !important;
+      }
+    }
+    @media (max-width: 768px) {
+      .workspace:not(.participants-only) > #hermanosRail {
+        max-height: 168px !important;
+        min-height: 0;
+        padding: 7px 9px 9px !important;
+        gap: 6px;
+      }
+      .workspace:not(.participants-only) > #hermanosRail .hermanos-list {
+        gap: 9px;
+        align-items: center;
+        padding-bottom: 3px;
+      }
+      .workspace:not(.participants-only) > #hermanosRail .hermano-tile {
+        width: clamp(116px, 31vw, 146px) !important;
+        height: auto !important;
+        aspect-ratio: 4 / 3 !important;
+        border-radius: 11px;
+      }
+    }
+    @media (max-width: 420px) {
+      .workspace:not(.participants-only) > #hermanosRail .hermano-tile {
+        width: clamp(112px, 32vw, 132px) !important;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+      .workspace:not(.participants-only) > #hermanosRail {
+        flex: 0 0 clamp(188px, 23vw, 236px) !important;
+        width: clamp(188px, 23vw, 236px) !important;
+        min-width: 188px !important;
+        max-height: none !important;
+        padding: 7px 6px !important;
+      }
+    }
+</style>
 </head>
 <body>
   <!-- Pantalla 1: Ingreso de nombre (solo si no está guardado en caché o al cambiar nombre) -->
