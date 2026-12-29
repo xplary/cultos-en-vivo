@@ -19,7 +19,7 @@
       --shadow: 0 28px 80px rgba(0,0,0,.38);
     }
     * { box-sizing: border-box; }
-    html { min-height: 100%; background: var(--bg); }
+    html { min-height: 100%; background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     body {
       margin: 0; min-height: 100vh; min-height: 100svh; color: var(--text);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -28,9 +28,10 @@
         radial-gradient(ellipse at 89% 82%, rgba(100,119,94,.13), transparent 30rem),
         linear-gradient(145deg, #10090e 0%, #1a1017 52%, #100b10 100%);
       overflow-x: hidden;
+      overscroll-behavior-x: none;
     }
     button, input, textarea { font: inherit; }
-    button { cursor: pointer; }
+    button { cursor: pointer; touch-action: manipulation; }
     .ambient { position: fixed; z-index: 0; width: 24rem; height: 24rem; border-radius: 50%; filter: blur(75px); opacity: .12; pointer-events: none; animation: drift 16s ease-in-out infinite alternate; }
     .ambient.a { top: -12rem; left: -9rem; background: #c15d7c; }
     .ambient.b { right: -12rem; bottom: -13rem; background: #719b7a; animation-delay: -7s; }
@@ -39,6 +40,7 @@
       position: relative; z-index: 1; width: min(620px, calc(100% - 36px)); min-height: 100vh; min-height: 100svh;
       margin: 0 auto; padding: max(34px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom));
       display: flex; flex-direction: column; align-items: center; justify-content: center;
+      justify-content: safe center;
     }
     .brand { display: block; margin: 0 0 clamp(22px, 4vh, 34px); color: #f4dce2; text-align: center; animation: rise .6s ease both; }
     .brand strong { display: block; font-family: Georgia, "Times New Roman", serif; font-size: clamp(18px, 3.3vw, 23px); font-weight: 700; letter-spacing: .19em; text-indent: .19em; }
@@ -53,7 +55,7 @@
     .card-flower { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 12px; color: #e6b5c1; background: rgba(217,133,154,.11); border: 1px solid rgba(217,133,154,.19); }
     .field { margin-top: 18px; }
     label { display: block; margin-bottom: 9px; color: #f3dfe4; font-size: 12px; font-weight: 700; letter-spacing: .025em; }
-    input, textarea { display: block; width: 100%; border: 1px solid rgba(255,230,237,.13); border-radius: 13px; outline: none; padding: 14px 15px; color: var(--text); background: rgba(12,8,12,.38); transition: border-color .2s, box-shadow .2s, background .2s; }
+    input, textarea { display: block; width: 100%; min-width: 0; border: 1px solid rgba(255,230,237,.13); border-radius: 13px; outline: none; padding: 14px 15px; color: var(--text); background: rgba(12,8,12,.38); transition: border-color .2s, box-shadow .2s, background .2s; }
     input { min-height: 49px; }
     textarea { min-height: 190px; resize: vertical; line-height: 1.65; }
     input::placeholder, textarea::placeholder { color: #8f7b83; }
@@ -61,14 +63,14 @@
     .field-hint { display: flex; justify-content: flex-end; margin-top: 7px; color: var(--soft); font-size: 10px; }
     .counter { font-variant-numeric: tabular-nums; }
     .audio-recorder { padding: 13px; border: 1px solid rgba(255,230,237,.13); border-radius: 15px; background: linear-gradient(145deg, rgba(12,8,12,.32), rgba(28,17,24,.48)); }
-    .audio-recorder-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-    .audio-button { min-height: 43px; padding: 0 15px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid rgba(217,133,154,.28); border-radius: 12px; color: #f7e6eb; background: linear-gradient(135deg, rgba(217,133,154,.18), rgba(217,133,154,.09)); font-size: 11px; font-weight: 800; transition: background .2s, transform .2s, border-color .2s, box-shadow .2s; }
+    .audio-recorder-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
+    .audio-button { min-height: 44px; max-width: 100%; padding: 0 15px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid rgba(217,133,154,.28); border-radius: 12px; color: #f7e6eb; background: linear-gradient(135deg, rgba(217,133,154,.18), rgba(217,133,154,.09)); font-size: 11px; font-weight: 800; transition: background .2s, transform .2s, border-color .2s, box-shadow .2s; }
     .audio-button:hover:not(:disabled) { background: rgba(217,133,154,.24); transform: translateY(-1px); }
     .audio-button:focus-visible { outline: 2px solid #e6b5c1; outline-offset: 3px; }
     .audio-button:disabled { opacity: .58; cursor: wait; transform: none; }
     .audio-button.recording { color: #ffe2e3; border-color: rgba(235,111,119,.5); background: linear-gradient(135deg, rgba(170,65,75,.32), rgba(125,43,55,.22)); box-shadow: 0 0 0 3px rgba(233,117,125,.07); }
     .audio-button .button-icon { width: 14px; height: 14px; display: inline-grid; place-items: center; }
-    .audio-state { min-height: 34px; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid rgba(255,230,237,.09); border-radius: 999px; color: #cdb8c0; background: rgba(255,255,255,.035); font-size: 10px; }
+    .audio-state { min-width: 0; min-height: 36px; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; border: 1px solid rgba(255,230,237,.09); border-radius: 999px; color: #cdb8c0; background: rgba(255,255,255,.035); font-size: 10px; }
     .audio-state[data-state="recording"] { color: #ffd9dc; border-color: rgba(233,117,125,.28); background: rgba(170,65,75,.13); }
     .audio-state[data-state="processing"] { color: #ead6bb; border-color: rgba(214,183,138,.24); }
     .audio-state[data-state="ready"] { color: #cce7d2; border-color: rgba(143,195,162,.24); background: rgba(83,150,102,.09); }
@@ -105,47 +107,76 @@
     .status.success { color: #c4e4cb; background: rgba(83,150,102,.13); border: 1px solid rgba(143,195,162,.25); }
     .status.error { color: #f0baba; background: rgba(170,75,75,.12); border: 1px solid rgba(220,130,130,.22); }
     .honeypot { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; opacity: 0 !important; }
-    .footer { margin-top: clamp(22px, 4vh, 34px); color: #a58c97; font-size: 11px; letter-spacing: .025em; text-align: center; animation: rise .8s .12s ease both; }
+    .footer { max-width: 100%; margin-top: clamp(22px, 4vh, 34px); color: #a58c97; font-size: 11px; line-height: 1.5; letter-spacing: .025em; text-align: center; animation: rise .8s .12s ease both; }
     @keyframes rise { from { opacity: 0; transform: translateY(13px); } to { opacity: 1; transform: translateY(0); } }
     @media (max-width: 520px) {
-      .page { width: calc(100% - 26px); min-height: 100svh; justify-content: center; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-      .brand { margin-bottom: 12px; }
-      .brand strong { font-size: clamp(15px, 4.5vw, 19px); }
-      .form-card { border-radius: 20px; padding: 16px 15px; }
-      .card-heading { gap: 9px; margin-bottom: 12px; }
-      .card-heading h1 { font-size: clamp(21px, 6vw, 24px); }
-      .card-flower { width: 31px; height: 31px; border-radius: 10px; }
-      .field { margin-top: 10px; }
-      label { margin-bottom: 6px; font-size: 11px; }
-      input { min-height: 42px; padding: 10px 12px; border-radius: 11px; font-size: 13px; }
-      textarea { min-height: 82px; max-height: 112px; padding: 10px 12px; border-radius: 11px; font-size: 13px; line-height: 1.45; }
-      .field-hint { margin-top: 3px; }
-      .audio-recorder { padding: 9px; border-radius: 12px; }
-      .audio-recorder-row { gap: 7px; }
-      .audio-button { min-height: 39px; padding: 0 11px; font-size: 10px; }
-      .audio-state { min-height: 31px; padding: 0 8px; gap: 6px; font-size: 9px; }
-      .record-time { font-size: 9px; }
-      .audio-hint { margin-top: 6px; font-size: 9px; line-height: 1.35; }
-      .audio-meter { height: 13px; margin-top: 5px; }
+      .page {
+        width: calc(100% - 24px);
+        min-height: 100vh;
+        min-height: 100svh;
+        justify-content: flex-start;
+        padding-top: max(13px, env(safe-area-inset-top));
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+      }
+      .brand { margin-bottom: 13px; }
+      .brand strong { font-size: clamp(15px, 4.5vw, 19px); letter-spacing: .16em; text-indent: .16em; }
+      .form-card { border-radius: 20px; padding: 18px 16px; }
+      .card-heading { gap: 9px; margin-bottom: 16px; }
+      .card-heading h1 { font-size: clamp(21px, 5.8vw, 25px); }
+      .card-flower { width: 32px; height: 32px; border-radius: 10px; }
+      .field { margin-top: 14px; }
+      label { margin-bottom: 7px; font-size: 12px; }
+      input { min-height: 46px; padding: 10px 12px; border-radius: 11px; font-size: 16px; }
+      textarea {
+        min-height: clamp(108px, 17svh, 150px);
+        max-height: none;
+        padding: 11px 12px;
+        border-radius: 11px;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      .field-hint { margin-top: 4px; font-size: 10px; }
+      .audio-recorder { padding: 10px; border-radius: 13px; }
+      .audio-recorder-row { gap: 8px; }
+      .audio-button { min-height: 44px; padding: 0 12px; font-size: 11px; }
+      .audio-state { min-height: 36px; padding: 0 9px; gap: 6px; font-size: 10px; }
+      .record-time { font-size: 10px; }
+      .audio-hint { margin-top: 8px; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+      .audio-meter { height: 14px; margin-top: 7px; }
       .audio-meter.active span { animation-duration: .66s; }
-      .audio-preview-wrap { margin-top: 8px; padding-top: 8px; gap: 5px; }
-      .audio-preview-wrap audio { height: 32px; }
-      .send-button { min-height: 45px; margin-top: 12px; border-radius: 12px; font-size: 12px; }
-      .status { margin-top: 9px; padding: 9px 11px; font-size: 11px; }
-      .footer { margin-top: 11px; font-size: 9px; }
-      .honeypot { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; opacity: 0 !important; }
+      .audio-preview-wrap { margin-top: 10px; padding-top: 9px; gap: 7px; }
+      .audio-preview-wrap audio { width: 100%; max-width: 100%; height: 38px; }
+      .audio-preview-heading { flex-wrap: wrap; }
+      .send-button { min-height: 48px; margin-top: 16px; border-radius: 12px; font-size: 13px; }
+      .status { margin-top: 11px; padding: 10px 12px; font-size: 12px; overflow-wrap: anywhere; }
+      .footer { margin-top: 13px; font-size: 10px; }
+    }
+    @media (max-width: 380px) {
+      .page { width: calc(100% - 20px); }
+      .form-card { padding: 15px 12px; }
+      .card-heading { gap: 7px; }
+      .card-heading h1 { font-size: clamp(20px, 5.7vw, 22px); }
+      .card-flower { width: 29px; height: 29px; }
+      .audio-recorder { padding: 9px; }
+      .audio-recorder-row { gap: 7px; }
+      .audio-button { padding: 0 10px; }
+      .audio-state { flex: 1 1 100%; margin-left: 0; justify-content: center; }
+      .footer { font-size: 9.5px; }
+    }
+    @media (max-width: 520px) and (min-height: 741px) {
+      .page { justify-content: center; justify-content: safe center; }
     }
     @media (max-width: 520px) and (max-height: 740px) {
-      .page { justify-content: flex-start; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-      .brand { margin-bottom: 9px; }
-      .form-card { padding: 13px 13px; }
-      .card-heading { margin-bottom: 9px; }
-      .field { margin-top: 8px; }
-      textarea { min-height: 66px; max-height: 88px; }
-      .audio-recorder { padding: 8px; }
-      .audio-hint { margin-top: 5px; }
-      .send-button { min-height: 42px; margin-top: 9px; }
-      .footer { margin-top: 8px; }
+      .page { justify-content: flex-start; }
+      .brand { margin-bottom: 10px; }
+      .form-card { padding-top: 14px; padding-bottom: 14px; }
+      .card-heading { margin-bottom: 11px; }
+      .field { margin-top: 10px; }
+      textarea { min-height: 104px; }
+      .audio-recorder { padding: 9px; }
+      .audio-hint { margin-top: 6px; }
+      .send-button { min-height: 46px; margin-top: 11px; }
+      .footer { margin-top: 10px; }
     }
     @media (max-height: 700px) and (min-width: 521px) {
       .page { justify-content: flex-start; padding-top: 18px; padding-bottom: 14px; }
