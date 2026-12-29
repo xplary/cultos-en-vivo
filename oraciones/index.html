@@ -78,6 +78,7 @@
     .audio-state[data-state="recording"] .record-dot { background: #ef7079; box-shadow: 0 0 0 4px rgba(239,112,121,.13); }
     .audio-state[data-state="processing"] .record-dot { background: #d6b78a; animation: statePulse .9s ease-in-out infinite; }
     .record-time { color: inherit; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .audio-hint:empty { display: none; }
     .audio-hint { margin-top: 9px; color: var(--soft); font-size: 10px; line-height: 1.5; }
     .audio-meter { display: none; height: 28px; align-items: center; justify-content: space-between; gap: 3px; margin-top: 8px; padding: 0 2px; }
     .audio-meter span { width: 3px; height: 5px; flex: 1 1 3px; max-width: 5px; border-radius: 4px; background: linear-gradient(180deg,#e9b4c0,#b96781); opacity: .8; }
@@ -297,7 +298,7 @@
               <span class="record-time" id="recordingTime" aria-live="off">00:00 / 01:30</span>
             </div>
             <div class="audio-meter" id="audioMeter" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-            <div class="audio-hint" id="audioHint" aria-live="polite">Graba tu voz o escribe tu petición. Puedes revisar el audio antes de enviarlo.</div>
+            <div class="audio-hint" id="audioHint" aria-live="polite"></div>
             <div class="audio-preview-wrap" id="audioPreviewWrap">
               <div class="audio-preview-heading"><span>Tu grabación</span><span class="audio-preview-meta" id="audioPreviewMeta"></span></div>
               <button class="custom-play" id="audioPlayButton" type="button" aria-label="Reproducir audio">
@@ -544,7 +545,7 @@
       recordingTime.textContent = '00:00 / 01:30';
       startRecordingLabel.textContent = 'Grabar audio';
       setAudioState('idle', 'Listo para grabar');
-      audioHint.textContent = 'Graba tu voz o escribe tu petición. Puedes revisar el audio antes de enviarlo.';
+      audioHint.textContent = '';
     }
 
     function formatPlayerTime(seconds) {
