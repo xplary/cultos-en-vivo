@@ -9,52 +9,53 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg:#120b10; --card:#241720; --card2:#2d1d27; --line:rgba(255,230,237,.10);
-      --text:#fff7f7; --muted:#c4adb6; --soft:#987f89; --rose:#d9859a;
-      --rose-light:#f0cbd4; --green:#8fc3a2; --danger:#e39a9d;
-      --shadow:0 16px 38px rgba(0,0,0,.22);
+      --bg:#130b10; --card:#241820; --card2:#2d1e27; --line:rgba(255,230,237,.12);
+      --text:#fff8fa; --muted:#c9b8bf; --soft:#a28d95; --rose:#d9859a;
+      --rose-light:#f0cbd4; --green:#d8c8ce; --danger:#e39a9d;
+      --shadow:0 14px 34px rgba(0,0,0,.20);
     }
     *{box-sizing:border-box}
     html{min-height:100%;background:var(--bg)}
-    body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 8% 0%,rgba(139,60,83,.18),transparent 30rem),radial-gradient(ellipse at 95% 85%,rgba(100,119,94,.10),transparent 28rem),linear-gradient(145deg,#10090e,#1a1017 54%,#100b10)}
+    body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 8% 0%,rgba(139,60,83,.13),transparent 34rem),radial-gradient(ellipse at 95% 85%,rgba(100,119,94,.07),transparent 30rem),linear-gradient(145deg,#10090e,#1a1017 54%,#100b10);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
     button{font:inherit;cursor:pointer}
-    .shell{width:min(760px,calc(100% - 32px));margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom))}
-    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .shell{width:min(930px,calc(100% - 40px));margin:0 auto;padding:max(15px,env(safe-area-inset-top)) 0 max(28px,env(safe-area-inset-bottom))}
+    .topbar{position:relative;display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;padding:0 0 15px}.topbar::after{content:"";position:absolute;left:50%;bottom:0;width:100vw;height:1px;transform:translateX(-50%);background:rgba(255,230,237,.10)}
     .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
     .brand-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#f0c4ce;background:linear-gradient(145deg,rgba(217,133,154,.22),rgba(214,183,138,.10));border:1px solid rgba(230,183,195,.22)}
     .brand-name{font:700 11px Georgia,serif;letter-spacing:.15em;color:#f4dfe5}
     .live{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);color:var(--muted);font-size:10px}
-    .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(143,195,162,.5)}
-    .list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 13px}
+    .live-dot{width:6px;height:6px;border-radius:50%;background:#e75f70;box-shadow:0 0 10px rgba(231,95,112,.48)}
+    .list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 17px}
     .list-head h1{margin:0;font:500 clamp(24px,5vw,31px)/1.1 Georgia,serif;letter-spacing:-.035em}
-    .count{color:var(--soft);font-size:11px;white-space:nowrap}
-    .prayers{display:grid;grid-template-columns:1fr;gap:10px}
-    .prayer-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(48,31,41,.86),rgba(28,19,26,.94));box-shadow:var(--shadow);animation:rise .28s ease both;transition:border-color .18s,transform .18s}
+    .count{color:var(--soft);font-size:10px;white-space:nowrap;padding:5px 9px;border:1px solid rgba(255,230,237,.10);border-radius:999px;background:rgba(255,255,255,.018)}
+    .prayers{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
+    .prayer-card{min-width:0;min-height:239px;display:flex;flex-direction:column;padding:19px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(43,29,38,.92),rgba(30,21,28,.96));box-shadow:var(--shadow);animation:rise .28s ease both;transition:border-color .18s,transform .18s}
     .prayer-card:hover{border-color:rgba(217,133,154,.24);transform:translateY(-1px)}
     .prayer-top{display:flex;align-items:center;gap:10px;min-width:0}
-    .avatar{width:39px;height:39px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;color:#f0cad3;background:rgba(217,133,154,.15);border:1px solid rgba(217,133,154,.2);font:600 16px Georgia,serif;text-transform:uppercase}
-    .sender{flex:1;min-width:0}.sender strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f7e6ea;font-size:13px;font-weight:750}.sender time{display:block;margin-top:4px;color:var(--soft);font-size:10px}
-    .today{flex:0 0 auto;padding:5px 8px;border-radius:999px;color:#b8dec1;background:rgba(110,164,125,.12);border:1px solid rgba(143,195,162,.16);font-size:9px;font-weight:800;letter-spacing:.05em}
-    .prayer-text{margin:13px 1px 0;color:#eadde2;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
-    .audio-player{display:flex;align-items:center;gap:11px;margin-top:13px;padding:11px;border:1px solid rgba(217,133,154,.17);border-radius:14px;background:linear-gradient(120deg,rgba(217,133,154,.09),rgba(214,183,138,.045))}
-    .play-button{width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:50%;color:#2a1921;background:linear-gradient(145deg,#efc4ce,#d9859a);box-shadow:0 5px 16px rgba(217,133,154,.18);font-size:15px;font-weight:900;transition:transform .18s,filter .18s}
+    .avatar{width:43px;height:43px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;color:#f0cad3;background:rgba(217,133,154,.15);border:1px solid rgba(217,133,154,.2);font:600 16px Inter,ui-sans-serif,system-ui,sans-serif;text-transform:uppercase}
+    .sender{flex:1;min-width:0}.sender strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f7e6ea;font-size:14px;font-weight:650}.sender time{display:block;margin-top:4px;color:var(--soft);font-size:11px}
+    .today{flex:0 0 auto;padding:5px 9px;border-radius:999px;color:#eee2e6;background:rgba(255,255,255,.055);border:1px solid rgba(255,230,237,.14);font-size:9px;font-weight:700;letter-spacing:.04em}
+    .prayer-text{margin:15px 1px 0;color:#eee3e7;font-size:14px;line-height:1.72;white-space:pre-wrap;overflow-wrap:anywhere}
+    .audio-player{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px;border:1px solid rgba(217,133,154,.17);border-radius:14px;background:linear-gradient(120deg,rgba(217,133,154,.09),rgba(214,183,138,.045))}
+    .play-button{width:47px;height:47px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:50%;color:#2a1921;background:linear-gradient(145deg,#efc4ce,#d9859a);box-shadow:0 5px 16px rgba(217,133,154,.18);font-size:15px;font-weight:900;transition:transform .18s,filter .18s}
     .play-button:hover{transform:scale(1.05);filter:brightness(1.06)}.play-button:disabled{opacity:.55;cursor:wait;transform:none}
-    .audio-main{flex:1;min-width:0}.audio-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.audio-title{color:#f0d5dc;font-size:11px;font-weight:750}.audio-time{color:var(--soft);font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .audio-main{flex:1;min-width:0}.audio-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.audio-title{color:#f0d5dc;font-size:12px;font-weight:650}.audio-time{color:var(--soft);font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .progress{display:block;width:100%;height:5px;margin:0;border:0;border-radius:999px;outline:0;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.13);accent-color:var(--rose);cursor:pointer}
     .progress::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#f0bdca;border:2px solid #3b2631;box-shadow:0 0 0 3px rgba(217,133,154,.12)}
     .progress::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#f0bdca;border:2px solid #3b2631;box-shadow:0 0 0 3px rgba(217,133,154,.12)}
-    .audio-hint{display:block;margin-top:6px;color:var(--soft);font-size:9px;min-height:11px}
-    .card-actions{display:flex;justify-content:flex-end;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,230,237,.065)}
-    .delete-button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid rgba(227,154,157,.17);border-radius:10px;color:#e9aeb0;background:rgba(227,154,157,.07);font-size:10px;font-weight:750;transition:background .18s,border-color .18s}
+    .audio-hint{display:block;margin-top:6px;color:var(--soft);font-size:10px;min-height:11px}
+    .card-actions{display:flex;justify-content:flex-end;margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,230,237,.075)}
+    .delete-button{display:inline-flex;align-items:center;gap:6px;min-height:35px;padding:0 11px;border:1px solid rgba(227,154,157,.19);border-radius:10px;color:#e9aeb0;background:rgba(227,154,157,.07);font-size:11px;font-weight:650;transition:background .18s,border-color .18s}
     .delete-button:hover{background:rgba(227,154,157,.14);border-color:rgba(227,154,157,.3)}.delete-button:disabled{opacity:.5;cursor:wait}
     .empty,.loading{padding:42px 18px;border:1px dashed rgba(255,230,237,.14);border-radius:17px;background:rgba(255,255,255,.018);color:var(--muted);text-align:center}
     .empty-icon{width:46px;height:46px;margin:0 auto 12px;display:grid;place-items:center;border-radius:15px;color:#e0a8b7;background:rgba(217,133,154,.10);font-size:22px}
     .empty strong{display:block;margin-bottom:6px;color:#f1dfe4;font:500 19px Georgia,serif}.empty span{font-size:11px;line-height:1.6}
     .loading{display:flex;align-items:center;justify-content:center;gap:10px;font-size:11px}.spinner{width:16px;height:16px;border:2px solid rgba(217,133,154,.2);border-top-color:var(--rose);border-radius:50%;animation:spin .8s linear infinite}
-    .older-wrap{display:flex;justify-content:center;margin-top:15px}.older-button{min-height:40px;padding:0 16px;border:1px solid rgba(217,133,154,.20);border-radius:12px;background:rgba(217,133,154,.08);color:#f0cbd4;font-size:11px;font-weight:800}.older-button:disabled{opacity:.55;cursor:wait}
+    .older-wrap{display:flex;justify-content:center;margin-top:20px}.older-button{min-height:41px;padding:0 18px;border:1px solid rgba(217,133,154,.22);border-radius:12px;background:rgba(217,133,154,.075);color:#f0e2e7;font-size:12px;font-weight:600}.older-button:disabled{opacity:.55;cursor:wait}
     .delete-dialog{width:min(360px,calc(100% - 32px));padding:0;border:1px solid rgba(255,230,237,.15);border-radius:18px;background:#241720;color:var(--text);box-shadow:0 25px 80px rgba(0,0,0,.55)}.delete-dialog::backdrop{background:rgba(7,4,7,.72);backdrop-filter:blur(5px)}.dialog-inner{padding:20px}.dialog-inner h2{margin:0 0 8px;font:500 21px Georgia,serif}.dialog-inner p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.dialog-button{min-height:38px;padding:0 13px;border:1px solid var(--line);border-radius:10px;color:var(--muted);background:rgba(255,255,255,.04);font-size:11px;font-weight:750}.dialog-button.danger{border-color:rgba(227,154,157,.25);color:#ffdfe0;background:rgba(183,77,83,.27)}
     @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes spin{to{transform:rotate(360deg)}}
-    @media(min-width:680px){.shell{width:min(820px,calc(100% - 48px));padding-top:24px}.prayers{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.prayer-card{padding:17px}}
+    @media(min-width:760px){.shell{width:min(930px,calc(100% - 64px));padding-top:15px}.prayers{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.prayer-card{padding:19px}}
+    @media(max-width:759px){.shell{width:calc(100% - 32px);padding-top:max(14px,env(safe-area-inset-top))}.topbar{margin-bottom:19px;padding-bottom:13px}.prayers{grid-template-columns:1fr;gap:12px}.prayer-card{min-height:0;padding:15px}.card-actions{margin-top:14px}}
     @media(max-width:420px){.shell{width:calc(100% - 22px);padding-top:max(13px,env(safe-area-inset-top))}.topbar{margin-bottom:15px}.brand-mark{width:33px;height:33px;border-radius:11px}.brand-name{font-size:10px}.list-head{margin-bottom:10px}.list-head h1{font-size:25px}.prayer-card{padding:13px;border-radius:15px}.avatar{width:36px;height:36px;border-radius:12px}.audio-player{gap:9px;padding:9px}.play-button{width:39px;height:39px}.prayer-text{font-size:12px;margin-top:11px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   </style>
