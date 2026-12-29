@@ -1419,24 +1419,40 @@
       width: 100%;
       max-width: none;
       align-self: stretch;
-      min-height: 18px;
+      min-height: 32px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 0 5px;
+      padding: 4px 5px 8px;
       pointer-events: none;
     }
+    .admin-bottom-brand-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 3px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
     .admin-bottom-brand {
-      color: rgba(249,180,196,.56);
+      color: rgba(249,180,196,.62);
       font-family: 'Cinzel', Georgia, serif !important;
       font-size: 9px !important;
       font-weight: 700;
       letter-spacing: .13em;
-      line-height: 1;
+      line-height: 1.1;
       white-space: nowrap;
       text-shadow: 0 1px 5px rgba(0,0,0,.45);
-      flex-shrink: 0;
+    }
+    .admin-bottom-credit {
+      color: rgba(249,180,196,.42);
+      font-size: 7.5px !important;
+      font-weight: 500;
+      letter-spacing: .025em;
+      line-height: 1.15;
+      white-space: nowrap;
     }
     .admin-bottom-status {
       display: flex;
@@ -1477,7 +1493,14 @@
       .controls .btn-live-pill { height: 37px; min-width: 54px; padding: 0 6px; }
     }
 
-  </style>
+  
+    @media (max-width: 480px) {
+      .admin-bottom-meta { min-height: 34px; padding: 4px 10px 9px; }
+      .admin-bottom-brand { font-size: 8px !important; letter-spacing: .1em; }
+      .admin-bottom-credit { font-size: 6.6px !important; }
+      .admin-bottom-status { align-self: center; }
+    }
+</style>
 </head>
 <body>
   <div id="loginOverlay" class="login-overlay">
@@ -1686,7 +1709,7 @@
           </button>
         </div>
         <div class="admin-bottom-meta">
-          <span class="admin-bottom-brand">CUERPO DE CRISTO</span>
+          <div class="admin-bottom-brand-wrap"><span class="admin-bottom-brand">CUERPO DE CRISTO</span><span class="admin-bottom-credit">Diseñado por la Asoc. Jovenes de la Iglesia</span></div>
           <div class="admin-bottom-status"><span id="recBadge" class="rec-pill" title="Grabando VOD">
         <span class="rec-dot"></span>
         <span>REC</span>
@@ -1767,14 +1790,17 @@
     const MAX_DIRECT_VIEWERS_SCREEN = isMobileDevice ? 2 : 6;
     const MAX_SALA_STAGE_DIRECT = isMobileDevice ? 4 : 12;
     const MAX_SALA_STAGE_DIRECT_SCREEN = isMobileDevice ? 2 : 6;
-    // Perfil de emisión mejorado: 720p con bitrate moderado según el dispositivo.
-    // Los móviles mantienen un límite menor para evitar codificación y consumo excesivos.
+    // Perfil de emisión: mayor techo para compartir pantalla con texto y video nítidos.
+    // El techo no fuerza el consumo: la capa adaptativa lo reduce según la red real.
     const ECO_MEET_BITRATE = isMobileDevice ? 1100000 : 1600000;
-    const SCREEN_MEET_BITRATE = isMobileDevice ? 2000000 : 3000000;
+    const SCREEN_MEET_BITRATE = isMobileDevice ? 3000000 : 4800000;
     const ECO_FPS = isMobileDevice ? 24 : 30;
-    const SCREEN_FPS = isMobileDevice ? 20 : 30;
+    const SCREEN_FPS = isMobileDevice ? 24 : 30;
     const AUDIO_BITRATE = 44000;
     const SCREEN_AUDIO_BITRATE = 96000;
+    const screenBitrateState = new WeakMap();
+    let screenBitrateMonitorTimer = null;
+    let screenBitrateMonitorBusy = false;
 
     // Selección predeterminada del sistema + perfil de voz de baja latencia para móviles.
     function obtenerRestriccionesAudioVoz() {
@@ -2395,12 +2421,12 @@
     }
 
     function obtenerBitrateOptimo() {
-      const count = Object.keys(viewerConnections).length;
+      const count = Math.max(1, Object.keys(viewerConnections).length);
       if (alguienCompartiendoPantalla()) {
-        if (isMobileDevice) return count <= 2 ? 1800000 : 1300000;
-        if (count <= 3) return 3000000;
-        if (count <= 6) return 2500000;
-        return 1900000;
+        if (isMobileDevice) return count <= 2 ? 3000000 : count <= 4 ? 2400000 : 1900000;
+        if (count <= 3) return 4800000;
+        if (count <= 6) return 3800000;
+        return 3000000;
       }
       if (isMobileDevice) {
         if (count <= 2) return 1100000;
@@ -2434,12 +2460,12 @@
     }
 
     function obtenerBitrateSalaOptimo() {
-      const count = Object.keys(salaStageConnections).length;
+      const count = Math.max(1, Object.keys(salaStageConnections).length);
       if (alguienCompartiendoPantalla()) {
-        if (isMobileDevice) return count <= 2 ? 1800000 : 1300000;
-        if (count <= 3) return 3000000;
-        if (count <= 6) return 2500000;
-        return 1900000;
+        if (isMobileDevice) return count <= 2 ? 3000000 : count <= 4 ? 2400000 : 1900000;
+        if (count <= 2) return 4800000;
+        if (count <= 4) return 4000000;
+        return 3200000;
       }
       if (isMobileDevice) {
         if (count <= 2) return 1100000;
@@ -3297,38 +3323,148 @@
       return fallback;
     }
 
+    async function obtenerPerfilBitratePantalla(pc, bitrateMaximo, fpsBase) {
+      let bitrateObjetivo = bitrateMaximo;
+      let fpsObjetivo = fpsBase;
+      let availableOutgoingBitrate = null;
+      let packetLoss = 0;
+      let rttSeconds = null;
+
+      // getStats() permite adaptar el techo al ancho de banda estimado, RTT y pérdida.
+      // Si el navegador no entrega estas métricas, se conserva el perfil nominal.
+      try {
+        const stats = await pc.getStats();
+        const reports = Array.from(stats.values());
+        let selectedPair = null;
+        for (const report of reports) {
+          if (report.type === 'transport' && report.selectedCandidatePairId) {
+            selectedPair = stats.get(report.selectedCandidatePairId) || null;
+            if (selectedPair) break;
+          }
+        }
+        if (!selectedPair) {
+          selectedPair = reports.find((report) => report.type === 'candidate-pair' &&
+            report.state === 'succeeded' && (report.selected === true || report.nominated === true)) ||
+            reports.find((report) => report.type === 'candidate-pair' && report.state === 'succeeded') || null;
+        }
+        if (selectedPair) {
+          if (Number.isFinite(selectedPair.availableOutgoingBitrate) && selectedPair.availableOutgoingBitrate > 0) {
+            availableOutgoingBitrate = selectedPair.availableOutgoingBitrate;
+          }
+          if (Number.isFinite(selectedPair.currentRoundTripTime) && selectedPair.currentRoundTripTime > 0) {
+            rttSeconds = selectedPair.currentRoundTripTime;
+          }
+        }
+        const inboundReports = reports.filter((report) => report.type === 'remote-inbound-rtp' &&
+          (report.kind === 'video' || report.mediaType === 'video'));
+        if (inboundReports.length) {
+          packetLoss = Math.max(0, ...inboundReports.map((report) => Number(report.fractionLost) || 0));
+          const remoteRtt = inboundReports.map((report) => Number(report.roundTripTime) || 0).filter((value) => value > 0);
+          if (remoteRtt.length) rttSeconds = Math.max(rttSeconds || 0, ...remoteRtt);
+        }
+      } catch (_) {}
+
+      // Reservar margen para audio, RTCP y variaciones instantáneas del enlace.
+      if (availableOutgoingBitrate !== null) {
+        bitrateObjetivo = Math.min(bitrateMaximo, Math.round(availableOutgoingBitrate * 0.78));
+      }
+      if (packetLoss >= 0.12) bitrateObjetivo *= 0.68;
+      else if (packetLoss >= 0.06) bitrateObjetivo *= 0.82;
+      else if (packetLoss >= 0.03) bitrateObjetivo *= 0.92;
+      if (rttSeconds !== null) {
+        if (rttSeconds >= 0.75) bitrateObjetivo *= 0.78;
+        else if (rttSeconds >= 0.48) bitrateObjetivo *= 0.90;
+      }
+      bitrateObjetivo = Math.max(650000, Math.min(bitrateMaximo, Math.round(bitrateObjetivo)));
+
+      // Mantener resolución y reducir FPS primero, especialmente útil para texto compartido.
+      if (packetLoss >= 0.12 || (rttSeconds !== null && rttSeconds >= 0.75) ||
+          (availableOutgoingBitrate !== null && availableOutgoingBitrate < 1100000)) {
+        fpsObjetivo = Math.max(12, Math.round(fpsBase * 0.60));
+      } else if (packetLoss >= 0.06 || (rttSeconds !== null && rttSeconds >= 0.48) ||
+          (availableOutgoingBitrate !== null && availableOutgoingBitrate < 2400000)) {
+        fpsObjetivo = Math.max(16, Math.round(fpsBase * 0.80));
+      }
+
+      // La bajada es inmediata; la subida vuelve gradualmente para evitar oscilaciones.
+      const previous = screenBitrateState.get(pc);
+      if (previous && Number.isFinite(previous.bitrate)) {
+        bitrateObjetivo = bitrateObjetivo < previous.bitrate
+          ? bitrateObjetivo
+          : Math.min(bitrateObjetivo, previous.bitrate + 450000);
+      }
+      screenBitrateState.set(pc, { bitrate: bitrateObjetivo, updatedAt: Date.now() });
+      return { maxBitrate: bitrateObjetivo, maxFramerate: fpsObjetivo };
+    }
+
     async function optimizarCalidadVideo(pc, bitrate) {
       if (!pc) return;
       const targetFps = obtenerFpsOptimo();
       const targetAudioBitrate = obtenerBitrateAudioOptimo();
       const modoPantalla = alguienCompartiendoPantalla();
+      const perfilPantalla = modoPantalla ? await obtenerPerfilBitratePantalla(pc, bitrate, targetFps) : null;
+      let videoIndex = 0;
+
       for (const sender of pc.getSenders()) {
         if (!sender.track) continue;
         try {
           const params = sender.getParameters();
           if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
           if (sender.track.kind === 'video') {
-            params.encodings[0].maxBitrate = bitrate;
-            params.encodings[0].maxFramerate = targetFps;
+            const isPrimaryScreen = videoIndex === 0 && modoPantalla;
+            const isSecondaryCamera = videoIndex > 0 && modoPantalla;
+            videoIndex++;
+            params.encodings[0].maxBitrate = isPrimaryScreen
+              ? perfilPantalla.maxBitrate
+              : (isSecondaryCamera ? (isMobileDevice ? 1250000 : 1650000) : bitrate);
+            params.encodings[0].maxFramerate = isPrimaryScreen ? perfilPantalla.maxFramerate : targetFps;
             params.encodings[0].scaleResolutionDownBy = 1;
-            params.degradationPreference = modoPantalla ? 'balanced' : 'maintain-resolution';
+            params.encodings[0].priority = isPrimaryScreen ? 'high' : 'medium';
+            params.degradationPreference = isPrimaryScreen ? 'maintain-resolution' : (modoPantalla ? 'balanced' : 'maintain-resolution');
           } else if (sender.track.kind === 'audio') {
             params.encodings[0].maxBitrate = targetAudioBitrate;
+            params.encodings[0].priority = 'high';
           }
           await sender.setParameters(params);
-
-          if (sender.track.kind === 'audio') {
-            try {
-              const p2 = sender.getParameters();
-              if (p2.encodings && p2.encodings[0]) {
-                p2.encodings[0].priority = 'high';
-                p2.encodings[0].networkPriority = 'high';
-                await sender.setParameters(p2);
-              }
-            } catch (_) {}
-          }
         } catch (_) {}
       }
+    }
+
+    function detenerMonitorBitratePantalla() {
+      if (screenBitrateMonitorTimer) {
+        clearInterval(screenBitrateMonitorTimer);
+        screenBitrateMonitorTimer = null;
+      }
+      screenBitrateMonitorBusy = false;
+    }
+
+    function iniciarMonitorBitratePantalla() {
+      detenerMonitorBitratePantalla();
+      screenBitrateMonitorTimer = setInterval(async () => {
+        if (!isSharingScreen) {
+          detenerMonitorBitratePantalla();
+          return;
+        }
+        if (screenBitrateMonitorBusy) return;
+        screenBitrateMonitorBusy = true;
+        try {
+          const tasks = [];
+          const visited = new Set();
+          const addPc = (pc, directStage = false) => {
+            if (!pc || visited.has(pc) || pc.connectionState === 'closed') return;
+            visited.add(pc);
+            if (directStage) tasks.push(optimizarCalidadSalaStageDirecta(pc));
+            else tasks.push(optimizarCalidadVideo(pc, obtenerBitrateOptimo()));
+          };
+          addPc(pcMeet, false);
+          Object.values(viewerConnections).forEach((entry) => addPc(entry && entry.pc, true));
+          Object.values(salaStageConnections).forEach((entry) => addPc(entry && entry.pc, true));
+          await Promise.allSettled(tasks);
+        } catch (_) {
+        } finally {
+          screenBitrateMonitorBusy = false;
+        }
+      }, 3000);
     }
 
     async function entrarSala() {
@@ -4175,6 +4311,7 @@
         }
 
         screenStream = captura;
+        try { if ('contentHint' in screenVideoTrack) screenVideoTrack.contentHint = 'detail'; } catch (_) {}
         isSharingScreen = true;
 
         const currentVideoTrack = localStream.getVideoTracks()[0];
@@ -4292,6 +4429,7 @@
 
         reajustarBitrateTodasLasConexiones();
         setTimeout(reajustarBitrateTodasLasConexiones, 350);
+        iniciarMonitorBitratePantalla();
         if (db && isLive && isBroadcaster) {
           db.ref('stream/nodes/' + myAdminId + '/maxSlots').set(obtenerMaxSlotsActual()).catch(() => {});
         }
@@ -4310,6 +4448,7 @@
     async function detenerPantalla(forzarCamEncendida = false) {
       if (!isSharingScreen) return;
       isSharingScreen = false;
+      detenerMonitorBitratePantalla();
       document.getElementById('screenBtn').classList.remove('active');
       localCamPipWrapEl.classList.remove('visible');
       localCamHiddenEl.srcObject = null;
@@ -5067,7 +5206,13 @@
       const compartiendo = alguienCompartiendoPantalla();
       const metaStage = obtenerEstadoEscenarioSala();
       const dual = metaStage.mode === 'screen+cam';
-      const screenBitrate = isMobileDevice ? 2200000 : 3000000;
+      const peerCount = Math.max(1, Object.keys(salaStageConnections).length);
+      const screenBitrateBase = isMobileDevice
+        ? (peerCount <= 2 ? 3000000 : peerCount <= 4 ? 2400000 : 1900000)
+        : (peerCount <= 2 ? 4800000 : peerCount <= 4 ? 4000000 : 3200000);
+      const perfilPantalla = compartiendo
+        ? await obtenerPerfilBitratePantalla(pc, screenBitrateBase, SCREEN_FPS)
+        : null;
       const cameraBitrate = isMobileDevice ? 1100000 : 1600000;
 
       for (let index = 0; index < videoTransceivers.length; index++) {
@@ -5076,14 +5221,15 @@
         try {
           const params = sender.getParameters();
           if (!params.encodings || !params.encodings.length) params.encodings = [{}];
-          params.encodings[0].maxBitrate = index === 1 && !dual
-            ? 60000
-            : (compartiendo && index === 0
-              ? screenBitrate
-              : (dual && index === 1 ? cameraBitrate : (isMobileDevice ? 1300000 : 1800000)));
-          params.encodings[0].maxFramerate = index === 0 ? (isMobileDevice ? 24 : 30) : ECO_FPS;
+          const isScreen = compartiendo && index === 0;
+          const isCamera = dual && index === 1;
+          params.encodings[0].maxBitrate = isScreen
+            ? perfilPantalla.maxBitrate
+            : (index === 1 && !dual ? 60000 : (isCamera ? cameraBitrate : (isMobileDevice ? 1300000 : 1800000)));
+          params.encodings[0].maxFramerate = isScreen ? perfilPantalla.maxFramerate : (index === 0 ? (isMobileDevice ? 24 : 30) : ECO_FPS);
           params.encodings[0].scaleResolutionDownBy = 1;
-          params.degradationPreference = compartiendo && index === 0 ? 'maintain-resolution' : 'balanced';
+          params.encodings[0].priority = isScreen ? 'high' : (isCamera ? 'medium' : 'low');
+          params.degradationPreference = isScreen ? 'maintain-resolution' : 'balanced';
           await sender.setParameters(params);
         } catch (_) {}
       }
@@ -5093,6 +5239,7 @@
           const params = audioTransceiver.sender.getParameters();
           if (!params.encodings || !params.encodings.length) params.encodings = [{}];
           params.encodings[0].maxBitrate = SCREEN_AUDIO_BITRATE;
+          params.encodings[0].priority = 'high';
           await audioTransceiver.sender.setParameters(params);
         } catch (_) {}
       }
