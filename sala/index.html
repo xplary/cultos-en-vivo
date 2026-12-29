@@ -2842,7 +2842,11 @@
           myCamOn = true;
           actualizarUIControles();
           actualizarMiCuadroLocal();
-          realtimeSfuTrace('Local camera ready', { trackState: localVideoTrack && localVideoTrack.readyState });
+          realtimeSfuTrace('Local camera ready', {
+          trackState: localVideoTrack && localVideoTrack.readyState,
+          warmPublisherReady: !!(cfSalaPublisherPc && cfSalaPublisherSessionId && cfSalaPublisherPc.connectionState === 'connected'),
+          hasCameraSender: !!cfSalaPublisherSenders.camera
+        });
           // No esperar al write de presencia para sustituir el track negro.
           // La publicación SFU y la actualización de Firebase viajan en paralelo.
           sincronizarPistasLiveKitHermano().catch((error) => {
@@ -4930,30 +4934,35 @@
     function realtimeSfuSalaKeepAliveVideo() {
       if (cfSalaKeepAliveVideoTrack && cfSalaKeepAliveVideoTrack.readyState === 'live') return cfSalaKeepAliveVideoTrack;
       try {
+        // Conserva el tamaño 16x16 que la interfaz reconoce como pista de
+        // mantenimiento, pero sube de 2 a 15 fps y mueve un patrón visible para
+        // el encoder. Así los receptores no dependen de un keyframe muy espaciado.
         const canvas = document.createElement('canvas');
         canvas.width = 16;
         canvas.height = 16;
-        const context = canvas.getContext('2d', { alpha: false });
+        const context = canvas.getContext('2d', { alpha: false, desynchronized: true });
         if (!context || typeof canvas.captureStream !== 'function') return null;
-        let phase = false;
+        let frame = 0;
         const draw = () => {
-          context.fillStyle = '#000';
+          context.fillStyle = '#000000';
           context.fillRect(0, 0, canvas.width, canvas.height);
-          // Cambia un único píxel oscuro para que la SFU siga recibiendo
-          // algunos paquetes sin mantener una cámara real encendida.
-          phase = !phase;
-          context.fillStyle = phase ? '#020202' : '#030303';
-          context.fillRect(0, 0, 1, 1);
+          // Marcador pequeño y oscuro que se desplaza. La cámara sigue oculta
+          // por el avatar mientras camOn=false; la pista sí envía frames RTP.
+          const x = (frame * 3) % (canvas.width - 3);
+          const y = 5 + (frame % 4);
+          context.fillStyle = '#202020';
+          context.fillRect(x, y, 3, 3);
+          frame++;
         };
         draw();
-        const stream = canvas.captureStream(2);
+        const stream = canvas.captureStream(15);
         const track = stream.getVideoTracks()[0];
         if (!track) return null;
         try { track.contentHint = 'motion'; } catch (_) {}
         cfSalaKeepAliveVideoCanvas = canvas;
         cfSalaKeepAliveVideoTrack = track;
         if (cfSalaKeepAliveVideoTimer) clearInterval(cfSalaKeepAliveVideoTimer);
-        cfSalaKeepAliveVideoTimer = setInterval(draw, 650);
+        cfSalaKeepAliveVideoTimer = setInterval(draw, 66);
         return track;
       } catch (_) {
         return null;
@@ -5064,6 +5073,29 @@
         const updated = sender.setParameters(parameters);
         if (updated && typeof updated.catch === 'function') updated.catch(() => {});
       } catch (_) {}
+    }
+
+    // Solicita un keyframe al encoder después de sustituir la pista negra por
+    // la cámara real. Un receptor nuevo no puede decodificar los frames delta
+    // hasta recibir un keyframe; esta petición reduce la espera del primer video.
+    // Es una mejora progresiva: navegadores que no implementen encodingOptions
+    // simplemente continúan con su generación automática de keyframes.
+    async function realtimeSfuSalaSolicitarKeyFrame(sender, reason = 'camera-track-change') {
+      if (!sender || typeof sender.getParameters !== 'function' || typeof sender.setParameters !== 'function') return false;
+      try {
+        const parameters = sender.getParameters();
+        if (!parameters || !Array.isArray(parameters.encodings) || !parameters.encodings.length) return false;
+        const encodingOptions = parameters.encodings.map(() => ({ keyFrame: true }));
+        await sender.setParameters(parameters, { encodingOptions });
+        realtimeSfuTrace('Publisher video keyframe requested', { reason, encodings: encodingOptions.length });
+        return true;
+      } catch (error) {
+        realtimeSfuTrace('Publisher keyframe request unavailable; using browser defaults', {
+          reason,
+          message: String(error && error.message || error)
+        });
+        return false;
+      }
     }
 
     function realtimeSfuSalaTieneMediaLocal(tracks = realtimeSfuSalaLocalTracks()) {
@@ -5249,22 +5281,40 @@
               if (!transceiver || typeof transceiver.mid !== 'string') throw new Error('No se pudo identificar el medio local para publicarlo.');
               return { location: 'local', mid: transceiver.mid, trackName: item.trackName };
             });
+            const publisherTracksRequestStartedAt = performance.now();
             const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
               sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
               tracks: requestTracks
             });
+            realtimeSfuTrace('Publisher tracks allocated', {
+              durationMs: Math.round(performance.now() - publisherTracksRequestStartedAt),
+              trackCount: requestTracks.length,
+              prewarmOnly
+            });
             realtimeSfuCheckTrackResults(response, requestTracks.length);
             if (!response.sessionDescription || response.sessionDescription.type !== 'answer') throw new Error('Cloudflare no devolvió la respuesta SDP de publicación.');
+            const publisherAnswerStartedAt = performance.now();
             await pc.setRemoteDescription(response.sessionDescription);
-            realtimeSfuTrace('Publisher SDP answer applied');
+            realtimeSfuTrace('Publisher SDP answer applied', {
+              durationMs: Math.round(performance.now() - publisherAnswerStartedAt)
+            });
+            const publisherConnectStartedAt = performance.now();
             await realtimeSfuWaitConnected(pc, 30000);
-            realtimeSfuTrace('Publisher connected', { iceState: pc.iceConnectionState, connectionState: pc.connectionState });
+            realtimeSfuTrace('Publisher connected', {
+              iceState: pc.iceConnectionState,
+              connectionState: pc.connectionState,
+              connectionWaitMs: Math.round(performance.now() - publisherConnectStartedAt),
+              prewarmOnly
+            });
             realtimeSfuTraceIceRoute(pc, 'Publisher').catch(() => {});
             if (lifecycleRevision !== cfSalaPublisherRevision || !contextIsValid() || cfSalaPublisherPc !== pc) {
               try { pc.close(); } catch (_) {}
               return;
             }
             cfSalaPublisherSessionId = sessionId;
+            if (myCamOn && localVideoTrack && cfSalaPublisherSenders.camera) {
+              await realtimeSfuSalaSolicitarKeyFrame(cfSalaPublisherSenders.camera, 'initial-publisher-camera');
+            }
           } else {
             // Si este dispositivo se activa por primera vez después de la cámara,
             // agrega su MID a la misma sesión. Cada intercambio se completa aquí
@@ -5310,7 +5360,12 @@
               const sender = cfSalaPublisherSenders[trackName];
               if (!sender) continue;
               const trackActual = realtimeSfuSalaTrackActual(trackName);
-              if (sender.track !== trackActual) await sender.replaceTrack(trackActual);
+              if (sender.track !== trackActual) {
+                await sender.replaceTrack(trackActual);
+                if (trackName === 'camera' && myCamOn && trackActual && trackActual.kind === 'video') {
+                  await realtimeSfuSalaSolicitarKeyFrame(sender, 'replaceTrack-camera-on');
+                }
+              }
             }
             const latestTracks = realtimeSfuSalaLocalTracks();
             if (realtimeSfuSalaPublishKey(latestTracks) === key) {
