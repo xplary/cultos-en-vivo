@@ -1507,6 +1507,44 @@
       }
     }
 
+  
+    /* Escenario pantalla+cámara: dos pistas originales, sin volver a rasterizarlas en Canvas. */
+    #stageCamVideo {
+      display: none;
+      height: 58%;
+      width: auto;
+      max-width: 40%;
+      min-width: 0;
+      object-fit: contain;
+      object-position: center;
+      align-self: center;
+      flex: 0 1 auto;
+      background: #080808;
+      transform: translateZ(0);
+    }
+    .stage-card.stage-dual-video {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: stretch;
+      gap: 0;
+    }
+    .stage-card.stage-dual-video #stageVideo {
+      display: block;
+      flex: 1 1 0%;
+      width: 0 !important;
+      min-width: 0;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+    }
+    .stage-card.stage-dual-video #stageCamVideo { display: block; }
+    .stage-card.stage-dual-video.stage-camera-portrait #stageCamVideo {
+      height: 100%;
+      max-width: 25%;
+    }
+    .stage-card.adaptive-screen-fit.stage-dual-video #stageVideo { width: 0 !important; }
+
   </style>
 </head>
 <body>
@@ -1730,6 +1768,21 @@
     const stageCard = document.getElementById('stageCard');
     const stageWrap = document.querySelector('.stage-wrap');
     const workspace = document.querySelector('.workspace');
+    const stageCamVideo = document.createElement('video');
+    stageCamVideo.id = 'stageCamVideo';
+    stageCamVideo.autoplay = true;
+    stageCamVideo.playsInline = true;
+    stageCamVideo.muted = true;
+    stageCamVideo.setAttribute('aria-hidden', 'true');
+    const stageWaitElement = stageCard.querySelector('.stage-wait-overlay');
+    stageCard.insertBefore(stageCamVideo, stageWaitElement || null);
+    stageCamVideo.addEventListener('loadedmetadata', () => {
+      const ratio = stageCamVideo.videoWidth > 0 && stageCamVideo.videoHeight > 0
+        ? stageCamVideo.videoWidth / stageCamVideo.videoHeight : 0;
+      stageCard.classList.toggle('stage-camera-portrait', ratio > 0 && ratio < 1.05);
+      ajustarMarcoEscenarioCompartido();
+    });
+    stageCamVideo.addEventListener('resize', ajustarMarcoEscenarioCompartido);
     stageVideo.volume = 1;
     if (typeof stageVideo.setSinkId === 'function') stageVideo.setSinkId('default').catch(() => {});
 
@@ -1746,12 +1799,18 @@
 
         const desktop = window.matchMedia('(min-width: 769px)').matches;
         const screenMode = stageCard.classList.contains('stage-screen-mode');
-        const videoRatio = (stageVideo.videoWidth > 0 && stageVideo.videoHeight > 0)
+        const screenRatio = (stageVideo.videoWidth > 0 && stageVideo.videoHeight > 0)
           ? stageVideo.videoWidth / stageVideo.videoHeight
           : 0;
-        const panoramicComposite = screenMode && videoRatio >= 2.05;
+        const cameraRatio = (stageCamVideo.videoWidth > 0 && stageCamVideo.videoHeight > 0)
+          ? stageCamVideo.videoWidth / stageCamVideo.videoHeight
+          : 0;
+        const dualVideo = stageCard.classList.contains('stage-dual-video') && cameraRatio > 0;
+        const cameraContribution = dualVideo ? cameraRatio * (cameraRatio >= 1.05 ? 0.58 : 1) : 0;
+        const videoRatio = dualVideo ? screenRatio + cameraContribution + 0.018 : screenRatio;
+        const panoramicComposite = screenMode && (dualVideo || videoRatio >= 2.05);
 
-        if (!desktop || !panoramicComposite) {
+        if (!desktop || !panoramicComposite || !videoRatio) {
           stageCard.classList.remove('adaptive-screen-fit');
           stageWrap.classList.remove('adaptive-screen-wrap');
           stageCard.style.removeProperty('width');
@@ -2580,6 +2639,9 @@
       headerCountText.textContent = '0';
 
       stageVideo.srcObject = null;
+      stageCamVideo.pause();
+      stageCamVideo.srcObject = null;
+      stageCard.classList.remove('stage-dual-video', 'stage-camera-portrait');
       stageWaitOverlay.classList.remove('hidden');
       unmuteBanner.classList.remove('visible');
       actualizarEstadoConexionUI(false, 'Desconectado');
@@ -3028,6 +3090,9 @@
             stageVideo.pause();
             stageVideo.srcObject = null;
           }
+          stageCamVideo.pause();
+          stageCamVideo.srcObject = null;
+          stageCard.classList.remove('stage-dual-video', 'stage-camera-portrait');
         }
 
         const stageCardEl = document.getElementById('stageCard');
@@ -3036,6 +3101,8 @@
         if (stageCardEl) {
           stageCardEl.classList.toggle('stage-screen-mode', stageIsScreen);
           stageCardEl.classList.toggle('stage-camera-mode', !stageIsScreen);
+          const dualMode = !!(adminNode && adminNode.stageMode === 'screen+cam');
+          stageCardEl.classList.toggle('stage-dual-video', dualMode && !!stageCamVideo.srcObject);
           ajustarMarcoEscenarioCompartido();
         }
 
@@ -3125,6 +3192,10 @@
       }
       stageParentId = null;
       stageStream = null;
+      stageCamVideo.pause();
+      stageCamVideo.srcObject = null;
+      stageCard.classList.remove('stage-dual-video', 'stage-camera-portrait');
+      ajustarMarcoEscenarioCompartido();
       cerrarTodosRelaysHijos();
     }
 
@@ -3177,7 +3248,8 @@
       const iceQueue = [];
       const fallbackStream = new MediaStream();
 
-      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.addTransceiver('video', { direction: 'recvonly' }); // pantalla principal
+      pc.addTransceiver('video', { direction: 'recvonly' }); // cámara independiente
       pc.addTransceiver('audio', { direction: 'recvonly' });
       priorizarH264VideoPeer(pc);
 
@@ -3187,15 +3259,23 @@
         }
       };
 
-      pc.ontrack = (event) => {
-        if (pcStage !== pc) return;
-        const st = (event.streams && event.streams[0]) ? event.streams[0] : fallbackStream;
-        if (!event.streams || !event.streams[0]) fallbackStream.addTrack(event.track);
+      const incomingVideoTracks = [null, null];
+      let incomingAudioTrack = null;
+      const stagePrimaryStream = new MediaStream();
+      const stageCameraStream = new MediaStream();
+      let relayReadyTimer = null;
 
-        stageStream = st;
-        if (stageVideo.srcObject !== stageStream) {
-          stageVideo.srcObject = stageStream;
-        }
+      const actualizarStreamRelayEscenario = () => {
+        // Mantiene el orden de las dos líneas de video (pantalla primero,
+        // cámara después) y conserva el audio mezclado como pista independiente.
+        const ordenados = incomingVideoTracks.filter((track) => track && track.readyState === 'live');
+        if (incomingAudioTrack && incomingAudioTrack.readyState === 'live') ordenados.push(incomingAudioTrack);
+        stageStream = new MediaStream(ordenados);
+        sincronizarPistasEnRelaysEscenario();
+      };
+
+      const iniciarVistaPrincipal = () => {
+        if (stageVideo.srcObject !== stagePrimaryStream) stageVideo.srcObject = stagePrimaryStream;
         stageVideo.muted = stageSoundMuted;
         stageVideo.play().then(() => {
           unmuteBanner.classList.remove('visible');
@@ -3204,10 +3284,57 @@
           stageVideo.play().catch(() => {});
           if (!stageSoundMuted) unmuteBanner.classList.add('visible');
         });
+      };
 
-        stageWaitOverlay.classList.add('hidden');
-        actualizarEstadoConexionUI(true, 'En sala');
-        registrarNodoRelaySiAplica();
+      const intentarRegistrarRelay = () => {
+        const recibidas = incomingVideoTracks.filter((track) => track && track.readyState === 'live').length;
+        // El publicador nuevo siempre reserva dos líneas de video; espera ambas para
+        // que un relay pueda reenviar pantalla y cámara desde su primer peer hijo.
+        if (recibidas >= 2) {
+          if (relayReadyTimer) { clearTimeout(relayReadyTimer); relayReadyTimer = null; }
+          registrarNodoRelaySiAplica();
+        } else if (!relayReadyTimer) {
+          relayReadyTimer = setTimeout(() => {
+            relayReadyTimer = null;
+            if (stageStream && stageStream.getVideoTracks().length) registrarNodoRelaySiAplica();
+          }, 1200);
+        }
+      };
+
+      pc.ontrack = (event) => {
+        if (pcStage !== pc || !event.track) return;
+        if (event.track.kind === 'video') {
+          const videoTransceivers = pc.getTransceivers().filter((t) => t.receiver && t.receiver.track && t.receiver.track.kind === 'video');
+          let index = videoTransceivers.indexOf(event.transceiver);
+          if (index < 0) index = incomingVideoTracks[0] ? 1 : 0;
+          if (index > 1) return;
+          incomingVideoTracks[index] = event.track;
+          if (index === 0) {
+            if (!stagePrimaryStream.getTracks().some((track) => track.id === event.track.id)) stagePrimaryStream.addTrack(event.track);
+            iniciarVistaPrincipal();
+            stageWaitOverlay.classList.add('hidden');
+            actualizarEstadoConexionUI(true, 'En sala');
+          } else {
+            if (!stageCameraStream.getTracks().some((track) => track.id === event.track.id)) stageCameraStream.addTrack(event.track);
+            if (stageCamVideo.srcObject !== stageCameraStream) stageCamVideo.srcObject = stageCameraStream;
+            stageCamVideo.muted = true;
+            stageCamVideo.play().catch(() => {});
+            const stageNode = stageNodesMap[stageAdminHostId] || {};
+            const showCamera = stageNode.stageMode === 'screen+cam';
+            stageCard.classList.toggle('stage-dual-video', !!showCamera);
+            const ratio = stageCamVideo.videoWidth > 0 && stageCamVideo.videoHeight > 0
+              ? stageCamVideo.videoWidth / stageCamVideo.videoHeight : 0;
+            stageCard.classList.toggle('stage-camera-portrait', ratio > 0 && ratio < 1.05);
+            ajustarMarcoEscenarioCompartido();
+          }
+        } else if (event.track.kind === 'audio') {
+          incomingAudioTrack = event.track;
+          if (!stagePrimaryStream.getTracks().some((track) => track.id === event.track.id)) stagePrimaryStream.addTrack(event.track);
+          iniciarVistaPrincipal();
+        }
+
+        actualizarStreamRelayEscenario();
+        intentarRegistrarRelay();
       };
 
       const evaluarEstado = () => {
@@ -3279,6 +3406,45 @@
     }
 
     // --- RELAY P2P DEL ESCENARIO ---
+    async function optimizarCalidadRelayEscenario(pc) {
+      if (!pc) return;
+      const videos = pc.getTransceivers().filter((t) => t.receiver && t.receiver.track && t.receiver.track.kind === 'video');
+      for (let index = 0; index < videos.length; index++) {
+        const sender = videos[index].sender;
+        if (!sender || !sender.track) continue;
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+          params.encodings[0].maxBitrate = index === 0 ? 2600000 : 1500000;
+          params.encodings[0].maxFramerate = 30;
+          params.encodings[0].scaleResolutionDownBy = 1;
+          params.degradationPreference = index === 0 ? 'maintain-resolution' : 'balanced';
+          await sender.setParameters(params);
+        } catch (_) {}
+      }
+    }
+
+    // Si un hermano actúa como relay, mantiene las mismas líneas de medios
+    // y sustituye únicamente la pista que cambió. No renegocia cada vez que
+    // la fuente del escenario se actualiza.
+    function sincronizarPistasEnRelaysEscenario() {
+      if (!stageStream) return;
+      const videoTracks = stageStream.getVideoTracks().filter((track) => track.readyState === 'live');
+      const audioTrack = stageStream.getAudioTracks().find((track) => track.readyState === 'live') || null;
+      Object.values(relayChildren).forEach((entry) => {
+        if (!entry || !entry.pc || entry.pc.connectionState === 'closed' || !entry.relayReady) return;
+        const tareas = [];
+        (entry.videoSenders || []).forEach((sender, index) => {
+          const nextTrack = videoTracks[index] || null;
+          if (sender && sender.track !== nextTrack) tareas.push(sender.replaceTrack(nextTrack).catch(() => {}));
+        });
+        if (entry.audioSender && entry.audioSender.track !== audioTrack) {
+          tareas.push(entry.audioSender.replaceTrack(audioTrack).catch(() => {}));
+        }
+        if (tareas.length) Promise.all(tareas).then(() => optimizarCalidadRelayEscenario(entry.pc)).catch(() => {});
+      });
+    }
+
     function registrarNodoRelaySiAplica() {
       if (!db || !inRoom || !stageStream) return;
       const myDepth = stageParentDepth + 1;
@@ -3318,14 +3484,9 @@
 
           const pc = new RTCPeerConnection(servers);
           const iceQueue = [];
-          const entry = { pc, ref: childRef };
+          const entry = { pc, ref: childRef, stageVideoSlots: 0, videoSenders: [], audioSender: null, relayReady: false };
           relayChildren[childId] = entry;
           nodeRef.child('activeChildren').set(Object.keys(relayChildren).length).catch(() => {});
-
-          stageStream.getTracks().forEach((t) => {
-            if (t.readyState !== 'ended') pc.addTrack(t, stageStream);
-          });
-          priorizarH264VideoPeer(pc);
 
           pc.onicecandidate = (e) => {
             if (e.candidate && relayChildren[childId] === entry) {
@@ -3350,10 +3511,32 @@
 
           try {
             await pc.setRemoteDescription(new RTCSessionDescription(offerData));
+            const videoSlots = pc.getTransceivers().filter((t) => t.receiver && t.receiver.track && t.receiver.track.kind === 'video');
+            const audioSlot = pc.getTransceivers().find((t) => t.receiver && t.receiver.track && t.receiver.track.kind === 'audio');
+            entry.stageVideoSlots = videoSlots.length;
+            const outgoingVideos = stageStream.getVideoTracks().filter((track) => track.readyState === 'live').slice(0, videoSlots.length);
+            outgoingVideos.forEach((track) => {
+              const sender = pc.addTrack(track, stageStream);
+              entry.videoSenders.push(sender);
+            });
+            const outgoingAudio = stageStream.getAudioTracks().find((track) => track.readyState === 'live');
+            if (audioSlot) {
+              // Conserva referencia incluso si el audio todavía no llegó al relay;
+              // podrá reemplazarse sin una nueva negociación cuando aparezca.
+              entry.audioSender = audioSlot.sender;
+              if (outgoingAudio && !entry.audioSender.track) {
+                try { await entry.audioSender.replaceTrack(outgoingAudio); } catch (_) {}
+              }
+            }
+            priorizarH264VideoPeer(pc);
+            await optimizarCalidadRelayEscenario(pc);
+
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             await childRef.child('answer').set({ type: answer.type, sdp: answer.sdp });
             while (iceQueue.length > 0) await pc.addIceCandidate(iceQueue.shift()).catch(() => {});
+            entry.relayReady = true;
+            sincronizarPistasEnRelaysEscenario();
           } catch (_) {
             limpiarRelayHijo(childId, true);
           }
