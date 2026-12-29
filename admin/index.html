@@ -1569,6 +1569,35 @@
       }
     }
 
+
+
+    /* Identidad institucional en el espacio libre inferior izquierdo.
+       Se ancla al viewport para no invadir el escenario ni reservar altura. */
+    .controls-wrap .admin-bottom-brand-wrap {
+      position: fixed !important;
+      left: clamp(18px, 2vw, 28px) !important;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      z-index: 90 !important;
+      width: max-content;
+      max-width: min(48vw, 360px);
+      margin: 0 !important;
+      padding: 0 !important;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: none !important;
+      transform: none !important;
+    }
+    /* Al sacar la marca del flujo, el indicador conserva su alineación derecha. */
+    .controls-wrap .admin-bottom-status {
+      margin-left: auto;
+    }
+    @media (max-width: 600px) {
+      .controls-wrap .admin-bottom-brand-wrap {
+        left: max(10px, calc(env(safe-area-inset-left, 0px) + 10px)) !important;
+        bottom: calc(9px + env(safe-area-inset-bottom, 0px)) !important;
+        max-width: 42vw;
+      }
+    }
 </style>
 </head>
 <body>
