@@ -1391,6 +1391,92 @@
       100% { opacity: 0; transform: translate(calc(-50% + var(--reaction-drift, 0px)), -152px) scale(.94); }
     }
 
+  
+
+    /* Ajustes solicitados: header superior vacío, identidad discreta abajo y acceso Sala junto a LIVE. */
+    header {
+      justify-content: flex-start;
+    }
+    .controls .sala-control-pill {
+      height: 46px;
+      min-width: 66px;
+      padding: 0 10px;
+      gap: 5px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      border-color: rgba(251,182,206,.24);
+      color: #f3dce3;
+      font-size: 10.5px !important;
+      white-space: nowrap;
+    }
+    .controls .sala-control-pill.open {
+      background: rgba(22,163,74,.22);
+      border-color: rgba(74,222,128,.5);
+      color: #dcfce7;
+    }
+    .controls .sala-control-pill svg { width: 13px; height: 13px; }
+    .admin-bottom-meta {
+      width: 100%;
+      max-width: none;
+      align-self: stretch;
+      min-height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 5px;
+      pointer-events: none;
+    }
+    .admin-bottom-brand {
+      color: rgba(249,180,196,.56);
+      font-family: 'Cinzel', Georgia, serif !important;
+      font-size: 9px !important;
+      font-weight: 700;
+      letter-spacing: .13em;
+      line-height: 1;
+      white-space: nowrap;
+      text-shadow: 0 1px 5px rgba(0,0,0,.45);
+      flex-shrink: 0;
+    }
+    .admin-bottom-status {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      min-width: 0;
+    }
+    .admin-bottom-status .rec-pill,
+    .admin-bottom-status .viewer-pill,
+    .admin-bottom-status .badge {
+      padding: 3px 7px;
+      font-size: 9px !important;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .admin-bottom-status .rec-dot { width: 5px; height: 5px; padding: 4px; }
+    @media (orientation: landscape) {
+      .controls .sala-control-pill { height: 40px; min-width: 60px; padding: 0 8px; font-size: 10px !important; }
+    }
+    @media (max-width: 480px) {
+      .controls { gap: 4px; padding-left: 6px; padding-right: 6px; }
+      .controls .ctrl-btn { width: 40px; height: 40px; }
+      .controls .sala-control-pill { height: 40px; min-width: 58px; padding: 0 7px; font-size: 9.5px !important; gap: 4px; }
+      .controls .sala-control-pill svg { width: 11px; height: 11px; }
+      .controls .btn-live-pill { height: 40px; min-width: 60px; padding: 0 9px; font-size: 10px !important; }
+      .admin-bottom-meta { max-width: none; padding-left: 10px; padding-right: 10px; }
+      .admin-bottom-brand { font-size: 8px !important; letter-spacing: .1em; }
+      .admin-bottom-status { gap: 3px; }
+      .admin-bottom-status .rec-pill,
+      .admin-bottom-status .viewer-pill,
+      .admin-bottom-status .badge { padding: 3px 5px; font-size: 8px !important; }
+    }
+    @media (max-width: 375px) {
+      .controls { gap: 2px; padding-left: 4px; padding-right: 4px; }
+      .controls .ctrl-btn { width: 37px; height: 37px; }
+      .controls .sala-control-pill { height: 37px; min-width: 52px; padding: 0 5px; }
+      .controls .btn-live-pill { height: 37px; min-width: 54px; padding: 0 6px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1471,33 +1557,7 @@
     </div>
   </div>
 
-  <header>
-    <h1>CUERPO DE CRISTO</h1>
-    <div class="header-right">
-      <button type="button" id="salaAdminBtn" class="sala-admin-pill" onclick="abrirModalSala()" title="Gestionar Sala de Hermanos (/sala)">
-        <span class="sala-status-dot"></span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          <circle cx="9" cy="7" r="4"></circle>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-        </svg>
-        <span id="salaAdminBtnText">Sala</span>
-      </button>
-      <span id="recBadge" class="rec-pill" title="Grabando VOD">
-        <span class="rec-dot"></span>
-        <span>REC</span>
-      </span>
-      <span id="viewerBadge" class="viewer-pill" title="Espectadores viendo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
-          <circle cx="12" cy="12" r="3"></circle>
-        </svg>
-        <span id="viewerCount">0</span>
-      </span>
-      <span id="statusBadge" class="badge offline">DESCONECTADO</span>
-    </div>
-  </header>
+  <header aria-label="Barra superior"></header>
 
   <div class="main-layout">
     <div class="video-section">
@@ -1600,6 +1660,17 @@
             </svg>
           </button>
 
+      <button type="button" id="salaAdminBtn" class="sala-admin-pill sala-control-pill" onclick="abrirModalSala()" title="Gestionar Sala de Hermanos (/sala)">
+        <span class="sala-status-dot"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span id="salaAdminBtnText">Sala</span>
+      </button>
+
           <button type="button" id="liveBtn" class="btn-live-pill" onclick="toggleTransmision()" title="Iniciar o detener transmisión" aria-label="Transmitir">
             <svg id="iconLiveStart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="2"></circle>
@@ -1613,6 +1684,21 @@
             </svg>
             <span id="liveBtnText">LIVE</span>
           </button>
+        </div>
+        <div class="admin-bottom-meta">
+          <span class="admin-bottom-brand">CUERPO DE CRISTO</span>
+          <div class="admin-bottom-status"><span id="recBadge" class="rec-pill" title="Grabando VOD">
+        <span class="rec-dot"></span>
+        <span>REC</span>
+      </span>
+      <span id="viewerBadge" class="viewer-pill" title="Espectadores viendo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span id="viewerCount">0</span>
+      </span>
+      <span id="statusBadge" class="badge offline">DESCONECTADO</span></div>
         </div>
       </div>
     </div>
@@ -5641,7 +5727,16 @@
       return result;
     }
 
-    function mostrarReaccionFlotanteAdmin(uid, nombre) {
+    const REACCIONES_ADMIN = Object.freeze({
+      applause: { emoji: '👏', label: 'Aplausos' },
+      heart: { emoji: '❤️', label: 'Corazón' },
+      amen: { emoji: '🙌', label: '¡Amén!' },
+      love: { emoji: '😍', label: 'Me encanta' },
+      happy: { emoji: '😊', label: 'Feliz' }
+    });
+
+    function mostrarReaccionFlotanteAdmin(uid, nombre, type = 'amen') {
+      const details = REACCIONES_ADMIN[type] || REACCIONES_ADMIN.amen;
       let layer = document.getElementById('reactionFloatLayer');
       if (!layer) {
         layer = document.createElement('div');
@@ -5658,10 +5753,10 @@
       bubble.style.setProperty('--reaction-drift', (Math.round(Math.random() * 48) - 24) + 'px');
       const emoji = document.createElement('span');
       emoji.className = 'reaction-float-emoji';
-      emoji.textContent = '🙌';
+      emoji.textContent = details.emoji;
       const text = document.createElement('span');
       text.className = 'reaction-float-text';
-      text.textContent = '¡Amén!';
+      text.textContent = details.label;
       const sender = document.createElement('small');
       sender.className = 'reaction-float-sender';
       sender.textContent = nombre || 'Hermano';
@@ -5672,13 +5767,13 @@
 
     function procesarReaccionParticipanteAdmin(uid, participantData) {
       const reaction = participantData && participantData.lastReaction;
-      if (!reaction || reaction.type !== 'amen' || !reaction.id) return;
+      if (!reaction || !reaction.id || !Object.prototype.hasOwnProperty.call(REACCIONES_ADMIN, reaction.type)) return;
       if (reaction.sessionId && salaConfigState.sessionId && reaction.sessionId !== salaConfigState.sessionId) return;
       if (salaSeenReactionIdsAdmin[uid] === reaction.id) return;
       salaSeenReactionIdsAdmin[uid] = reaction.id;
       const age = ahoraServidor() - Number(reaction.createdAt || 0);
       if (age < -5000 || age > 25000) return;
-      mostrarReaccionFlotanteAdmin(uid, participantData.name || reaction.name || 'Hermano');
+      mostrarReaccionFlotanteAdmin(uid, participantData.name || reaction.name || 'Hermano', reaction.type);
     }
 
     function iniciarGestionSala() {
