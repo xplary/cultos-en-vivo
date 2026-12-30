@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#170d12">
+  <meta name="description" content="Calendario de actividades · Cuerpo de Cristo">
+  <title>Actividades · Cuerpo de Cristo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      color-scheme:dark;
+      --landscape-1:#57263f;--landscape-2:#713951;--landscape-3:#3d2235;--landscape-4:#241522;--landscape-glow:#b45d7c;--landscape-line:rgba(238,183,203,.16);
+      --bg:#130b10;--surface:rgba(48,30,41,.62);--surface-strong:rgba(39,24,33,.86);--surface-soft:rgba(255,255,255,.045);
+      --line:rgba(255,230,237,.15);--text:#fff8fa;--muted:#d4bdc6;--soft:#ad929e;--rose:#d9859a;--rose-light:#f0cbd4;--rose-ink:#321e28;
+      --danger:#e39a9d;--success:#a6d4b5;--shadow:0 18px 48px rgba(0,0,0,.20);--shadow-soft:0 8px 26px rgba(0,0,0,.13);--glass-blur:18px;
+    }
+    html[data-theme="light"]{
+      color-scheme:light;--landscape-1:#eacbd6;--landscape-2:#d8a9bb;--landscape-3:#f1dfe6;--landscape-4:#c88da5;--landscape-glow:#fff5f8;--landscape-line:rgba(133,77,99,.16);
+      --bg:#f3e8ed;--surface:rgba(255,255,255,.67);--surface-strong:rgba(255,250,252,.91);--surface-soft:rgba(255,255,255,.48);--line:rgba(112,65,83,.15);
+      --text:#3e2934;--muted:#775d69;--soft:#947985;--rose:#ad5a73;--rose-light:#e9bdca;--rose-ink:#5a3040;--danger:#ad5964;--success:#477d5a;
+      --shadow:0 18px 44px rgba(106,66,83,.12);--shadow-soft:0 8px 25px rgba(106,66,83,.09);
+    }
+    *{box-sizing:border-box}
+    html{min-height:100%;background:var(--bg);transition:background .3s ease,color .3s ease}
+    body{position:relative;isolation:isolate;overflow-x:clip;margin:0;min-height:100vh;color:var(--text);font-family:"DM Sans",Inter,ui-sans-serif,system-ui,sans-serif;background:radial-gradient(ellipse at 7% 0%,rgba(177,91,119,.18),transparent 34rem),radial-gradient(ellipse at 94% 24%,rgba(162,117,145,.12),transparent 30rem),radial-gradient(ellipse at 65% 100%,rgba(100,119,94,.08),transparent 32rem),linear-gradient(145deg,#10090e,#1a1017 54%,#100b10);background-attachment:fixed;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background .3s ease,color .3s ease}
+    html[data-theme="light"] body{background:radial-gradient(ellipse at 7% 0%,rgba(217,133,154,.20),transparent 34rem),radial-gradient(ellipse at 94% 24%,rgba(187,147,170,.17),transparent 30rem),radial-gradient(ellipse at 65% 100%,rgba(156,174,137,.12),transparent 32rem),linear-gradient(145deg,#f8eef2,#f0e3e9 54%,#f7edf1)}
+    button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid rgba(217,133,154,.42);outline-offset:3px}
+    .wallpaper-landscape{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:.92}.wallpaper-landscape svg{display:block;width:100%;height:100%;min-height:100vh}.wallpaper-landscape .landscape-outline{fill:none;stroke:var(--landscape-line);stroke-width:1.15;vector-effect:non-scaling-stroke}
+    .app-layout{position:relative;z-index:1;width:min(1500px,calc(100% - 64px));min-height:100vh;margin:0 auto;display:grid;grid-template-columns:246px minmax(0,1fr);align-items:start;gap:26px;padding:max(22px,env(safe-area-inset-top)) 0 max(34px,env(safe-area-inset-bottom))}
+    .sidebar{position:sticky;top:22px;align-self:start;height:calc(100vh - 44px);min-height:590px;max-height:920px;display:flex;flex-direction:column;padding:25px 17px 17px;border:1px solid var(--line);border-radius:27px;background:linear-gradient(155deg,rgba(255,255,255,.105),var(--surface) 44%,rgba(255,255,255,.035));backdrop-filter:blur(26px) saturate(135%);-webkit-backdrop-filter:blur(26px) saturate(135%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.10);overflow:hidden;isolation:isolate}
+    .sidebar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 0 0,rgba(217,133,154,.13),transparent 48%),linear-gradient(145deg,rgba(255,255,255,.07),transparent 45%)}
+    .sidebar-top{padding:0 5px 22px;border-bottom:1px solid var(--line);text-align:center}.sidebar-year{margin:0 0 16px;color:var(--text);font:500 30px/1 "Playfair Display",Georgia,serif;letter-spacing:-.055em;text-align:center}
+    .sidebar-brand{width:100%;min-height:0;padding:2px 0 4px;display:flex;align-items:center;justify-content:center}.sidebar-logo{display:block;width:128px;height:128px;max-width:100%;aspect-ratio:1/1;object-fit:contain;object-position:center;border-radius:50%;filter:drop-shadow(0 9px 19px rgba(0,0,0,.19));transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s ease}.sidebar-brand:hover .sidebar-logo{transform:scale(1.045);filter:drop-shadow(0 12px 24px rgba(0,0,0,.23))}
+    .side-nav{display:flex;flex-direction:column;gap:7px;padding:22px 0;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}
+    .side-link{position:relative;width:100%;min-height:43px;display:flex;align-items:center;gap:12px;padding:0 12px;border:1px solid transparent;border-radius:13px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;transition:background .28s ease,border-color .28s ease,color .28s ease,transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease}
+    .side-link svg{width:18px;height:18px;flex:0 0 auto;opacity:.84;stroke-width:1.7;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .25s ease,color .25s ease}
+    .side-link:hover{transform:translateY(-2px);border-color:rgba(217,133,154,.27);background:linear-gradient(105deg,rgba(217,133,154,.17),rgba(255,255,255,.045));box-shadow:0 7px 18px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.08);color:var(--text)}.side-link:hover svg{transform:scale(1.12) rotate(-4deg);opacity:1;color:var(--rose)}
+    .side-link.is-active{border-color:rgba(217,133,154,.26);background:linear-gradient(105deg,rgba(217,133,154,.22),rgba(217,133,154,.085));box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--text)}.side-link.is-active svg{color:var(--rose);opacity:1}.side-link-dot{width:6px;height:6px;margin-left:auto;border-radius:50%;background:var(--rose);box-shadow:0 0 9px rgba(217,133,154,.65)}
+    .sidebar-bottom{display:flex;align-items:center;justify-content:center;margin-top:auto;padding:15px 8px 4px;border-top:1px solid var(--line);color:var(--soft);font-size:9px;line-height:1.55;text-align:center;letter-spacing:.015em}
+    .shell{width:100%;max-width:1120px;min-width:0;margin:0;padding:22px 0 44px}.mobile-header{display:none}.mobile-scrim{display:none}.menu-toggle{display:none}
+    .content-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 28px}.page-title{margin:0;color:var(--text);font:600 clamp(25px,3vw,34px)/1.15 "Cinzel",Georgia,serif;letter-spacing:.045em;text-transform:uppercase;white-space:nowrap}
+    .toolbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}.add-activity-button{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 16px;border:1px solid rgba(217,133,154,.35);border-radius:999px;background:linear-gradient(135deg,rgba(217,133,154,.25),rgba(217,133,154,.12));color:var(--text);font-size:11px;font-weight:700;box-shadow:var(--shadow-soft),inset 0 1px 0 rgba(255,255,255,.10);transition:transform .22s ease,border-color .22s ease,background .22s ease,box-shadow .22s ease}.add-activity-button:hover{transform:translateY(-2px);border-color:rgba(217,133,154,.62);background:linear-gradient(135deg,rgba(217,133,154,.34),rgba(217,133,154,.17));box-shadow:0 10px 24px rgba(0,0,0,.15)}.add-activity-button svg{width:16px;height:16px;color:var(--rose)}
+    .admin-badge{display:none;align-items:center;gap:5px;color:var(--success);font-size:9px;font-weight:700}.admin-badge.is-visible{display:inline-flex}.admin-badge svg{width:13px;height:13px}
+    .theme-toggle{position:relative;width:83px;height:40px;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow-soft);isolation:isolate}.theme-thumb{position:absolute;z-index:0;top:3px;left:3px;width:36px;height:32px;border-radius:999px;background:linear-gradient(145deg,#f0cbd4,#d9859a);box-shadow:0 3px 12px rgba(217,133,154,.25);transition:transform .42s cubic-bezier(.2,.85,.25,1.25),background .3s ease}.theme-toggle[data-theme="dark"] .theme-thumb{transform:translateX(40px);background:linear-gradient(145deg,#594052,#342332);box-shadow:0 3px 12px rgba(0,0,0,.22)}.theme-option{position:relative;z-index:1;width:100%;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--soft);transition:color .22s ease,transform .32s cubic-bezier(.2,.8,.2,1)}.theme-option svg{width:16px;height:16px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}.theme-option[aria-pressed="true"]{color:#321e28;transform:scale(1.04)}.theme-toggle[data-theme="dark"] #darkThemeButton[aria-pressed="true"]{color:#fff0f4}.theme-option[aria-pressed="true"] svg{transform:rotate(-12deg) scale(1.06)}
+    .hero{position:relative;isolation:isolate;min-height:245px;margin:0 0 25px;overflow:hidden;border:1px solid var(--line);border-radius:25px;background:linear-gradient(120deg,rgba(91,42,65,.96),rgba(41,24,36,.94));box-shadow:var(--shadow)}.hero.has-image{background:#21131d}.hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.88;z-index:-2}.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(20,10,16,.92) 0%,rgba(25,12,20,.72) 48%,rgba(25,12,20,.13) 100%),linear-gradient(0deg,rgba(15,8,13,.36),transparent 55%)}.hero-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:245px;width:min(680px,78%);padding:30px 34px}.hero-eyebrow{display:inline-flex;align-items:center;gap:7px;margin-bottom:12px;padding:7px 10px;border:1px solid rgba(255,255,255,.19);border-radius:999px;background:rgba(255,255,255,.10);color:#ffe7ed;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;backdrop-filter:blur(8px)}.hero-eyebrow svg{width:13px;height:13px}.hero h2{max-width:650px;margin:0;color:#fff8fa;font:600 clamp(27px,3.5vw,40px)/1.1 "Playfair Display",Georgia,serif;letter-spacing:-.035em}.hero-date{margin:13px 0 0;color:rgba(255,245,248,.9);font-size:12px;font-weight:600}.hero-details{max-width:620px;margin:10px 0 0;color:rgba(255,245,248,.82);font-size:12px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.hero-open{margin-top:17px;min-height:35px;padding:0 13px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:10px;font-weight:700;transition:background .2s,transform .2s}.hero-open:hover{transform:translateY(-1px);background:rgba(255,255,255,.2)}.hero-empty-mark{position:absolute;right:8%;top:50%;width:170px;height:170px;transform:translateY(-50%);display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(255,255,255,.055);color:rgba(255,255,255,.20)}.hero-empty-mark svg{width:74px;height:74px;stroke-width:1}
+    html[data-theme="light"] .hero{background:linear-gradient(120deg,#bd8199,#8c526d)}html[data-theme="light"] .hero::before{background:linear-gradient(90deg,rgba(78,39,55,.86) 0%,rgba(87,49,66,.65) 52%,rgba(87,49,66,.12) 100%),linear-gradient(0deg,rgba(62,34,47,.25),transparent 55%)}
+    .calendar-panel{padding:22px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,var(--surface),var(--surface-strong));backdrop-filter:blur(18px) saturate(125%);-webkit-backdrop-filter:blur(18px) saturate(125%);box-shadow:var(--shadow-soft)}
+    .calendar-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:19px}.calendar-heading{display:flex;flex-direction:column;gap:5px;min-width:0}.calendar-kicker{color:var(--rose);font-size:9px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}.calendar-month{margin:0;color:var(--text);font:600 clamp(23px,3vw,30px)/1.1 "Playfair Display",Georgia,serif;text-transform:capitalize}.calendar-controls{display:flex;align-items:center;gap:7px}.month-button,.today-button{height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft);color:var(--text);transition:background .2s,border-color .2s,transform .2s}.month-button{width:36px}.month-button svg{width:16px;height:16px}.month-button:hover,.today-button:hover{transform:translateY(-1px);border-color:rgba(217,133,154,.4);background:rgba(217,133,154,.12)}.today-button{padding:0 12px;font-size:10px;font-weight:700}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.weekday{padding:8px 3px;color:var(--soft);font-size:9px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:.12em}.day-cell{position:relative;min-width:0;min-height:112px;padding:9px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);transition:border-color .18s,background .18s,box-shadow .18s}.day-cell.is-outside{opacity:.42;background:transparent}.day-cell.is-today{border-color:rgba(217,133,154,.46);background:rgba(217,133,154,.065)}.day-cell.is-selected{border-color:rgba(217,133,154,.72);background:rgba(217,133,154,.13);box-shadow:inset 0 0 0 1px rgba(217,133,154,.15)}.day-number{width:27px;height:27px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);font-size:10px;font-weight:700}.day-cell.is-today .day-number{background:var(--rose);color:#321e28}.day-cell.is-selected .day-number{outline:1px solid var(--rose);outline-offset:2px}.day-events{display:flex;flex-direction:column;gap:4px;margin-top:6px;min-width:0}.calendar-event-chip{display:block;width:100%;overflow:hidden;padding:5px 6px;border:1px solid rgba(217,133,154,.20);border-radius:7px;background:rgba(217,133,154,.11);color:var(--text);font-size:9px;font-weight:600;text-align:left;text-overflow:ellipsis;white-space:nowrap;transition:background .18s,border-color .18s}.calendar-event-chip:hover{border-color:rgba(217,133,154,.48);background:rgba(217,133,154,.2)}.more-events{color:var(--soft);font-size:8px;padding-left:3px}
+    .selected-day-panel{display:flex;align-items:flex-start;gap:15px;margin-top:17px;padding:15px 16px;border:1px solid var(--line);border-radius:15px;background:var(--surface-soft)}.selected-day-date{flex:0 0 145px;color:var(--text);font:600 15px/1.35 "Playfair Display",Georgia,serif}.selected-day-list{display:flex;flex:1;flex-wrap:wrap;gap:7px;min-width:0}.selected-event{display:flex;align-items:center;gap:7px;max-width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-size:10px;font-weight:600;text-align:left}.selected-event:hover{border-color:rgba(217,133,154,.4)}.selected-empty{color:var(--soft);font-size:10px}
+    .mobile-agenda{display:none}.calendar-footnote{margin:13px 2px 0;color:var(--soft);font-size:9px;line-height:1.5}
+    .activity-dialog{width:min(620px,calc(100% - 28px));max-width:none;max-height:min(92vh,900px);padding:0;overflow:auto;border:1px solid var(--line);border-radius:23px;background:var(--surface-strong);color:var(--text);box-shadow:0 28px 90px rgba(0,0,0,.42);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px)}.activity-dialog::backdrop{background:rgba(8,4,8,.64);backdrop-filter:blur(5px)}.dialog-inner{padding:24px}.dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:19px}.dialog-title-wrap{min-width:0}.dialog-kicker{margin:0 0 6px;color:var(--rose);font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.dialog-title{margin:0;color:var(--text);font:600 25px/1.15 "Playfair Display",Georgia,serif}.dialog-close{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft);color:var(--text);font-size:18px;line-height:1}.dialog-close:hover{background:rgba(217,133,154,.16)}
+    .field{display:flex;flex-direction:column;gap:7px;margin-bottom:15px}.field label{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.03em}.field input,.field textarea{width:100%;min-height:43px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.10);color:var(--text);font-size:12px;outline:none}.field textarea{min-height:96px;resize:vertical;line-height:1.6}.field input:focus,.field textarea:focus{border-color:rgba(217,133,154,.55);box-shadow:0 0 0 3px rgba(217,133,154,.10)}html[data-theme="light"] .field input,html[data-theme="light"] .field textarea{background:rgba(255,255,255,.64)}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:13px}.form-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:20px}.form-button{min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft);color:var(--text);font-size:11px;font-weight:700}.form-button.primary{border-color:rgba(217,133,154,.4);background:linear-gradient(135deg,rgba(217,133,154,.30),rgba(217,133,154,.15))}.form-button:disabled{opacity:.55;cursor:wait}
+    .upload-box{position:relative;display:flex;align-items:center;gap:12px;padding:13px;border:1px dashed rgba(217,133,154,.42);border-radius:14px;background:rgba(217,133,154,.055);cursor:pointer}.upload-box:hover{background:rgba(217,133,154,.10)}.upload-box svg{width:24px;height:24px;flex:0 0 auto;color:var(--rose)}.upload-copy{display:flex;flex-direction:column;gap:4px}.upload-copy strong{font-size:11px}.upload-copy span{color:var(--soft);font-size:9px}.upload-box input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.crop-wrap{display:none;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:15px;background:var(--surface-soft)}.crop-wrap.is-visible{display:block}.crop-label{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;color:var(--muted);font-size:9px;font-weight:700}.crop-canvas-wrap{overflow:hidden;border-radius:10px;background:#160d12;touch-action:none;cursor:grab}.crop-canvas-wrap:active{cursor:grabbing}.crop-canvas{display:block;width:100%;aspect-ratio:16/9;height:auto}.crop-controls{display:flex;align-items:center;gap:12px;margin-top:10px}.crop-controls label{color:var(--soft);font-size:9px;white-space:nowrap}.crop-controls input{width:100%;accent-color:var(--rose)}.crop-hint{margin:8px 0 0;color:var(--soft);font-size:9px;line-height:1.5}
+    .error-message{display:none;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(227,154,157,.28);border-radius:10px;background:rgba(227,154,157,.09);color:var(--danger);font-size:10px;line-height:1.5}.error-message.is-visible{display:block}.success-note{display:none;margin:0 0 14px;color:var(--success);font-size:10px}.success-note.is-visible{display:block}
+    .detail-banner{display:block;width:100%;max-height:300px;aspect-ratio:16/9;object-fit:cover;border-radius:15px;border:1px solid var(--line);background:var(--surface-soft);margin:0 0 17px}.detail-date{margin:0 0 10px;color:var(--rose);font-size:10px;font-weight:800;letter-spacing:.04em}.detail-text{margin:0;color:var(--muted);font-size:12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}.detail-delete{margin-right:auto;color:var(--danger);border-color:rgba(227,154,157,.28)}
+    .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:190px;padding:28px;border:1px dashed var(--line);border-radius:17px;color:var(--soft);text-align:center}.empty-state svg{width:31px;height:31px;margin-bottom:12px;color:var(--rose);opacity:.8}.empty-state strong{margin-bottom:5px;color:var(--text);font:600 17px "Playfair Display",serif}.empty-state span{max-width:330px;font-size:10px;line-height:1.6}
+    .toast{position:fixed;z-index:120;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,18px);max-width:calc(100vw - 30px);padding:11px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface-strong);backdrop-filter:blur(18px);box-shadow:var(--shadow);color:var(--text);font-size:10px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}.toast.is-visible{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:1100px){.app-layout{width:calc(100% - 44px);grid-template-columns:220px minmax(0,1fr);gap:20px}.sidebar{padding-inline:14px}.side-link{gap:10px;padding-inline:10px}.shell{padding-top:19px}.calendar-panel{padding:18px}.day-cell{min-height:100px;padding:7px}}
+    @media(min-width:761px) and (max-width:900px){.app-layout{width:calc(100% - 32px);grid-template-columns:190px minmax(0,1fr);gap:16px}.sidebar{padding:20px 12px 14px}.sidebar-logo{width:108px;height:108px}.side-link{gap:9px;padding-inline:9px;font-size:11px}.content-toolbar{gap:10px}.page-title{font-size:clamp(22px,2.8vw,27px)}.add-activity-button{padding-inline:12px}.calendar-panel{padding:14px}.calendar-grid{gap:5px}.day-cell{min-height:92px;padding:6px}.calendar-event-chip{font-size:8px;padding:4px}}
+    @media(max-width:760px){
+      .wallpaper-landscape{display:none!important}body{background-color:#170d13;background-image:linear-gradient(158deg,#21121b 0%,#1a1018 52%,#130b11 100%);background-attachment:scroll!important}html[data-theme="light"] body{background-color:#f5eaf0;background-image:linear-gradient(158deg,#fff7fa 0%,#f6eaf0 54%,#efe0e8 100%)}
+      .app-layout{display:block;z-index:auto;width:calc(100% - 34px);min-height:0;padding:0 0 max(30px,env(safe-area-inset-bottom))}.mobile-header{position:sticky;top:0;z-index:55;width:100%;min-height:68px;display:flex;align-items:center;gap:13px;padding:10px max(17px,env(safe-area-inset-right)) 10px max(17px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+      .menu-toggle{width:43px;height:43px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-soft);color:var(--text)}.menu-toggle span{width:17px;height:1.7px;border-radius:5px;background:currentColor;transition:transform .36s cubic-bezier(.2,.8,.2,1),opacity .24s ease,width .24s ease}.menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(6.7px) rotate(45deg)}.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0;width:7px}.menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-6.7px) rotate(-45deg)}
+      .mobile-heading{display:flex;flex-direction:column;gap:3px;min-width:0}.mobile-heading-title{color:var(--text);font:600 17px/1.1 "Cinzel",Georgia,serif;letter-spacing:.055em;text-transform:uppercase}
+      .side-link-dot{display:none!important}.sidebar{position:fixed;z-index:85;top:10px;bottom:10px;left:10px;width:min(310px,calc(100vw - 48px));height:auto;min-height:0;max-height:none;padding:23px 16px 16px;border-radius:25px;transform:translate3d(calc(-100% - 28px),0,0);transition:transform .46s cubic-bezier(.16,1,.3,1),box-shadow .38s ease;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow-y:auto;box-shadow:0 22px 80px rgba(0,0,0,.32);backdrop-filter:blur(18px) saturate(125%);-webkit-backdrop-filter:blur(18px) saturate(125%)}.sidebar.is-open{transform:translate3d(0,0,0)}.sidebar-year{font-size:28px;margin-bottom:15px}.sidebar-logo{width:116px;height:116px}.side-nav{gap:6px;padding:18px 0}.side-link{min-height:46px;font-size:12px}.sidebar-bottom{padding-top:13px}
+      .mobile-scrim{position:fixed;z-index:75;inset:0;display:block;background:rgba(9,5,9,.48);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .36s cubic-bezier(.22,.8,.2,1)}.mobile-scrim.is-visible{opacity:1;pointer-events:auto}.mobile-scrim[hidden]{display:none}body.sidebar-open{overflow:hidden}
+      .shell{width:100%;max-width:none;padding:21px 0 35px}.content-toolbar{align-items:center;justify-content:space-between;gap:10px;margin:0 0 21px}.page-title{display:none}.toolbar-actions{gap:7px}.add-activity-button{min-height:37px;padding:0 12px;font-size:10px}.theme-toggle{width:79px;height:37px}.theme-thumb{width:33px;height:29px}.theme-toggle[data-theme="dark"] .theme-thumb{transform:translateX(38px)}.theme-option{height:29px}
+      .hero{min-height:260px;margin-bottom:18px;border-radius:20px}.hero-content{width:100%;min-height:260px;justify-content:flex-end;padding:22px 20px}.hero::before{background:linear-gradient(0deg,rgba(18,8,14,.92),rgba(18,8,14,.48) 60%,rgba(18,8,14,.06))}.hero-empty-mark{width:112px;height:112px;right:7%;top:35%}.hero-empty-mark svg{width:52px;height:52px}.hero h2{font-size:29px}.hero-details{-webkit-line-clamp:3}.hero-open{margin-top:12px}
+      .calendar-panel{padding:15px 13px;border-radius:19px}.calendar-head{margin-bottom:13px}.calendar-month{font-size:24px}.calendar-kicker{font-size:8px}.calendar-grid,.selected-day-panel{display:none}.mobile-agenda{display:flex;flex-direction:column;gap:9px}.agenda-row{display:grid;grid-template-columns:55px minmax(0,1fr);gap:11px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}.agenda-date{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;border:1px solid rgba(217,133,154,.20);border-radius:11px;background:rgba(217,133,154,.09)}.agenda-date strong{color:var(--text);font:600 21px/1 "Playfair Display",serif}.agenda-date span{margin-top:4px;color:var(--rose);font-size:8px;font-weight:800;text-transform:uppercase}.agenda-content{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}.agenda-event{display:flex;align-items:center;gap:9px;min-width:0;padding:3px 0;border:0;background:transparent;color:var(--text);text-align:left}.agenda-thumb{width:48px;height:43px;flex:0 0 auto;overflow:hidden;border-radius:8px;background:var(--surface);object-fit:cover}.agenda-thumb-placeholder{display:grid;place-items:center;color:var(--rose)}.agenda-thumb-placeholder svg{width:20px;height:20px}.agenda-event-name{overflow:hidden;font-size:11px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}.agenda-event-details{display:-webkit-box;overflow:hidden;color:var(--soft);font-size:9px;line-height:1.4;-webkit-line-clamp:2;-webkit-box-orient:vertical}.agenda-empty{padding:25px 13px}.calendar-footnote{margin-top:11px}
+      .dialog-inner{padding:19px}.activity-dialog{width:calc(100% - 20px);max-height:calc(100dvh - 20px);border-radius:20px}.dialog-title{font-size:23px}.form-row{grid-template-columns:1fr;gap:0}.field{margin-bottom:13px}.field textarea{min-height:85px}.form-actions{position:sticky;bottom:-19px;margin:17px -19px -19px;padding:12px 19px max(12px,env(safe-area-inset-bottom));background:var(--surface-strong);border-top:1px solid var(--line)}.crop-controls{gap:8px}.crop-controls label{font-size:8px}
+    }
+    @media(max-width:420px){.admin-badge{display:none!important}.app-layout{width:calc(100% - 26px)}.mobile-header{min-height:63px}.menu-toggle{width:40px;height:40px}.mobile-heading-title{font-size:16px}.content-toolbar{gap:7px}.add-activity-button{padding:0 10px;gap:6px;font-size:9px}.add-activity-button svg{width:14px}.theme-toggle{width:74px;height:35px}.theme-thumb{width:31px;height:27px}.theme-toggle[data-theme="dark"] .theme-thumb{transform:translateX(35px)}.theme-option{height:27px}.hero{min-height:245px}.hero-content{min-height:245px;padding:19px 16px}.hero h2{font-size:26px}.calendar-panel{padding:13px 11px}.today-button{padding:0 9px;font-size:9px}.month-button{width:33px;height:34px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+  </style>
+</head>
+<body>
+  <div class="wallpaper-landscape" aria-hidden="true">
+    <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="ridgeBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--landscape-1)" stop-opacity=".18"/><stop offset=".55" stop-color="var(--landscape-2)" stop-opacity=".27"/><stop offset="1" stop-color="var(--landscape-4)" stop-opacity=".34"/></linearGradient>
+        <linearGradient id="ridgeMid" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="var(--landscape-2)" stop-opacity=".25"/><stop offset=".65" stop-color="var(--landscape-1)" stop-opacity=".43"/><stop offset="1" stop-color="var(--landscape-3)" stop-opacity=".48"/></linearGradient>
+        <linearGradient id="ridgeFront" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="var(--landscape-3)" stop-opacity=".5"/><stop offset=".5" stop-color="var(--landscape-1)" stop-opacity=".46"/><stop offset="1" stop-color="var(--landscape-4)" stop-opacity=".62"/></linearGradient>
+        <radialGradient id="landGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="var(--landscape-glow)" stop-opacity=".19"/><stop offset="1" stop-color="var(--landscape-glow)" stop-opacity="0"/></radialGradient>
+      </defs>
+      <ellipse cx="1290" cy="260" rx="440" ry="300" fill="url(#landGlow)"/><ellipse cx="180" cy="690" rx="430" ry="300" fill="url(#landGlow)" opacity=".62"/>
+      <path d="M0 565 C170 475 282 565 420 520 C585 465 650 355 824 425 C982 489 1056 545 1218 465 C1370 390 1480 405 1600 350 L1600 1000 L0 1000Z" fill="url(#ridgeBack)"/>
+      <path d="M0 690 C155 580 296 640 448 602 C615 560 690 485 830 528 C1010 583 1088 690 1260 603 C1412 527 1512 545 1600 505 L1600 1000 L0 1000Z" fill="url(#ridgeMid)"/>
+      <path d="M0 795 C178 700 300 755 455 724 C640 686 725 614 910 665 C1080 712 1160 798 1330 735 C1445 693 1528 702 1600 680 L1600 1000 L0 1000Z" fill="url(#ridgeFront)"/>
+      <path d="M0 880 C180 810 345 837 508 806 C710 768 820 737 1000 790 C1184 844 1296 880 1458 834 C1512 819 1560 818 1600 808 L1600 1000 L0 1000Z" fill="var(--landscape-4)" opacity=".22"/>
+      <path class="landscape-outline" d="M0 565 C170 475 282 565 420 520 C585 465 650 355 824 425 C982 489 1056 545 1218 465 C1370 390 1480 405 1600 350"/><path class="landscape-outline" d="M0 690 C155 580 296 640 448 602 C615 560 690 485 830 528 C1010 583 1088 690 1260 603 C1412 527 1512 545 1600 505" opacity=".72"/>
+    </svg>
+  </div>
+  <div class="mobile-scrim" id="mobileScrim" hidden></div>
+  <header class="mobile-header">
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
+    <div class="mobile-heading"><span class="mobile-heading-title">Actividades</span></div>
+  </header>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+      <div class="sidebar-top"><div class="sidebar-year" id="currentYearLabel">2026</div><div class="sidebar-brand"><img class="sidebar-logo" src="/oraciones/logo.png" alt="Logo circular de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high"></div></div>
+      <nav class="side-nav" aria-label="Secciones">
+        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Inicio</span></a>
+        <a class="side-link" href="/oraciones/view.html" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 5.8a5.1 5.1 0 0 0-7.2 0L12 7l-1.2-1.2a5.1 5.1 0 0 0-7.2 7.2l1.2 1.2L12 21l7.2-6.8 1.2-1.2a5.1 5.1 0 0 0 0-7.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Oraciones</span></a>
+        <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/sala"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 10 5.5-3v10l-5.5-3M8 10.2h2.5M9.25 8.95v2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Meet Sala</span></a>
+        <a class="side-link" href="https://xplary.github.io/cultos-en-vivo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="2" stroke="currentColor" stroke-width="1.7"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>En vivo</span></a>
+        <a class="side-link is-active" href="/oraciones/actividades.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 2.5v4M16.5 2.5v4M3 9h18M8 14h3m-3 3h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="m15 14 1.5 1.5L19 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Actividades</span><b class="side-link-dot"></b></a>
+        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.7" stroke="currentColor" stroke-width="1.7"/><path d="m4.5 7 7.5 5.7L19.5 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Contacto</span></a>
+      </nav>
+      <div class="sidebar-bottom">Diseñado por Asoc. Jóvenes de la Iglesia</div>
+    </aside>
+
+    <main class="shell" id="actividades">
+      <div class="content-toolbar">
+        <h1 class="page-title">Actividades</h1>
+        <div class="toolbar-actions">
+          <span class="admin-badge" id="adminBadge"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Administración</span>
+          <button class="add-activity-button" id="addActivityButton" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Agregar actividad</span></button>
+          <div class="theme-toggle" id="themeToggle" data-theme="dark" role="group" aria-label="Cambiar apariencia"><span class="theme-thumb" aria-hidden="true"></span>
+            <button class="theme-option" id="lightThemeButton" type="button" aria-label="Activar modo claro" aria-pressed="false" title="Modo claro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.7" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+            <button class="theme-option" id="darkThemeButton" type="button" aria-label="Activar modo oscuro" aria-pressed="true" title="Modo oscuro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.3 15.4A8.6 8.6 0 0 1 8.6 3.7 8.7 8.7 0 1 0 20.3 15.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <section class="hero" id="upcomingHero" aria-label="Próxima actividad">
+        <div class="hero-content"><span class="hero-eyebrow" id="heroEyebrow"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7.5 3v3m9-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="heroEyebrowText">Próxima actividad</span></span><h2 id="heroTitle">Preparando nuestro calendario</h2><p class="hero-date" id="heroDate">Conectando con la comunidad…</p><p class="hero-details" id="heroDetails">Aquí destacaremos la actividad más próxima.</p><button class="hero-open" id="heroOpenButton" type="button" hidden>Ver actividad</button></div>
+        <div class="hero-empty-mark" id="heroEmptyMark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="17" rx="3" stroke="currentColor"/><path d="M7.5 2.5v4M16.5 2.5v4M3 9h18M8 14h3m-3 3h7" stroke="currentColor" stroke-linecap="round"/></svg></div>
+      </section>
+
+      <section class="calendar-panel" aria-label="Calendario de actividades">
+        <div class="calendar-head"><div class="calendar-heading"><span class="calendar-kicker">Agenda de la iglesia</span><h2 class="calendar-month" id="calendarMonthTitle">Mes</h2></div><div class="calendar-controls"><button class="month-button" id="previousMonthButton" type="button" aria-label="Mes anterior"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="today-button" id="todayButton" type="button">Hoy</button><button class="month-button" id="nextMonthButton" type="button" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+        <div class="calendar-grid" id="calendarGrid" aria-label="Días del mes"></div>
+        <div class="selected-day-panel" id="selectedDayPanel"><div class="selected-day-date" id="selectedDayDate"></div><div class="selected-day-list" id="selectedDayList"></div></div>
+        <div class="mobile-agenda" id="mobileAgenda"></div>
+        <p class="calendar-footnote">Selecciona un día para ver sus actividades. Toca una actividad para consultar todos sus detalles.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="activity-dialog" id="passwordDialog" aria-labelledby="passwordTitle"><div class="dialog-inner">
+    <div class="dialog-head"><div class="dialog-title-wrap"><p class="dialog-kicker">Acceso de administración</p><h2 class="dialog-title" id="passwordTitle">Ingresa tu contraseña</h2></div><button class="dialog-close" type="button" data-close-dialog="passwordDialog" aria-label="Cerrar">×</button></div>
+    <p style="margin:0 0 17px;color:var(--muted);font-size:11px;line-height:1.65">Este acceso permite habilitar las herramientas para publicar actividades.</p>
+    <form id="passwordForm"><div class="field"><label for="adminPasswordInput">Contraseña</label><input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Escribe tu contraseña" required></div><p class="error-message" id="passwordError" role="alert"></p><div class="form-actions"><button class="form-button" type="button" data-close-dialog="passwordDialog">Cancelar</button><button class="form-button primary" type="submit">Desbloquear</button></div></form>
+  </div></dialog>
+
+  <dialog class="activity-dialog" id="activityFormDialog" aria-labelledby="activityFormTitle"><div class="dialog-inner">
+    <div class="dialog-head"><div class="dialog-title-wrap"><p class="dialog-kicker">Panel de administración</p><h2 class="dialog-title" id="activityFormTitle">Agregar actividad</h2></div><button class="dialog-close" type="button" data-close-dialog="activityFormDialog" aria-label="Cerrar">×</button></div>
+    <form id="activityForm">
+      <div class="field"><label for="activityName">Nombre de la actividad *</label><input id="activityName" name="name" type="text" maxlength="100" placeholder="Ej. Culto de jóvenes" required></div>
+      <div class="form-row"><div class="field"><label for="activityDate">Fecha de la actividad *</label><input id="activityDate" name="date" type="date" required></div><div class="field"><label for="activityImage">Banner de la actividad</label><label class="upload-box" for="activityImage"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="upload-copy"><strong>Elegir imagen</strong><span>Se ajustará a formato horizontal 16:9</span></span><input id="activityImage" type="file" accept="image/*"></label></div></div>
+      <div class="crop-wrap" id="cropWrap"><div class="crop-label"><span>Ajusta el encuadre del banner</span><span>16:9</span></div><div class="crop-canvas-wrap" id="cropCanvasWrap"><canvas class="crop-canvas" id="cropCanvas" aria-label="Arrastra para ajustar el recorte"></canvas></div><div class="crop-controls"><label for="cropZoom">Zoom</label><input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1"></div><p class="crop-hint">Arrastra la imagen para centrarla y usa el control para acercar o alejar.</p></div>
+      <div class="field" style="margin-top:15px"><label for="activityDetails">Detalles de la actividad</label><textarea id="activityDetails" name="details" maxlength="2000" placeholder="Escribe información, indicaciones o detalles importantes…"></textarea></div>
+      <p class="error-message" id="formError" role="alert"></p><p class="success-note" id="formSuccess"></p>
+      <div class="form-actions"><button class="form-button" type="button" data-close-dialog="activityFormDialog">Cancelar</button><button class="form-button primary" id="saveActivityButton" type="submit">Guardar actividad</button></div>
+    </form>
+  </div></dialog>
+
+  <dialog class="activity-dialog" id="activityDetailDialog" aria-labelledby="detailTitle"><div class="dialog-inner">
+    <div class="dialog-head"><div class="dialog-title-wrap"><p class="dialog-kicker">Actividad de la comunidad</p><h2 class="dialog-title" id="detailTitle">Actividad</h2></div><button class="dialog-close" type="button" data-close-dialog="activityDetailDialog" aria-label="Cerrar">×</button></div>
+    <img class="detail-banner" id="detailBanner" alt="Banner de la actividad" hidden><p class="detail-date" id="detailDate"></p><p class="detail-text" id="detailText"></p>
+    <div class="form-actions"><button class="form-button detail-delete" id="deleteActivityButton" type="button" hidden>Eliminar actividad</button><button class="form-button primary" type="button" data-close-dialog="activityDetailDialog">Cerrar</button></div>
+  </div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script>
+    'use strict';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
+      authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
+      databaseURL: "https://ieb-cuerpo-de-cristo-default-rtdb.firebaseio.com",
+      projectId: "ieb-cuerpo-de-cristo",
+      messagingSenderId: "646069016767",
+      appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
+      measurementId: "G-PC8VKZ9DKG"
+    };
+
+    // Cambia esta clave por una propia antes de publicar. Esta comprobación solo protege la interfaz del navegador.
+    const ADMIN_PASSWORD = 'CambiarClave2026!';
+    const ADMIN_SESSION_KEY = 'cuerpo-cristo-actividades-admin';
+
+    const $ = id => document.getElementById(id);
+    const themeToggle = $('themeToggle');
+    const lightThemeButton = $('lightThemeButton');
+    const darkThemeButton = $('darkThemeButton');
+    const sidebar = $('sidebar');
+    const menuToggle = $('menuToggle');
+    const mobileScrim = $('mobileScrim');
+    const passwordDialog = $('passwordDialog');
+    const passwordForm = $('passwordForm');
+    const passwordInput = $('adminPasswordInput');
+    const passwordError = $('passwordError');
+    const addActivityButton = $('addActivityButton');
+    const adminBadge = $('adminBadge');
+    const activityFormDialog = $('activityFormDialog');
+    const activityForm = $('activityForm');
+    const activityNameInput = $('activityName');
+    const activityDateInput = $('activityDate');
+    const activityDetailsInput = $('activityDetails');
+    const activityImageInput = $('activityImage');
+    const cropWrap = $('cropWrap');
+    const cropCanvas = $('cropCanvas');
+    const cropCanvasWrap = $('cropCanvasWrap');
+    const cropZoom = $('cropZoom');
+    const formError = $('formError');
+    const saveActivityButton = $('saveActivityButton');
+    const activityDetailDialog = $('activityDetailDialog');
+    const deleteActivityButton = $('deleteActivityButton');
+    const toast = $('toast');
+
+    let db = null;
+    let activitiesRef = null;
+    let activitiesListener = null;
+    let activities = [];
+    let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    let selectedDate = dateKey(new Date());
+    let selectedActivityId = null;
+    let toastTimer = null;
+    let cropImage = null;
+    let cropZoomValue = 1;
+    let cropPan = { x: 0, y: 0 };
+    let cropDrag = null;
+    let cropObjectUrl = null;
+
+    function dateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function parseDateKey(key) {
+      const [year, month, day] = String(key).split('-').map(Number);
+      return new Date(year, month - 1, day, 12, 0, 0, 0);
+    }
+    function formatDate(key, options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) {
+      return new Intl.DateTimeFormat('es-PE', options).format(parseDateKey(key));
+    }
+    function capitalize(text) { return text ? text.charAt(0).toLocaleUpperCase('es') + text.slice(1) : text; }
+    function setTheme(theme, persist = true) {
+      const selected = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = selected;
+      themeToggle.dataset.theme = selected;
+      lightThemeButton.setAttribute('aria-pressed', String(selected === 'light'));
+      darkThemeButton.setAttribute('aria-pressed', String(selected === 'dark'));
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = selected === 'light' ? '#f3e8ed' : '#170d12';
+      if (persist) { try { localStorage.setItem('view-theme', selected); } catch (_) {} }
+    }
+    function setupTheme() {
+      let saved = 'dark';
+      try { saved = localStorage.getItem('view-theme') || 'dark'; } catch (_) {}
+      setTheme(saved, false);
+      lightThemeButton.addEventListener('click', () => setTheme('light'));
+      darkThemeButton.addEventListener('click', () => setTheme('dark'));
+    }
+    function setSidebarOpen(open) {
+      const value = Boolean(open);
+      sidebar.classList.toggle('is-open', value);
+      mobileScrim.classList.toggle('is-visible', value);
+      mobileScrim.hidden = !value;
+      menuToggle.setAttribute('aria-expanded', String(value));
+      menuToggle.setAttribute('aria-label', value ? 'Cerrar menú' : 'Abrir menú');
+      document.body.classList.toggle('sidebar-open', value);
+    }
+    function setupSidebar() {
+      $('currentYearLabel').textContent = String(new Date().getFullYear());
+      menuToggle.addEventListener('click', () => setSidebarOpen(!sidebar.classList.contains('is-open')));
+      mobileScrim.addEventListener('click', () => setSidebarOpen(false));
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && sidebar.classList.contains('is-open')) setSidebarOpen(false);
+      });
+      sidebar.querySelectorAll('[data-placeholder-link]').forEach(link => link.addEventListener('click', event => {
+        if (link.getAttribute('href') === '#') event.preventDefault();
+        setSidebarOpen(false);
+      }));
+      window.addEventListener('resize', () => { if (window.innerWidth > 760) setSidebarOpen(false); });
+    }
+    function isAdmin() {
+      try { return localStorage.getItem(ADMIN_SESSION_KEY) === 'true'; } catch (_) { return false; }
+    }
+    function refreshAdminUI() { adminBadge.classList.toggle('is-visible', isAdmin()); }
+    function showDialog(dialog) {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
+    function closeDialog(dialog) {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    }
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
+    }
+    document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => closeDialog($(button.dataset.closeDialog))));
+    [passwordDialog, activityFormDialog, activityDetailDialog].forEach(dialog => dialog.addEventListener('click', event => {
+      if (event.target === dialog) closeDialog(dialog);
+    }));
+
+    addActivityButton.addEventListener('click', () => {
+      if (isAdmin()) openActivityForm();
+      else {
+        passwordInput.value = '';
+        passwordError.textContent = '';
+        passwordError.classList.remove('is-visible');
+        showDialog(passwordDialog);
+        setTimeout(() => passwordInput.focus(), 80);
+      }
+    });
+    passwordForm.addEventListener('submit', event => {
+      event.preventDefault();
+      if (passwordInput.value !== ADMIN_PASSWORD) {
+        passwordError.textContent = 'La contraseña no es correcta. Inténtalo nuevamente.';
+        passwordError.classList.add('is-visible');
+        passwordInput.select();
+        return;
+      }
+      try { localStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch (_) {}
+      refreshAdminUI();
+      closeDialog(passwordDialog);
+      showToast('Acceso habilitado. Pulsa “Agregar actividad” nuevamente.');
+    });
+
+    function openActivityForm() {
+      activityForm.reset();
+      activityDateInput.value = dateKey(new Date());
+      formError.textContent = '';
+      formError.classList.remove('is-visible');
+      $('formSuccess').classList.remove('is-visible');
+      cropWrap.classList.remove('is-visible');
+      cropImage = null;
+      cropZoomValue = 1;
+      cropPan = { x: 0, y: 0 };
+      cropZoom.value = '1';
+      if (cropObjectUrl) { URL.revokeObjectURL(cropObjectUrl); cropObjectUrl = null; }
+      showDialog(activityFormDialog);
+      setTimeout(() => activityNameInput.focus(), 80);
+    }
+
+    function getCropMetrics() {
+      const rect = cropCanvas.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const height = width * 9 / 16;
+      const baseScale = Math.max(width / cropImage.naturalWidth, height / cropImage.naturalHeight);
+      const scale = baseScale * cropZoomValue;
+      const imageWidth = cropImage.naturalWidth * scale;
+      const imageHeight = cropImage.naturalHeight * scale;
+      const maxX = Math.max(0, (imageWidth - width) / 2);
+      const maxY = Math.max(0, (imageHeight - height) / 2);
+      cropPan.x = Math.min(maxX, Math.max(-maxX, cropPan.x));
+      cropPan.y = Math.min(maxY, Math.max(-maxY, cropPan.y));
+      return { width, height, scale, imageWidth, imageHeight };
+    }
+    function drawCrop() {
+      if (!cropImage) return;
+      const rect = cropCanvas.getBoundingClientRect();
+      const cssWidth = Math.max(1, rect.width);
+      const cssHeight = cssWidth * 9 / 16;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cropCanvas.width = Math.round(cssWidth * dpr);
+      cropCanvas.height = Math.round(cssHeight * dpr);
+      const ctx = cropCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+      const metrics = getCropMetrics();
+      ctx.drawImage(cropImage, (cssWidth - metrics.imageWidth) / 2 + cropPan.x, (cssHeight - metrics.imageHeight) / 2 + cropPan.y, metrics.imageWidth, metrics.imageHeight);
+    }
+    activityImageInput.addEventListener('change', () => {
+      const file = activityImageInput.files && activityImageInput.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showFormError('Selecciona un archivo de imagen válido.'); return; }
+      if (file.size > 15 * 1024 * 1024) { showFormError('La imagen supera 15 MB. Elige una imagen más ligera.'); activityImageInput.value = ''; return; }
+      if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
+      cropObjectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        cropImage = img;
+        cropZoomValue = 1;
+        cropPan = { x: 0, y: 0 };
+        cropZoom.value = '1';
+        cropWrap.classList.add('is-visible');
+        requestAnimationFrame(drawCrop);
+      };
+      img.onerror = () => showFormError('No se pudo abrir la imagen. Prueba con otro archivo.');
+      img.src = cropObjectUrl;
+    });
+    cropZoom.addEventListener('input', () => { cropZoomValue = Number(cropZoom.value) || 1; drawCrop(); });
+    cropCanvas.addEventListener('pointerdown', event => {
+      if (!cropImage) return;
+      cropCanvas.setPointerCapture(event.pointerId);
+      cropDrag = { x: event.clientX, y: event.clientY, panX: cropPan.x, panY: cropPan.y };
+    });
+    cropCanvas.addEventListener('pointermove', event => {
+      if (!cropDrag) return;
+      cropPan.x = cropDrag.panX + event.clientX - cropDrag.x;
+      cropPan.y = cropDrag.panY + event.clientY - cropDrag.y;
+      drawCrop();
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => cropCanvas.addEventListener(name, () => { cropDrag = null; }));
+    if ('ResizeObserver' in window) new ResizeObserver(() => { if (cropImage) drawCrop(); }).observe(cropCanvasWrap);
+
+    function showFormError(message) { formError.textContent = message; formError.classList.add('is-visible'); }
+    function createBannerData() {
+      if (!cropImage) return Promise.resolve('');
+      const outputWidth = 1200;
+      const outputHeight = 675;
+      const rect = cropCanvas.getBoundingClientRect();
+      const metrics = getCropMetrics();
+      const ratio = outputWidth / metrics.width;
+      const scale = metrics.scale * ratio;
+      const drawWidth = cropImage.naturalWidth * scale;
+      const drawHeight = cropImage.naturalHeight * scale;
+      const output = document.createElement('canvas');
+      output.width = outputWidth;
+      output.height = outputHeight;
+      const ctx = output.getContext('2d');
+      ctx.fillStyle = '#241522';
+      ctx.fillRect(0, 0, outputWidth, outputHeight);
+      ctx.drawImage(cropImage,
+        (outputWidth - drawWidth) / 2 + cropPan.x * ratio,
+        (outputHeight - drawHeight) / 2 + cropPan.y * ratio,
+        drawWidth, drawHeight);
+      let data = output.toDataURL('image/webp', 0.78);
+      if (!data.startsWith('data:image/webp')) data = output.toDataURL('image/jpeg', 0.76);
+      if (data.length > 1_250_000) {
+        const smaller = document.createElement('canvas');
+        smaller.width = 900; smaller.height = 506;
+        const smallCtx = smaller.getContext('2d');
+        smallCtx.drawImage(output, 0, 0, smaller.width, smaller.height);
+        data = smaller.toDataURL('image/jpeg', 0.68);
+      }
+      return Promise.resolve(data);
+    }
+    activityForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!isAdmin()) { closeDialog(activityFormDialog); showDialog(passwordDialog); return; }
+      if (!db) { showFormError('No hay conexión con Firebase.'); return; }
+      const name = activityNameInput.value.trim();
+      const date = activityDateInput.value;
+      const details = activityDetailsInput.value.trim();
+      if (!name || !date) { showFormError('Completa el nombre y la fecha de la actividad.'); return; }
+      if (date < '2000-01-01' || date > '2100-12-31') { showFormError('Selecciona una fecha válida.'); return; }
+      saveActivityButton.disabled = true;
+      saveActivityButton.textContent = 'Guardando…';
+      formError.classList.remove('is-visible');
+      try {
+        const banner = await createBannerData();
+        const ref = db.ref('actividades').push();
+        await ref.set({ name, date, details, banner, createdAt: Date.now() });
+        closeDialog(activityFormDialog);
+        showToast('La actividad se publicó correctamente.');
+        const activityMonth = parseDateKey(date);
+        currentMonth = new Date(activityMonth.getFullYear(), activityMonth.getMonth(), 1);
+        selectedDate = date;
+        renderCalendar();
+      } catch (error) {
+        console.error('Error guardando actividad:', error);
+        showFormError(error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite escribir en /actividades. Revisa las reglas de la base de datos.' : 'No se pudo guardar. Comprueba tu conexión y vuelve a intentarlo.');
+      } finally {
+        saveActivityButton.disabled = false;
+        saveActivityButton.textContent = 'Guardar actividad';
+      }
+    });
+
+    function getActivityDateKey(activity) {
+      if (typeof activity.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(activity.date)) return activity.date;
+      return '';
+    }
+    function sortedActivities(list = activities) {
+      return [...list].filter(item => getActivityDateKey(item)).sort((a, b) => getActivityDateKey(a).localeCompare(getActivityDateKey(b)) || Number(a.createdAt || 0) - Number(b.createdAt || 0));
+    }
+    function eventsForDate(key) { return sortedActivities().filter(activity => getActivityDateKey(activity) === key); }
+    function createEmptyState(title, message) {
+      const div = document.createElement('div'); div.className = 'empty-state';
+      div.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 2.5v4M16.5 2.5v4M3 9h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+      const strong = document.createElement('strong'); strong.textContent = title;
+      const span = document.createElement('span'); span.textContent = message;
+      div.append(strong, span); return div;
+    }
+    function renderHero() {
+      const today = dateKey(new Date());
+      const next = sortedActivities().find(activity => getActivityDateKey(activity) >= today);
+      const hero = $('upcomingHero');
+      const image = $('heroImage');
+      if (image) image.remove();
+      const openButton = $('heroOpenButton');
+      const mark = $('heroEmptyMark');
+      if (!next) {
+        $('heroEyebrowText').textContent = 'Próxima actividad';
+        $('heroTitle').textContent = activities.length ? 'No hay próximas actividades' : 'Tu calendario empieza aquí';
+        $('heroDate').textContent = activities.length ? 'Las actividades anteriores están disponibles en el calendario.' : 'Pronto compartiremos nuevos encuentros de nuestra comunidad.';
+        $('heroDetails').textContent = activities.length ? 'Explora los meses anteriores para consultar las actividades realizadas.' : 'Aquí destacaremos la actividad más próxima, con su banner y todos los detalles.';
+        openButton.hidden = true; mark.hidden = false; hero.classList.remove('has-image');
+        hero.style.backgroundImage = '';
+        return;
+      }
+      $('heroEyebrowText').textContent = 'Próxima actividad';
+      $('heroTitle').textContent = next.name || 'Actividad de la iglesia';
+      $('heroDate').textContent = capitalize(formatDate(next.date));
+      $('heroDetails').textContent = next.details || 'Te esperamos para compartir este momento como comunidad.';
+      openButton.hidden = false; openButton.onclick = () => openActivityDetail(next.id);
+      mark.hidden = Boolean(next.banner);
+      hero.classList.toggle('has-image', Boolean(next.banner));
+      if (next.banner) {
+        const img = document.createElement('img'); img.className = 'hero-image'; img.id = 'heroImage'; img.src = next.banner; img.alt = ''; img.loading = 'lazy';
+        hero.prepend(img);
+      }
+    }
+    function renderCalendar() {
+      $('calendarMonthTitle').textContent = capitalize(new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(currentMonth));
+      const grid = $('calendarGrid');
+      grid.replaceChildren();
+      const weekdays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      weekdays.forEach(day => { const el = document.createElement('div'); el.className = 'weekday'; el.textContent = day; grid.append(el); });
+      const year = currentMonth.getFullYear();
+      const month = currentMonth.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      const todayKey = dateKey(new Date());
+      for (let index = 0; index < totalCells; index++) {
+        const dayDate = new Date(year, month, index - firstDay + 1, 12);
+        const key = dateKey(dayDate);
+        const cell = document.createElement('article');
+        cell.className = 'day-cell';
+        if (dayDate.getMonth() !== month) cell.classList.add('is-outside');
+        if (key === todayKey) cell.classList.add('is-today');
+        if (key === selectedDate) cell.classList.add('is-selected');
+        const number = document.createElement('button'); number.className = 'day-number'; number.type = 'button'; number.textContent = String(dayDate.getDate()); number.setAttribute('aria-label', capitalize(formatDate(key, { weekday:'long', day:'numeric', month:'long', year:'numeric' })));
+        number.addEventListener('click', () => { selectedDate = key; renderCalendar(); });
+        cell.append(number);
+        const eventWrap = document.createElement('div'); eventWrap.className = 'day-events';
+        const dayEvents = eventsForDate(key);
+        dayEvents.slice(0, 2).forEach(activity => {
+          const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'calendar-event-chip'; chip.textContent = activity.name || 'Actividad'; chip.title = activity.name || 'Actividad';
+          chip.addEventListener('click', () => openActivityDetail(activity.id)); eventWrap.append(chip);
+        });
+        if (dayEvents.length > 2) { const more = document.createElement('span'); more.className = 'more-events'; more.textContent = `+${dayEvents.length - 2} más`; eventWrap.append(more); }
+        cell.append(eventWrap); grid.append(cell);
+      }
+      $('selectedDayDate').textContent = capitalize(formatDate(selectedDate, { weekday:'long', day:'numeric', month:'long' }));
+      const selectedList = $('selectedDayList'); selectedList.replaceChildren();
+      const selectedEvents = eventsForDate(selectedDate);
+      if (!selectedEvents.length) { const empty = document.createElement('span'); empty.className = 'selected-empty'; empty.textContent = 'No hay actividades programadas para este día.'; selectedList.append(empty); }
+      else selectedEvents.forEach(activity => { const button = document.createElement('button'); button.type = 'button'; button.className = 'selected-event'; button.textContent = activity.name; button.addEventListener('click', () => openActivityDetail(activity.id)); selectedList.append(button); });
+      renderMobileAgenda();
+      renderHero();
+    }
+    function renderMobileAgenda() {
+      const agenda = $('mobileAgenda'); agenda.replaceChildren();
+      const year = currentMonth.getFullYear(); const month = currentMonth.getMonth();
+      const monthEvents = sortedActivities().filter(item => { const d = parseDateKey(item.date); return d.getFullYear() === year && d.getMonth() === month; });
+      if (!monthEvents.length) { agenda.append(createEmptyState('Mes sin actividades', 'Todavía no hay actividades publicadas para este mes. Cuando se agregue una, aparecerá aquí.')); return; }
+      const byDate = new Map();
+      monthEvents.forEach(activity => { const key = activity.date; if (!byDate.has(key)) byDate.set(key, []); byDate.get(key).push(activity); });
+      byDate.forEach((items, key) => {
+        const row = document.createElement('article'); row.className = 'agenda-row';
+        const date = parseDateKey(key); const dateBox = document.createElement('div'); dateBox.className = 'agenda-date';
+        const day = document.createElement('strong'); day.textContent = String(date.getDate());
+        const weekday = document.createElement('span'); weekday.textContent = new Intl.DateTimeFormat('es-PE', { weekday:'short' }).format(date).replace('.', ''); dateBox.append(day, weekday);
+        const content = document.createElement('div'); content.className = 'agenda-content';
+        items.forEach(activity => {
+          const button = document.createElement('button'); button.type = 'button'; button.className = 'agenda-event'; button.addEventListener('click', () => openActivityDetail(activity.id));
+          if (activity.banner) { const img = document.createElement('img'); img.className = 'agenda-thumb'; img.src = activity.banner; img.alt = ''; img.loading = 'lazy'; button.append(img); }
+          else { const placeholder = document.createElement('span'); placeholder.className = 'agenda-thumb agenda-thumb-placeholder'; placeholder.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 2.5v4M16.5 2.5v4M3 9h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'; button.append(placeholder); }
+          const copy = document.createElement('span'); copy.style.minWidth = '0';
+          const name = document.createElement('span'); name.className = 'agenda-event-name'; name.textContent = activity.name || 'Actividad';
+          const detail = document.createElement('span'); detail.className = 'agenda-event-details'; detail.textContent = activity.details || 'Toca para ver los detalles.';
+          copy.append(name, detail); button.append(copy); content.append(button);
+        });
+        row.append(dateBox, content); agenda.append(row);
+      });
+    }
+    function openActivityDetail(id) {
+      const activity = activities.find(item => item.id === id);
+      if (!activity) return;
+      selectedActivityId = id;
+      $('detailTitle').textContent = activity.name || 'Actividad';
+      $('detailDate').textContent = capitalize(formatDate(activity.date));
+      $('detailText').textContent = activity.details || 'No se agregaron detalles para esta actividad.';
+      const banner = $('detailBanner');
+      if (activity.banner) { banner.src = activity.banner; banner.hidden = false; } else { banner.removeAttribute('src'); banner.hidden = true; }
+      deleteActivityButton.hidden = !isAdmin();
+      showDialog(activityDetailDialog);
+    }
+    deleteActivityButton.addEventListener('click', async () => {
+      if (!isAdmin() || !selectedActivityId || !db) return;
+      const activity = activities.find(item => item.id === selectedActivityId);
+      if (!activity) return;
+      if (!window.confirm(`¿Eliminar “${activity.name}”? Esta acción no se puede deshacer.`)) return;
+      deleteActivityButton.disabled = true;
+      try {
+        await db.ref(`actividades/${selectedActivityId}`).remove();
+        closeDialog(activityDetailDialog);
+        showToast('Actividad eliminada.');
+      } catch (error) {
+        console.error('Error eliminando actividad:', error);
+        showToast(error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite eliminar actividades.' : 'No se pudo eliminar la actividad.');
+      } finally { deleteActivityButton.disabled = false; }
+    });
+
+    $('previousMonthButton').addEventListener('click', () => { currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1); selectedDate = dateKey(currentMonth); renderCalendar(); });
+    $('nextMonthButton').addEventListener('click', () => { currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1); selectedDate = dateKey(currentMonth); renderCalendar(); });
+    $('todayButton').addEventListener('click', () => { const now = new Date(); currentMonth = new Date(now.getFullYear(), now.getMonth(), 1); selectedDate = dateKey(now); renderCalendar(); });
+
+    function startActivitiesListener() {
+      const loading = createEmptyState('Cargando actividades', 'Conectando con el calendario de la iglesia…');
+      $('calendarGrid').append(loading);
+      activitiesRef = db.ref('actividades');
+      activitiesListener = snapshot => {
+        const raw = snapshot.val() || {};
+        activities = Object.entries(raw).map(([id, value]) => ({ id, ...(value || {}) })).filter(item => getActivityDateKey(item) && typeof item.name === 'string');
+        renderCalendar();
+      };
+      activitiesRef.on('value', activitiesListener, error => {
+        console.error('Error leyendo actividades:', error);
+        $('calendarGrid').replaceChildren(createEmptyState('No se pudo cargar el calendario', error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite leer la ruta /actividades. Revisa sus reglas.' : 'Comprueba tu conexión e inténtalo nuevamente.'));
+        $('mobileAgenda').replaceChildren(createEmptyState('Sin conexión', 'No fue posible cargar las actividades.'));
+      });
+    }
+
+    setupTheme();
+    setupSidebar();
+    refreshAdminUI();
+    renderCalendar();
+    try {
+      if (!window.firebase) throw new Error('Firebase no se ha cargado.');
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      startActivitiesListener();
+    } catch (error) {
+      console.error('No se pudo iniciar Firebase:', error);
+      $('calendarGrid').replaceChildren(createEmptyState('No se pudo conectar', 'Comprueba la configuración de Firebase y vuelve a cargar la página.'));
+      $('mobileAgenda').replaceChildren(createEmptyState('No se pudo conectar', 'Comprueba la configuración de Firebase.'));
+    }
+    window.addEventListener('beforeunload', () => { if (activitiesRef && activitiesListener) activitiesRef.off('value', activitiesListener); if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl); });
+  </script>
+</body>
+</html>
