@@ -3,1095 +3,243 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10090e">
+  <meta name="theme-color" content="#170d12">
   <meta name="description" content="Oraciones recibidas · Cuerpo de Cristo">
   <title>Oraciones · Cuerpo de Cristo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
-      --sidebar-w: 248px;
-
-      /* Paleta Liquid Glass oscura (igual a la referencia) */
-      --bg: #10090e;
-      --window-sidebar: rgba(255, 255, 255, .075);
-      --window-main: rgba(14, 17, 24, .52);
-      --surface: rgba(255, 255, 255, .065);
-      --surface-strong: rgba(20, 23, 31, .84);
-      --surface-soft: rgba(255, 255, 255, .045);
-      --surface-hover: rgba(255, 255, 255, .105);
-      --pill-track: rgba(0, 0, 0, .24);
-      --pill-active: rgba(255, 255, 255, .18);
-
-      --line: rgba(255, 255, 255, .12);
-      --line-strong: rgba(255, 255, 255, .22);
-      --specular: inset 0 1px 0 rgba(255, 255, 255, .18);
-
-      --text: rgba(255, 255, 255, .96);
-      --muted: rgba(255, 255, 255, .68);
-      --soft: rgba(255, 255, 255, .44);
-
-      --accent: rgba(255, 255, 255, .92);
-      --accent-soft: rgba(255, 255, 255, .14);
-      --accent-ink: #11131a;
-      --live: #4ade80;
-      --danger: #fca5a5;
-
-      --shadow-window: 0 32px 90px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .22);
-      --shadow: 0 16px 40px rgba(0, 0, 0, .28);
-      --shadow-soft: 0 8px 24px rgba(0, 0, 0, .18);
-      --glass-blur: 32px;
+      --bg:#130b10;
+      --surface:rgba(48,30,41,.54);
+      --surface-strong:rgba(39,24,33,.78);
+      --surface-soft:rgba(255,255,255,.035);
+      --line:rgba(255,230,237,.15);
+      --text:#fff8fa;
+      --muted:#d4bdc6;
+      --soft:#ad929e;
+      --rose:#d9859a;
+      --rose-light:#f0cbd4;
+      --rose-ink:#321e28;
+      --danger:#e39a9d;
+      --shadow:0 18px 48px rgba(0,0,0,.20);
+      --shadow-soft:0 8px 26px rgba(0,0,0,.13);
+      --glass-blur:18px;
     }
-
     html[data-theme="light"] {
-      color-scheme: light;
-      --bg: #eef0f5;
-      --window-sidebar: rgba(255, 255, 255, .62);
-      --window-main: rgba(255, 255, 255, .44);
-      --surface: rgba(255, 255, 255, .58);
-      --surface-strong: rgba(255, 255, 255, .88);
-      --surface-soft: rgba(15, 23, 42, .04);
-      --surface-hover: rgba(255, 255, 255, .82);
-      --pill-track: rgba(15, 23, 42, .07);
-      --pill-active: rgba(255, 255, 255, .92);
-
-      --line: rgba(15, 23, 42, .10);
-      --line-strong: rgba(15, 23, 42, .16);
-      --specular: inset 0 1px 0 rgba(255, 255, 255, .85);
-
-      --text: #111318;
-      --muted: rgba(17, 19, 24, .68);
-      --soft: rgba(17, 19, 24, .46);
-
-      --accent: #111318;
-      --accent-soft: rgba(17, 19, 24, .08);
-      --accent-ink: #ffffff;
-      --danger: #b91c1c;
-
-      --shadow-window: 0 28px 70px rgba(15, 23, 42, .14), inset 0 1px 0 rgba(255, 255, 255, .9);
-      --shadow: 0 14px 36px rgba(15, 23, 42, .10);
-      --shadow-soft: 0 6px 18px rgba(15, 23, 42, .07);
-    }
-
-    * { box-sizing: border-box; }
-
-    html {
-      min-height: 100%;
-      background: var(--bg);
-      transition: background .35s ease, color .35s ease;
-    }
-
-    /* Se mantiene tu fondo original */
-    body {
-      margin: 0;
-      min-height: 100vh;
-      padding: max(20px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
-      color: var(--text);
-      font-family: var(--font-sans);
-      background:
-        radial-gradient(ellipse at 7% 0%, rgba(177, 91, 119, .18), transparent 34rem),
-        radial-gradient(ellipse at 94% 24%, rgba(162, 117, 145, .12), transparent 30rem),
-        radial-gradient(ellipse at 65% 100%, rgba(100, 119, 94, .08), transparent 32rem),
-        linear-gradient(145deg, #10090e, #1a1017 54%, #100b10);
-      background-attachment: fixed;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-      transition: background .35s ease, color .35s ease;
-    }
-
-    html[data-theme="light"] body {
-      background:
-        radial-gradient(ellipse at 7% 0%, rgba(217, 133, 154, .20), transparent 34rem),
-        radial-gradient(ellipse at 94% 24%, rgba(187, 147, 170, .17), transparent 30rem),
-        radial-gradient(ellipse at 65% 100%, rgba(156, 174, 137, .12), transparent 32rem),
-        linear-gradient(145deg, #f8eef2, #f0e3e9 54%, #f7edf1);
-    }
-
-    button, input { font: inherit; }
-    button { cursor: pointer; }
-
-    button:focus-visible,
-    .theme-option:focus-visible,
-    .filter-chip:focus-visible,
-    .date-input:focus-visible,
-    .side-link:focus-visible {
-      outline: 2px solid var(--line-strong);
-      outline-offset: 2px;
-    }
-
-    /* Ventana unificada de cristal (Sidebar + Main integrados como en la imagen) */
-    .app-layout {
-      position: relative;
-      width: min(1420px, 100%);
-      min-height: calc(100vh - 44px);
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-      align-items: stretch;
-      border: 1px solid var(--line-strong);
-      border-radius: 28px;
-      background: linear-gradient(
-        90deg,
-        var(--window-sidebar) 0,
-        var(--window-sidebar) var(--sidebar-w),
-        var(--window-main) var(--sidebar-w),
-        var(--window-main) 100%
-      );
-      backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-      box-shadow: var(--shadow-window);
-      overflow: clip;
-    }
-
-    /* Panel izquierdo */
-    .sidebar {
-      position: sticky;
-      top: 0;
-      align-self: start;
-      height: calc(100vh - 46px);
-      min-height: 540px;
-      display: flex;
-      flex-direction: column;
-      padding: 28px 16px 20px;
-      background: transparent;
-      border: 0;
-      box-shadow: none;
-    }
-
-    .sidebar-top {
-      padding: 0 10px 22px;
-    }
-
-    .sidebar-year {
-      margin: 0 0 22px;
-      color: var(--text);
-      font: 400 32px/1 var(--font-sans);
-      letter-spacing: -.04em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .sidebar-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      padding: 10px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: var(--surface-soft);
-      box-shadow: var(--specular);
-    }
-
-    .sidebar-brand-mark {
-      width: 32px;
-      height: 32px;
-      flex: 0 0 auto;
-      display: grid;
-      place-items: center;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--accent-soft);
-      color: var(--text);
-    }
-
-    .sidebar-brand-mark svg { width: 16px; height: 16px; }
-
-    .sidebar-brand strong,
-    .sidebar-brand small {
-      display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .sidebar-brand strong {
-      color: var(--text);
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: .08em;
-    }
-
-    .sidebar-brand small {
-      margin-top: 3px;
-      color: var(--soft);
-      font-size: 10px;
-      font-weight: 400;
-    }
-
-    .sidebar-brand small i,
-    .mobile-live i {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      margin-right: 5px;
-      border-radius: 50%;
-      background: var(--live);
-      box-shadow: 0 0 8px rgba(74, 222, 128, .55);
-      vertical-align: 1px;
-    }
-
-    .side-nav {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 4px 0 18px;
-      min-height: 0;
-      overflow-y: auto;
-      scrollbar-width: thin;
-      scrollbar-color: var(--line) transparent;
-    }
-
-    .side-link {
-      position: relative;
-      min-height: 40px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 12px;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: -.01em;
-      transition: background .2s ease, border-color .2s ease, color .2s ease;
-    }
-
-    .side-link svg {
-      width: 17px;
-      height: 17px;
-      flex: 0 0 auto;
-      opacity: .72;
-      transition: opacity .2s ease;
-    }
-
-    .side-link:hover {
-      background: var(--surface-soft);
-      color: var(--text);
-    }
-
-    .side-link:hover svg { opacity: 1; }
-
-    .side-link.is-active {
-      border-color: var(--line-strong);
-      background: var(--pill-active);
-      box-shadow: var(--specular), 0 4px 16px rgba(0, 0, 0, .14);
-      color: var(--text);
-    }
-
-    .side-link.is-active svg {
-      color: var(--text);
-      opacity: 1;
-    }
-
-    .side-link-dot { display: none; }
-
-    .sidebar-bottom {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: auto;
-      padding: 14px 10px 2px;
-      border-top: 1px solid var(--line);
-    }
-
-    .sidebar-bottom-icon {
-      width: 30px;
-      height: 30px;
-      flex: 0 0 auto;
-      display: grid;
-      place-items: center;
-      border-radius: 10px;
-      background: var(--surface-soft);
-      border: 1px solid var(--line);
-      color: var(--muted);
-    }
-
-    .sidebar-bottom-icon svg { width: 15px; height: 15px; }
-    .sidebar-bottom strong, .sidebar-bottom small { display: block; }
-    .sidebar-bottom strong { color: var(--text); font-size: 11px; font-weight: 500; }
-    .sidebar-bottom small { margin-top: 2px; color: var(--soft); font-size: 10px; line-height: 1.35; }
-
-    /* Panel derecho principal */
-    .shell {
-      width: 100%;
-      max-width: none;
-      min-width: 0;
-      margin: 0;
-      padding: 24px 34px 40px;
-      border-left: 1px solid var(--line);
-    }
-
-    /* Barra superior derecha (píldoras de estado y tema) */
-    .content-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      margin: 0 0 28px;
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .stat-pill {
-      min-height: 36px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0 14px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--surface);
-      box-shadow: var(--specular);
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-
-    .stat-pill svg {
-      width: 14px;
-      height: 14px;
-      flex: 0 0 auto;
-      color: var(--muted);
-    }
-
-    .stat-pill strong {
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .date-pill { color: var(--text); }
-
-    /* Selector de tema tipo cápsula segmentada */
-    .theme-toggle {
-      position: relative;
-      width: 78px;
-      height: 36px;
-      flex: 0 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      align-items: center;
-      padding: 3px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--pill-track);
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, .2);
-      isolation: isolate;
-    }
-
-    .theme-thumb {
-      position: absolute;
-      z-index: 0;
-      top: 3px;
-      left: 3px;
-      width: 34px;
-      height: 28px;
-      border-radius: 999px;
-      background: var(--pill-active);
-      border: 1px solid var(--line-strong);
-      box-shadow: var(--specular), 0 2px 8px rgba(0, 0, 0, .18);
-      transition: transform .36s cubic-bezier(.22, .9, .3, 1.15), background .25s ease;
-    }
-
-    .theme-toggle[data-theme="dark"] .theme-thumb {
-      transform: translateX(36px);
-    }
-
-    .theme-option {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      height: 28px;
-      display: grid;
-      place-items: center;
-      padding: 0;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--soft);
-      transition: color .2s ease;
-    }
-
-    .theme-option svg { width: 15px; height: 15px; }
-    .theme-option[aria-pressed="true"] { color: var(--text); }
-
-    /* Encabezado de sección ("January" -> "Oraciones") */
-    .list-head {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 18px;
-      margin: 0 0 22px;
-    }
-
-    .section-kicker {
-      margin: 0 0 6px;
-      color: var(--soft);
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-
-    .list-head h1 {
-      margin: 0;
-      color: var(--text);
-      font: 400 clamp(30px, 4vw, 40px)/1.08 var(--font-sans);
-      letter-spacing: -.035em;
-    }
-
-    .list-description {
-      margin: 8px 0 0;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 400;
-      line-height: 1.5;
-    }
-
-    .visible-count {
-      flex: 0 0 auto;
-      margin-bottom: 4px;
-      padding: 7px 12px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--surface);
-      box-shadow: var(--specular);
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-
-    /* Barra de filtros limpia con control segmentado */
-    .filters-panel {
-      margin: 0 0 26px;
-      padding: 12px 14px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--surface);
-      box-shadow: var(--specular);
-    }
-
-    .filters-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-      padding: 0 2px;
-    }
-
-    .filter-title {
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .filter-caption {
-      color: var(--soft);
-      font-size: 11px;
-    }
-
-    .filter-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .filter-chips {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 3px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--pill-track);
-      min-width: 0;
-    }
-
-    .filter-chip {
-      min-height: 30px;
-      padding: 0 14px;
-      border: 1px solid transparent;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: background .2s ease, border-color .2s ease, color .2s ease;
-    }
-
-    .filter-chip:hover { color: var(--text); }
-
-    .filter-chip[aria-pressed="true"] {
-      border-color: var(--line-strong);
-      background: var(--pill-active);
-      color: var(--text);
-      box-shadow: var(--specular), 0 2px 8px rgba(0, 0, 0, .16);
-    }
-
-    .date-input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 36px;
-      padding: 0 12px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--pill-track);
-      color: var(--muted);
-    }
-
-    .date-input-wrap svg {
-      width: 14px;
-      height: 14px;
-      flex: 0 0 auto;
-      color: var(--muted);
-    }
-
-    .date-input {
-      width: 122px;
-      min-width: 0;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      color-scheme: dark;
-    }
-
-    html[data-theme="light"] .date-input { color-scheme: light; }
-    .date-input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .7; }
-
-    /* Grupos de fecha y cuadrícula de tarjetas de cristal */
-    .prayers {
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      align-items: stretch;
-    }
-
-    .date-group { min-width: 0; animation: rise .28s ease both; }
-
-    .date-group-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0 2px 12px;
-    }
-
-    .date-group-title {
-      margin: 0;
-      color: var(--text);
-      font: 500 15px/1.25 var(--font-sans);
-      letter-spacing: -.015em;
-    }
-
-    .date-group-count {
-      flex: 0 0 auto;
-      padding: 3px 9px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--surface-soft);
-      color: var(--soft);
-      font-size: 11px;
-      font-weight: 500;
-    }
-
-    .date-group-rule {
-      height: 1px;
-      flex: 1;
-      background: var(--line);
-    }
-
-    .prayer-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      align-items: stretch;
-    }
-
-    .prayer-card {
-      position: relative;
-      min-width: 0;
-      min-height: 204px;
-      display: flex;
-      flex-direction: column;
-      padding: 18px;
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: linear-gradient(165deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .03));
-      box-shadow: var(--specular), var(--shadow-soft);
-      animation: rise .3s ease both;
-      transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
-    }
-
-    html[data-theme="light"] .prayer-card {
-      background: linear-gradient(165deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .48));
-    }
-
-    .prayer-card:hover {
-      border-color: var(--line-strong);
-      background: linear-gradient(165deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .045));
-      transform: translateY(-2px);
-      box-shadow: var(--specular), var(--shadow);
-    }
-
-    html[data-theme="light"] .prayer-card:hover {
-      background: linear-gradient(165deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .64));
-    }
-
-    .prayer-top {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      min-width: 0;
-    }
-
-    .avatar {
-      width: 38px;
-      height: 38px;
-      flex: 0 0 auto;
-      display: grid;
-      place-items: center;
-      border-radius: 12px;
-      color: var(--text);
-      background: var(--accent-soft);
-      border: 1px solid var(--line);
-      box-shadow: var(--specular);
-      font: 600 13px var(--font-sans);
-      text-transform: uppercase;
-    }
-
-    .sender { flex: 1; min-width: 0; }
-
-    .sender strong {
-      display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: -.01em;
-    }
-
-    .sender time {
-      display: block;
-      margin-top: 3px;
-      color: var(--soft);
-      font-size: 11px;
-    }
-
-    .today {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      border-radius: 999px;
-      color: var(--text);
-      background: var(--pill-active);
-      border: 1px solid var(--line-strong);
-      font-size: 10px;
-      font-weight: 500;
-      letter-spacing: .02em;
-    }
-
-    .prayer-text {
-      margin: 14px 0 16px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.65;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    /* Reproductor de audio estilo cápsula oscura */
-    .audio-player {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 0 0 14px;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: var(--pill-track);
-    }
-
-    .play-button {
-      width: 36px;
-      height: 36px;
-      flex: 0 0 auto;
-      display: grid;
-      place-items: center;
-      border: 0;
-      border-radius: 50%;
-      color: var(--accent-ink);
-      background: var(--accent);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
-      font-size: 12px;
-      font-weight: 700;
-      transition: transform .18s ease, opacity .18s ease;
-    }
-
-    .play-button:hover { transform: scale(1.06); }
-    .play-button:disabled { opacity: .5; cursor: wait; transform: none; }
-
-    .audio-main { flex: 1; min-width: 0; }
-
-    .audio-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 7px;
-    }
-
-    .audio-title { color: var(--text); font-size: 12px; font-weight: 500; }
-    .audio-time { color: var(--soft); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-    .progress {
-      display: block;
-      width: 100%;
-      height: 4px;
-      margin: 0;
-      border: 0;
-      border-radius: 999px;
-      outline: 0;
-      appearance: none;
-      -webkit-appearance: none;
-      background: var(--line-strong);
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .progress::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 1px 6px rgba(0, 0, 0, .35);
-    }
-
-    .progress::-moz-range-thumb {
-      width: 11px;
-      height: 11px;
-      border: 0;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-
-    .audio-hint { display: block; margin-top: 5px; color: var(--soft); font-size: 10px; min-height: 12px; }
-
-    .card-actions {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: auto;
-      padding-top: 10px;
-      border-top: 1px solid var(--line);
-    }
-
-    .delete-button {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 30px;
-      padding: 0 11px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      color: var(--muted);
-      background: var(--surface-soft);
-      font-size: 11px;
-      font-weight: 500;
-      transition: background .18s ease, border-color .18s ease, color .18s ease;
-    }
-
-    .delete-button:hover {
-      color: var(--danger);
-      background: rgba(239, 68, 68, .12);
-      border-color: rgba(248, 113, 113, .32);
-    }
-
-    .delete-button:disabled { opacity: .5; cursor: wait; }
-
-    /* Estados vacío, carga, paginación y diálogo */
-    .empty, .loading {
-      padding: 48px 20px;
-      border: 1px dashed var(--line-strong);
-      border-radius: 20px;
-      background: var(--surface-soft);
-      color: var(--muted);
-      text-align: center;
-    }
-
-    .empty-icon {
-      width: 44px;
-      height: 44px;
-      margin: 0 auto 12px;
-      display: grid;
-      place-items: center;
-      border-radius: 14px;
-      border: 1px solid var(--line);
-      color: var(--text);
-      background: var(--surface);
-      font-size: 20px;
-    }
-
-    .empty strong {
-      display: block;
-      margin-bottom: 6px;
-      color: var(--text);
-      font: 500 17px var(--font-sans);
-    }
-
-    .empty span { font-size: 12px; line-height: 1.6; }
-
-    .loading {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 12px;
-    }
-
-    .spinner {
-      width: 16px;
-      height: 16px;
-      border: 2px solid var(--line-strong);
-      border-top-color: var(--text);
-      border-radius: 50%;
-      animation: spin .8s linear infinite;
-    }
-
-    .older-wrap { display: flex; justify-content: center; margin-top: 24px; }
-
-    .older-button {
-      min-height: 38px;
-      padding: 0 18px;
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
-      background: var(--surface);
-      box-shadow: var(--specular);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 500;
-      transition: background .2s ease, transform .2s ease;
-    }
-
-    .older-button:hover { background: var(--surface-hover); transform: translateY(-1px); }
-    .older-button:disabled { opacity: .5; cursor: wait; }
-
-    .delete-dialog {
-      width: min(380px, calc(100% - 32px));
-      padding: 0;
-      border: 1px solid var(--line-strong);
-      border-radius: 22px;
-      background: var(--surface-strong);
-      backdrop-filter: blur(28px) saturate(160%);
-      -webkit-backdrop-filter: blur(28px) saturate(160%);
-      color: var(--text);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, .45), var(--specular);
-    }
-
-    .delete-dialog::backdrop {
-      background: rgba(5, 7, 12, .62);
-      backdrop-filter: blur(8px);
-    }
-
-    .dialog-inner { padding: 22px; }
-    .dialog-inner h2 { margin: 0 0 8px; font: 500 18px var(--font-sans); letter-spacing: -.02em; }
-    .dialog-inner p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-
-    .dialog-button {
-      min-height: 36px;
-      padding: 0 15px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      color: var(--text);
-      background: var(--surface);
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .dialog-button.danger {
-      border-color: rgba(248, 113, 113, .36);
-      color: var(--danger);
-      background: rgba(239, 68, 68, .16);
-    }
-
-    /* Elementos exclusivos móvil */
-    .mobile-header, .mobile-scrim, .menu-toggle { display: none; }
-
-    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    @media (max-width: 1100px) {
-      :root { --sidebar-w: 220px; }
-      body { padding: 16px; }
-      .shell { padding: 22px 24px 36px; }
-    }
-
-    @media (max-width: 760px) {
-      body { padding: 0; }
-
-      .app-layout {
-        display: block;
-        width: 100%;
-        min-height: 0;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        box-shadow: none;
-        overflow: visible;
-      }
-
-      .mobile-header {
-        position: sticky;
-        top: 0;
-        z-index: 55;
-        width: 100%;
-        min-height: 64px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
-        border-bottom: 1px solid var(--line);
-        background: var(--window-main);
-        backdrop-filter: blur(24px) saturate(160%);
-        -webkit-backdrop-filter: blur(24px) saturate(160%);
-      }
-
-      .menu-toggle {
-        width: 40px;
-        height: 40px;
-        flex: 0 0 auto;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: var(--surface);
-        color: var(--text);
-      }
-
-      .menu-toggle span {
-        width: 16px;
-        height: 1.5px;
-        border-radius: 4px;
-        background: currentColor;
-        transition: transform .26s ease, opacity .2s ease;
-      }
-
-      .menu-toggle[aria-expanded="true"] span:first-child { transform: translateY(6.5px) rotate(45deg); }
-      .menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
-      .menu-toggle[aria-expanded="true"] span:last-child { transform: translateY(-6.5px) rotate(-45deg); }
-
-      .mobile-heading-title { color: var(--text); font: 500 18px/1.1 var(--font-sans); letter-spacing: -.02em; }
-
-      .mobile-live {
-        display: grid;
-        place-items: center;
-        width: 30px;
-        height: 30px;
-        margin-left: auto;
-        border: 1px solid var(--line);
-        border-radius: 50%;
-        background: var(--surface);
-      }
-
-      .mobile-live i { width: 7px; height: 7px; margin: 0; }
-
-      .sidebar {
-        position: fixed;
-        z-index: 85;
-        top: 10px;
-        bottom: 10px;
-        left: 10px;
-        width: min(300px, calc(100vw - 44px));
-        height: auto;
-        min-height: 0;
-        padding: 24px 16px 18px;
-        border: 1px solid var(--line-strong);
-        border-radius: 24px;
-        background: var(--surface-strong);
-        backdrop-filter: blur(32px) saturate(165%);
-        -webkit-backdrop-filter: blur(32px) saturate(165%);
-        box-shadow: 0 24px 80px rgba(0, 0, 0, .42), var(--specular);
-        transform: translateX(calc(-100% - 24px));
-        transition: transform .36s cubic-bezier(.22, .78, .22, 1);
-        overflow-y: auto;
-      }
-
-      .sidebar.is-open { transform: translateX(0); }
-
-      .mobile-scrim {
-        position: fixed;
-        z-index: 75;
-        inset: 0;
-        display: block;
-        background: rgba(6, 8, 12, .52);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity .26s ease;
-      }
-
-      .mobile-scrim.is-visible { opacity: 1; pointer-events: auto; }
-      .mobile-scrim[hidden] { display: none; }
-      body.sidebar-open { overflow: hidden; }
-
-      .shell {
-        border-left: 0;
-        padding: 20px 16px max(34px, env(safe-area-inset-bottom));
-      }
-
-      .content-toolbar { margin-bottom: 22px; }
-      .prayer-grid { grid-template-columns: 1fr; gap: 12px; }
-      .prayer-card { min-height: 0; }
-    }
-
-    @media (max-width: 560px) {
-      .topbar-right { width: 100%; flex-wrap: wrap; justify-content: space-between; }
-      .date-pill { flex: 1 1 100%; justify-content: flex-start; }
-      .date-pill span { overflow: hidden; text-overflow: ellipsis; }
-      .filter-controls { flex-direction: column; align-items: stretch; }
-      .filter-chips { width: 100%; overflow-x: auto; scrollbar-width: none; }
-      .filter-chips::-webkit-scrollbar { display: none; }
-      .date-input-wrap { width: 100%; }
-      .date-input { width: 100%; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-        scroll-behavior: auto !important;
-      }
-    }
+      color-scheme:light;
+      --bg:#f3e8ed;
+      --surface:rgba(255,255,255,.53);
+      --surface-strong:rgba(255,250,252,.82);
+      --surface-soft:rgba(255,255,255,.42);
+      --line:rgba(112,65,83,.15);
+      --text:#3e2934;
+      --muted:#775d69;
+      --soft:#947985;
+      --rose:#ad5a73;
+      --rose-light:#e9bdca;
+      --rose-ink:#5a3040;
+      --danger:#ad5964;
+      --shadow:0 18px 44px rgba(106,66,83,.12);
+      --shadow-soft:0 8px 25px rgba(106,66,83,.09);
+    }
+    *{box-sizing:border-box}
+    html{min-height:100%;background:var(--bg);transition:background .35s ease,color .35s ease}
+    body{margin:0;min-height:100vh;color:var(--text);font-family:"DM Sans",Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 7% 0%,rgba(177,91,119,.18),transparent 34rem),radial-gradient(ellipse at 94% 24%,rgba(162,117,145,.12),transparent 30rem),radial-gradient(ellipse at 65% 100%,rgba(100,119,94,.08),transparent 32rem),linear-gradient(145deg,#10090e,#1a1017 54%,#100b10);background-attachment:fixed;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background .35s ease,color .35s ease}
+    html[data-theme="light"] body{background:radial-gradient(ellipse at 7% 0%,rgba(217,133,154,.20),transparent 34rem),radial-gradient(ellipse at 94% 24%,rgba(187,147,170,.17),transparent 30rem),radial-gradient(ellipse at 65% 100%,rgba(156,174,137,.12),transparent 32rem),linear-gradient(145deg,#f8eef2,#f0e3e9 54%,#f7edf1)}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .shell{width:min(1040px,calc(100% - 48px));margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 0 max(36px,env(safe-area-inset-bottom))}
+
+    /* Compact header: identity + date and prayer-count badges + animated theme switch. */
+    .topbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:43px;padding:0 0 19px}
+    .topbar::after{content:"";position:absolute;left:50%;bottom:0;width:100vw;height:1px;transform:translateX(-50%);background:var(--line)}
+    .brand{display:flex;align-items:center;gap:11px;min-width:0;color:inherit;text-decoration:none}
+    .brand-mark{width:42px;height:42px;flex:0 0 auto;border-radius:15px;display:grid;place-items:center;color:var(--rose-light);background:linear-gradient(145deg,rgba(217,133,154,.25),rgba(214,183,138,.10));border:1px solid rgba(230,183,195,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 20px rgba(0,0,0,.09)}
+    .brand-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+    .brand-name{font:700 11px "DM Sans",sans-serif;letter-spacing:.16em;color:var(--text)}
+    .brand-subtitle{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:10px;letter-spacing:.02em}
+    .live-dot{width:6px;height:6px;flex:0 0 auto;border-radius:50%;background:#e75f70;box-shadow:0 0 10px rgba(231,95,112,.48)}
+    .topbar-right{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+    .stat-pill{min-height:39px;display:inline-flex;align-items:center;gap:8px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow-soft);color:var(--muted);font-size:11px;white-space:nowrap}
+    .stat-pill svg{width:14px;height:14px;flex:0 0 auto;color:var(--rose)}
+    .stat-pill strong{color:var(--text);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+    .date-pill{color:var(--text)}
+    .theme-toggle{position:relative;width:83px;height:39px;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow-soft);isolation:isolate}
+    .theme-thumb{position:absolute;z-index:0;top:3px;left:3px;width:36px;height:31px;border-radius:999px;background:linear-gradient(145deg,#f0cbd4,#d9859a);box-shadow:0 3px 12px rgba(217,133,154,.25);transition:transform .42s cubic-bezier(.2,.85,.25,1.25),background .3s ease}
+    .theme-toggle[data-theme="dark"] .theme-thumb{transform:translateX(40px);background:linear-gradient(145deg,#594052,#342332);box-shadow:0 3px 12px rgba(0,0,0,.22)}
+    .theme-option{position:relative;z-index:1;width:100%;height:31px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--soft);transition:color .22s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+    .theme-option svg{width:16px;height:16px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+    .theme-option[aria-pressed="true"]{color:#321e28;transform:scale(1.04)}
+    .theme-toggle[data-theme="dark"] #darkThemeButton[aria-pressed="true"]{color:#fff0f4}
+    .theme-option[aria-pressed="true"] svg{transform:rotate(-12deg) scale(1.06)}
+    .theme-option:focus-visible,.filter-chip:focus-visible,.date-input:focus-visible,button:focus-visible{outline:3px solid rgba(217,133,154,.42);outline-offset:3px}
+
+    .list-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 2px 24px}
+    .section-kicker{margin:0 0 8px;color:var(--rose);font-size:10px;font-weight:700;letter-spacing:.19em;text-transform:uppercase}
+    .list-head h1{margin:0;color:var(--text);font:600 clamp(34px,5vw,46px)/1.05 "Playfair Display",Georgia,serif;letter-spacing:-.045em}
+    .list-description{margin:9px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+    .visible-count{flex:0 0 auto;margin-bottom:4px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));color:var(--soft);font-size:10px;white-space:nowrap}
+
+    .filters-panel{margin:0 0 27px;padding:14px 16px;border:1px solid var(--line);border-radius:19px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow-soft)}
+    .filters-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+    .filter-title{color:var(--text);font-size:11px;font-weight:700;letter-spacing:.02em}
+    .filter-caption{color:var(--soft);font-size:10px}
+    .filter-controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .filter-chips{display:flex;align-items:center;gap:6px;min-width:0}
+    .filter-chip{min-height:33px;padding:0 13px;border:1px solid transparent;border-radius:999px;background:var(--surface-soft);color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap;transition:background .22s,border-color .22s,color .22s,transform .22s}
+    .filter-chip:hover{border-color:var(--line);transform:translateY(-1px)}
+    .filter-chip[aria-pressed="true"]{border-color:rgba(217,133,154,.34);background:rgba(217,133,154,.19);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+    .date-input-wrap{position:relative;display:flex;align-items:center;gap:8px;min-height:35px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft);color:var(--soft)}
+    .date-input-wrap svg{width:14px;height:14px;flex:0 0 auto;color:var(--rose)}
+    .date-input{width:125px;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-family:inherit;font-size:10px;color-scheme:dark}
+    html[data-theme="light"] .date-input{color-scheme:light}
+    .date-input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.7}
+
+    .prayers{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+    .date-group{min-width:0;animation:rise .3s ease both}
+    .date-group-head{display:flex;align-items:center;gap:12px;margin:0 2px 13px}
+    .date-group-title{margin:0;color:var(--text);font:600 18px/1.25 "Playfair Display",Georgia,serif;letter-spacing:-.02em}
+    .date-group-count{flex:0 0 auto;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);color:var(--soft);font-size:9px;font-weight:600}
+    .date-group-rule{height:1px;flex:1;background:linear-gradient(90deg,var(--line),transparent)}
+    .prayer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+    .prayer-card{position:relative;min-width:0;min-height:220px;display:flex;flex-direction:column;padding:18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,var(--surface),var(--surface-strong));backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow-soft);animation:rise .32s ease both;transition:border-color .22s,transform .22s,box-shadow .22s}
+    .prayer-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.10),transparent 35%);opacity:.7}
+    .prayer-card:hover{border-color:rgba(217,133,154,.32);transform:translateY(-2px);box-shadow:var(--shadow)}
+    .prayer-top{position:relative;display:flex;align-items:center;gap:11px;min-width:0}
+    .avatar{width:43px;height:43px;flex:0 0 auto;display:grid;place-items:center;border-radius:15px;color:var(--rose);background:rgba(217,133,154,.15);border:1px solid rgba(217,133,154,.22);font:700 15px "DM Sans",sans-serif;text-transform:uppercase}
+    .sender{flex:1;min-width:0}
+    .sender strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-size:13px;font-weight:700}
+    .sender time{display:block;margin-top:4px;color:var(--soft);font-size:10px}
+    .today{flex:0 0 auto;padding:5px 9px;border-radius:999px;color:var(--text);background:rgba(217,133,154,.15);border:1px solid rgba(217,133,154,.25);font-size:9px;font-weight:700;letter-spacing:.06em}
+    .prayer-text{position:relative;margin:15px 1px 17px;color:var(--muted);font-size:13px;line-height:1.78;white-space:pre-wrap;overflow-wrap:anywhere}
+    .audio-player{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 15px;padding:11px;border:1px solid rgba(217,133,154,.20);border-radius:15px;background:linear-gradient(120deg,rgba(217,133,154,.12),rgba(214,183,138,.055))}
+    .play-button{width:43px;height:43px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:50%;color:var(--rose-ink);background:linear-gradient(145deg,#efc4ce,#d9859a);box-shadow:0 5px 16px rgba(217,133,154,.20);font-size:14px;font-weight:900;transition:transform .2s,filter .2s}
+    .play-button:hover{transform:scale(1.06);filter:brightness(1.06)}.play-button:disabled{opacity:.55;cursor:wait;transform:none}
+    .audio-main{flex:1;min-width:0}.audio-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.audio-title{color:var(--text);font-size:11px;font-weight:700}.audio-time{color:var(--soft);font-size:9px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .progress{display:block;width:100%;height:5px;margin:0;border:0;border-radius:999px;outline:0;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.16);accent-color:var(--rose);cursor:pointer}
+    .progress::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#f0bdca;border:2px solid #3b2631;box-shadow:0 0 0 3px rgba(217,133,154,.12)}
+    .progress::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#f0bdca;border:2px solid #3b2631;box-shadow:0 0 0 3px rgba(217,133,154,.12)}
+    .audio-hint{display:block;margin-top:6px;color:var(--soft);font-size:9px;min-height:11px}
+    .card-actions{position:relative;display:flex;justify-content:flex-end;margin-top:auto;padding-top:11px;border-top:1px solid var(--line)}
+    .delete-button{display:inline-flex;align-items:center;gap:6px;min-height:33px;padding:0 10px;border:1px solid rgba(227,154,157,.22);border-radius:10px;color:var(--danger);background:rgba(227,154,157,.07);font-size:10px;font-weight:700;transition:background .18s,border-color .18s,transform .18s}
+    .delete-button:hover{background:rgba(227,154,157,.14);border-color:rgba(227,154,157,.34);transform:translateY(-1px)}.delete-button:disabled{opacity:.5;cursor:wait}
+    .empty,.loading{padding:46px 18px;border:1px dashed var(--line);border-radius:20px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));color:var(--muted);text-align:center}
+    .empty-icon{width:48px;height:48px;margin:0 auto 13px;display:grid;place-items:center;border-radius:16px;color:var(--rose);background:rgba(217,133,154,.13);font-size:22px}
+    .empty strong{display:block;margin-bottom:6px;color:var(--text);font:600 19px "Playfair Display",Georgia,serif}.empty span{font-size:11px;line-height:1.7}
+    .loading{display:flex;align-items:center;justify-content:center;gap:10px;font-size:11px}.spinner{width:16px;height:16px;border:2px solid rgba(217,133,154,.2);border-top-color:var(--rose);border-radius:50%;animation:spin .8s linear infinite}
+    .older-wrap{display:flex;justify-content:center;margin-top:24px}.older-button{min-height:42px;padding:0 19px;border:1px solid rgba(217,133,154,.25);border-radius:13px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));color:var(--text);font-size:11px;font-weight:700;box-shadow:var(--shadow-soft);transition:transform .2s,background .2s}.older-button:hover{transform:translateY(-1px);background:rgba(217,133,154,.12)}.older-button:disabled{opacity:.55;cursor:wait}
+    .delete-dialog{width:min(380px,calc(100% - 32px));padding:0;border:1px solid var(--line);border-radius:20px;background:var(--surface-strong);backdrop-filter:blur(22px);color:var(--text);box-shadow:0 25px 80px rgba(0,0,0,.38)}.delete-dialog::backdrop{background:rgba(7,4,7,.64);backdrop-filter:blur(6px)}.dialog-inner{padding:22px}.dialog-inner h2{margin:0 0 9px;font:600 22px "Playfair Display",Georgia,serif}.dialog-inner p{margin:0;color:var(--muted);font-size:12px;line-height:1.7}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:19px}.dialog-button{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:11px;color:var(--muted);background:var(--surface);font-size:10px;font-weight:700}.dialog-button.danger{border-color:rgba(227,154,157,.28);color:var(--danger);background:rgba(183,77,83,.14)}
+    @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media(min-width:1100px){.shell{width:min(1080px,calc(100% - 72px))}.prayer-grid{gap:16px}}
+    @media(max-width:760px){.shell{width:calc(100% - 36px);padding-top:max(17px,env(safe-area-inset-top))}.topbar{margin-bottom:32px;padding-bottom:16px}.list-head{margin-bottom:20px}.prayer-grid{grid-template-columns:1fr;gap:11px}.prayer-card{min-height:0;padding:16px}.prayer-text{margin-top:13px}.card-actions{margin-top:13px}}
+    @media(max-width:560px){.shell{width:calc(100% - 28px)}.topbar{align-items:center;flex-wrap:wrap;gap:13px;margin-bottom:28px}.brand-mark{width:38px;height:38px;border-radius:14px}.topbar-right{width:100%;justify-content:space-between;gap:7px}.stat-pill{min-height:36px;padding:0 10px;font-size:9px}.stat-pill strong{font-size:11px}.date-pill{flex:1;min-width:0}.date-pill span{overflow:hidden;text-overflow:ellipsis}.theme-toggle{width:79px;height:36px}.theme-thumb{width:33px;height:28px}.theme-toggle[data-theme="dark"] .theme-thumb{transform:translateX(38px)}.theme-option{height:28px}.list-head{align-items:flex-start;gap:8px}.list-head h1{font-size:37px}.list-description{max-width:300px;font-size:11px}.visible-count{margin-top:26px;padding:6px 8px;font-size:9px}.filters-panel{padding:12px;border-radius:16px;margin-bottom:23px}.filters-top{margin-bottom:10px}.filter-caption{font-size:9px}.filter-controls{align-items:stretch;flex-direction:column;gap:9px}.filter-chips{width:100%;overflow-x:auto;padding:1px 1px 4px;scrollbar-width:none}.filter-chips::-webkit-scrollbar{display:none}.filter-chip{min-height:31px;padding:0 12px}.date-input-wrap{width:100%;min-height:36px}.date-input{width:100%}.date-group{gap:0}.date-group-head{margin-bottom:10px}.date-group-title{font-size:16px}.prayer-card{padding:14px;border-radius:17px}.avatar{width:39px;height:39px;border-radius:13px}.sender strong{font-size:12px}.prayer-text{font-size:12px;line-height:1.72}.audio-player{gap:9px;padding:9px}.play-button{width:39px;height:39px}.empty,.loading{padding:38px 15px}}
+    @media(max-width:360px){.brand-name{font-size:10px}.brand-subtitle{font-size:9px}.stat-pill{padding:0 8px}.date-pill{gap:6px}.date-pill span{font-size:8px}.list-head h1{font-size:33px}.visible-count{font-size:8px}.filter-chip{padding:0 10px;font-size:9px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+
+    /* New planner-inspired layout: fixed glass sidebar on desktop, slide-in drawer on phones. */
+    .app-layout{width:min(1500px,calc(100% - 64px));min-height:100vh;margin:0 auto;display:grid;grid-template-columns:246px minmax(0,1fr);align-items:start;gap:26px;padding:max(22px,env(safe-area-inset-top)) 0 max(34px,env(safe-area-inset-bottom))}
+    .sidebar{position:sticky;top:22px;align-self:start;height:calc(100vh - 44px);min-height:590px;max-height:920px;display:flex;flex-direction:column;padding:25px 17px 17px;border:1px solid var(--line);border-radius:27px;background:linear-gradient(155deg,rgba(255,255,255,.105),var(--surface) 44%,rgba(255,255,255,.035));backdrop-filter:blur(26px) saturate(135%);-webkit-backdrop-filter:blur(26px) saturate(135%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.10);overflow:hidden;isolation:isolate}
+    .sidebar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 0 0,rgba(217,133,154,.13),transparent 48%),linear-gradient(145deg,rgba(255,255,255,.07),transparent 45%)}
+    .sidebar-top{padding:0 5px 25px;border-bottom:1px solid var(--line)}
+    .sidebar-year{margin:0 0 22px;color:var(--text);font:500 30px/1 "Playfair Display",Georgia,serif;letter-spacing:-.055em}
+    .sidebar-brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .sidebar-brand-mark{width:38px;height:38px;flex:0 0 auto;display:grid;place-items:center;border:1px solid rgba(217,133,154,.27);border-radius:13px;background:rgba(217,133,154,.14);color:var(--rose)}
+    .sidebar-brand-mark svg{width:19px;height:19px}
+    .sidebar-brand strong,.sidebar-brand small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sidebar-brand strong{color:var(--text);font-size:9px;font-weight:800;letter-spacing:.105em}
+    .sidebar-brand small{margin-top:5px;color:var(--soft);font-size:9px}
+    .sidebar-brand small i,.mobile-live i{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:#e75f70;box-shadow:0 0 9px rgba(231,95,112,.5);vertical-align:1px}
+    .side-nav{display:flex;flex-direction:column;gap:7px;padding:22px 0;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+    .side-link{position:relative;min-height:43px;display:flex;align-items:center;gap:12px;padding:0 12px;border:1px solid transparent;border-radius:13px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;transition:background .22s ease,border-color .22s ease,color .22s ease,transform .22s ease}
+    .side-link svg{width:17px;height:17px;flex:0 0 auto;opacity:.82;transition:transform .25s ease,opacity .25s ease}
+    .side-link:hover{transform:translateX(3px);border-color:var(--line);background:var(--surface-soft);color:var(--text)}
+    .side-link:hover svg{transform:scale(1.08);opacity:1}
+    .side-link.is-active{border-color:rgba(217,133,154,.26);background:linear-gradient(105deg,rgba(217,133,154,.22),rgba(217,133,154,.085));box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--text)}
+    .side-link.is-active svg{color:var(--rose);opacity:1}
+    .side-link-dot{width:6px;height:6px;margin-left:auto;border-radius:50%;background:var(--rose);box-shadow:0 0 9px rgba(217,133,154,.65)}
+    .sidebar-bottom{display:flex;align-items:center;gap:10px;margin-top:auto;padding:14px 10px 4px;border-top:1px solid var(--line)}
+    .sidebar-bottom-icon{width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center;border-radius:11px;background:var(--surface-soft);color:var(--rose)}
+    .sidebar-bottom-icon svg{width:16px;height:16px}
+    .sidebar-bottom strong,.sidebar-bottom small{display:block}
+    .sidebar-bottom strong{color:var(--text);font-size:10px;font-weight:700}
+    .sidebar-bottom small{margin-top:4px;color:var(--soft);font-size:9px;line-height:1.4}
+    .shell{width:100%;max-width:1120px;min-width:0;margin:0;padding:22px 0 44px}
+    .content-toolbar{display:flex;align-items:center;justify-content:flex-end;margin:0 0 37px}
+    .content-toolbar .topbar-right{gap:9px}
+    .mobile-header{display:none}
+    .mobile-scrim{display:none}
+    .menu-toggle{display:none}
+    @media(max-width:1100px){.app-layout{width:calc(100% - 44px);grid-template-columns:220px minmax(0,1fr);gap:20px}.sidebar{padding-inline:14px}.side-link{gap:10px;padding-inline:10px}.shell{padding-top:19px}}
+    @media(max-width:760px){
+      .app-layout{display:block;width:calc(100% - 34px);min-height:0;padding:0 0 max(30px,env(safe-area-inset-bottom))}
+      .mobile-header{position:sticky;top:0;z-index:55;width:100%;min-height:68px;display:flex;align-items:center;gap:13px;padding:10px max(17px,env(safe-area-inset-right)) 10px max(17px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+      .menu-toggle{width:43px;height:43px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:14px;background:var(--surface);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow-soft);color:var(--text)}
+      .menu-toggle span{width:17px;height:1.7px;border-radius:5px;background:currentColor;transition:transform .28s ease,opacity .2s ease,width .2s ease}
+      .menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(6.7px) rotate(45deg)}
+      .menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0;width:7px}
+      .menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-6.7px) rotate(-45deg)}
+      .mobile-heading{display:flex;flex-direction:column;gap:3px;min-width:0}
+      .mobile-heading-title{color:var(--text);font:600 19px/1.1 "Playfair Display",Georgia,serif}
+      .mobile-heading-subtitle{color:var(--soft);font-size:8px;font-weight:800;letter-spacing:.14em}
+      .mobile-live{display:grid;place-items:center;width:32px;height:32px;margin-left:auto;border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:var(--shadow-soft)}
+      .mobile-live i{width:7px;height:7px;margin:0}
+      .sidebar{position:fixed;z-index:85;top:10px;bottom:10px;left:10px;width:min(310px,calc(100vw - 48px));height:auto;min-height:0;max-height:none;padding:23px 16px 16px;border-radius:25px;transform:translateX(calc(-100% - 28px));transition:transform .38s cubic-bezier(.22,.78,.22,1),box-shadow .3s ease;box-shadow:0 22px 80px rgba(0,0,0,.32);overflow-y:auto}
+      .sidebar.is-open{transform:translateX(0)}
+      .sidebar-top{padding-bottom:20px}
+      .sidebar-year{font-size:28px;margin-bottom:17px}
+      .side-nav{gap:6px;padding:18px 0}
+      .side-link{min-height:46px;font-size:12px}
+      .sidebar-bottom{padding-top:13px}
+      .mobile-scrim{position:fixed;z-index:75;inset:0;display:block;background:rgba(9,5,9,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .28s ease}
+      .mobile-scrim.is-visible{opacity:1;pointer-events:auto}
+      .mobile-scrim[hidden]{display:none}
+      body.sidebar-open{overflow:hidden}
+      .shell{width:100%;max-width:none;padding:22px 0 38px}
+      .content-toolbar{margin:0 0 29px}
+      .list-head{margin-bottom:20px}
+      .prayer-grid{grid-template-columns:1fr;gap:11px}
+    }
+    @media(max-width:560px){
+      .app-layout{width:calc(100% - 28px)}
+      .content-toolbar{margin-bottom:27px}
+      .content-toolbar .topbar-right{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+      .content-toolbar .date-pill{flex:1 1 100%;min-width:0;justify-content:flex-start}
+      .content-toolbar .date-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .content-toolbar .stat-pill{min-height:36px;padding:0 10px;font-size:9px}
+      .content-toolbar .stat-pill strong{font-size:11px}
+      .content-toolbar .theme-toggle{width:79px;height:36px}
+      .content-toolbar .theme-thumb{width:33px;height:28px}
+      .content-toolbar .theme-toggle[data-theme="dark"] .theme-thumb{transform:translateX(38px)}
+      .content-toolbar .theme-option{height:28px}
+      .list-head{align-items:flex-start;gap:8px}
+      .list-head h1{font-size:37px}
+      .list-description{max-width:300px;font-size:11px}
+      .visible-count{margin-top:26px;padding:6px 8px;font-size:9px}
+      .filters-panel{padding:12px;border-radius:16px;margin-bottom:23px}
+      .filters-top{margin-bottom:10px}
+      .filter-caption{font-size:9px}
+      .filter-controls{align-items:stretch;flex-direction:column;gap:9px}
+      .filter-chips{width:100%;overflow-x:auto;padding:1px 1px 4px;scrollbar-width:none}
+      .filter-chips::-webkit-scrollbar{display:none}
+      .filter-chip{min-height:31px;padding:0 12px}
+      .date-input-wrap{width:100%;min-height:36px}
+      .date-input{width:100%}
+      .date-group-head{margin-bottom:10px}
+      .date-group-title{font-size:16px}
+      .prayer-card{padding:14px;border-radius:17px}
+      .avatar{width:39px;height:39px;border-radius:13px}
+      .sender strong{font-size:12px}
+      .prayer-text{font-size:12px;line-height:1.72}
+      .audio-player{gap:9px;padding:9px}
+      .play-button{width:39px;height:39px}
+      .empty,.loading{padding:38px 15px}
+    }
+    @media(max-width:360px){.mobile-header{min-height:63px}.mobile-heading-title{font-size:17px}.menu-toggle{width:40px;height:40px}.app-layout{width:calc(100% - 24px)}.list-head h1{font-size:33px}.visible-count{font-size:8px}.filter-chip{padding:0 10px;font-size:9px}}
   </style>
 </head>
 <body>
@@ -1111,22 +259,552 @@
       <div class="sidebar-top">
         <div class="sidebar-year" id="currentYearLabel">2026</div>
         <div class="sidebar-brand">
-          <span class="sidebar-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 9h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 21h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-          <span><strong>CUERPO DE CRISTO</strong><small><i></i>Oraciones en comunidad</small></span>
+          <span class="sidebar-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 21h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+          <span><strong>CUERPO DE CRISTO</strong><small><i></i> Oraciones en comunidad</small></span>
         </div>
       </div>
 
       <nav class="side-nav" aria-label="Secciones">
-        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Inicio</span></a>
-        <a class="side-link is-active" href="#" aria-current="page" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 5.8a5.1 5.1 0 0 0-7.2 0L12 7l-1.2-1.2a5.1 5.1 0 0 0-7.2 7.2l1.2 1.2L12 21l7.2-6.8 1.2-1.2a5.1 5.1 0 0 0 0-7.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Oraciones</span></a>
-        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Comunidad</span></a>
-        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 7h8M8 11h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Recursos</span></a>
-        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M7 2.5v4M17 2.5v4M3 9h18M7.5 13h3m3 0h3m-9 4h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Calendario</span></a>
-        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Contacto</span></a>
+        <!-- Puedes reemplazar cada href="#" por la ruta que quieras cuando conectes tus otras páginas. -->
+        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Inicio</span></a>
+        <a class="side-link is-active" href="#" aria-current="page" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 5.8a5.1 5.1 0 0 0-7.2 0L12 7l-1.2-1.2a5.1 5.1 0 0 0-7.2 7.2l1.2 1.2L12 21l7.2-6.8 1.2-1.2a5.1 5.1 0 0 0 0-7.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Oraciones</span><b class="side-link-dot"></b></a>
+        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Comunidad</span></a>
+        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 7h8M8 11h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Recursos</span></a>
+        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M7 2.5v4M17 2.5v4M3 9h18M7.5 13h3m3 0h3m-9 4h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Calendario</span></a>
+        <a class="side-link" href="#" data-placeholder-link><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Contacto</span></a>
       </nav>
 
       <div class="sidebar-bottom">
-        <span class="sidebar-bottom-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="sidebar-bottom-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <span><strong>Unidos en oración</strong><small>Un espacio para compartir fe</small></span>
       </div>
     </aside>
+
+    <main class="shell" id="oraciones">
+      <div class="content-toolbar">
+        <div class="topbar-right">
+          <span class="stat-pill date-pill"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span id="currentDateLabel">Hoy</span></span>
+          <span class="stat-pill"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 5.8a5.1 5.1 0 0 0-7.2 0L12 7l-1.2-1.2a5.1 5.1 0 0 0-7.2 7.2l1.2 1.2L12 21l7.2-6.8 1.2-1.2a5.1 5.1 0 0 0 0-7.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><strong id="prayerCount">0</strong><span id="resultLabel">oraciones</span></span>
+          <div class="theme-toggle" id="themeToggle" data-theme="dark" role="group" aria-label="Cambiar apariencia">
+            <span class="theme-thumb" aria-hidden="true"></span>
+            <button class="theme-option" id="lightThemeButton" type="button" aria-label="Activar modo claro" aria-pressed="false" title="Modo claro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.7" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+            <button class="theme-option" id="darkThemeButton" type="button" aria-label="Activar modo oscuro" aria-pressed="true" title="Modo oscuro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.3 15.4A8.6 8.6 0 0 1 8.6 3.7 8.7 8.7 0 1 0 20.3 15.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="list-head">
+      <div><p class="section-kicker">ESPACIO DE ORACIÓN</p><h1>Oraciones</h1><p class="list-description">Peticiones compartidas por nuestra comunidad.</p></div>
+      <span class="visible-count" id="filteredCount">Cargando…</span>
+    </div>
+    <section class="filters-panel" aria-label="Filtros de oraciones">
+      <div class="filters-top"><span class="filter-title">Filtrar por fecha</span><span class="filter-caption">Encuentra una petición fácilmente</span></div>
+      <div class="filter-controls">
+        <div class="filter-chips" role="group" aria-label="Rango de fechas">
+          <button class="filter-chip" type="button" data-filter="all" aria-pressed="true">Todas</button>
+          <button class="filter-chip" type="button" data-filter="today" aria-pressed="false">Hoy</button>
+          <button class="filter-chip" type="button" data-filter="week" aria-pressed="false">7 días</button>
+          <button class="filter-chip" type="button" data-filter="month" aria-pressed="false">Este mes</button>
+        </div>
+        <label class="date-input-wrap"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input class="date-input" type="date" id="dateFilter" aria-label="Elegir una fecha específica"></label>
+      </div>
+    </section>
+    <section id="prayersList" class="prayers" aria-live="polite"><div class="loading"><span class="spinner"></span>Conectando…</div></section>
+    <div class="older-wrap" id="olderWrap" hidden><button class="older-button" id="loadOlderButton" type="button">Ver anteriores ↓</button></div>
+  </main>
+
+  <dialog class="delete-dialog" id="deleteDialog" aria-labelledby="deleteTitle">
+    <div class="dialog-inner">
+      <h2 id="deleteTitle">¿Eliminar esta oración?</h2>
+      <p>Se eliminará la petición y, si tiene audio, también su grabación. Esta acción no se puede deshacer.</p>
+      <div class="dialog-actions">
+        <button class="dialog-button" id="cancelDeleteButton" type="button">Cancelar</button>
+        <button class="dialog-button danger" id="confirmDeleteButton" type="button">Eliminar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script>
+    'use strict';
+    const firebaseConfig = {
+      apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
+      authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
+      databaseURL: "https://ieb-cuerpo-de-cristo-default-rtdb.firebaseio.com",
+      projectId: "ieb-cuerpo-de-cristo",
+      messagingSenderId: "646069016767",
+      appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
+      measurementId: "G-PC8VKZ9DKG"
+    };
+
+    const prayersList = document.getElementById('prayersList');
+    const resultLabel = document.getElementById('resultLabel');
+    const olderWrap = document.getElementById('olderWrap');
+    const loadOlderButton = document.getElementById('loadOlderButton');
+    const deleteDialog = document.getElementById('deleteDialog');
+    const cancelDeleteButton = document.getElementById('cancelDeleteButton');
+    const confirmDeleteButton = document.getElementById('confirmDeleteButton');
+    const prayerCount = document.getElementById('prayerCount');
+    const currentDateLabel = document.getElementById('currentDateLabel');
+    const filteredCount = document.getElementById('filteredCount');
+    const dateFilterInput = document.getElementById('dateFilter');
+    const filterButtons = Array.from(document.querySelectorAll('[data-filter]'));
+    const themeToggle = document.getElementById('themeToggle');
+    const lightThemeButton = document.getElementById('lightThemeButton');
+    const darkThemeButton = document.getElementById('darkThemeButton');
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileScrim = document.getElementById('mobileScrim');
+    const currentYearLabel = document.getElementById('currentYearLabel');
+
+    const PAGE_SIZE = 100;
+    let db = null;
+    let prayersQuery = null;
+    let prayersListener = null;
+    let latestPrayers = [];
+    let olderPrayers = [];
+    let currentPrayers = [];
+    let hasMoreOlder = false;
+    let loadingOlder = false;
+    let pendingDeleteId = null;
+    let activeAudio = null;
+    let activeDateFilter = 'all';
+    let exactDateFilter = '';
+
+    const audioObjectUrls = new Map();
+    const audioLoadPromises = new Map();
+    const audioElements = new Map();
+
+    function capitalizeFirst(value) {
+      return value ? value.charAt(0).toLocaleUpperCase('es') + value.slice(1) : value;
+    }
+    function localDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+    function longDate(date, includeYear = false) {
+      const options = { weekday:'long', day:'numeric', month:'long' };
+      if (includeYear) options.year = 'numeric';
+      return capitalizeFirst(new Intl.DateTimeFormat('es-PE', options).format(date));
+    }
+    function formatClock(timestamp) {
+      const date = new Date(Number(timestamp));
+      if (!Number.isFinite(date.getTime()) || date.getTime() <= 0) return 'Hora no disponible';
+      return new Intl.DateTimeFormat('es-PE', { hour:'numeric', minute:'2-digit' }).format(date);
+    }
+    function setTheme(theme, persist = true) {
+      const selected = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = selected;
+      themeToggle.dataset.theme = selected;
+      lightThemeButton.setAttribute('aria-pressed', String(selected === 'light'));
+      darkThemeButton.setAttribute('aria-pressed', String(selected === 'dark'));
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', selected === 'light' ? '#f3e8ed' : '#170d12');
+      if (persist) {
+        try { localStorage.setItem('view-theme', selected); } catch (_) {}
+      }
+    }
+    function setupTheme() {
+      let saved = 'dark';
+      try { saved = localStorage.getItem('view-theme') || 'dark'; } catch (_) {}
+      setTheme(saved, false);
+      lightThemeButton.addEventListener('click', () => setTheme('light'));
+      darkThemeButton.addEventListener('click', () => setTheme('dark'));
+    }
+
+    function setSidebarOpen(open) {
+      const shouldOpen = Boolean(open);
+      sidebar.classList.toggle('is-open', shouldOpen);
+      mobileScrim.classList.toggle('is-visible', shouldOpen);
+      mobileScrim.hidden = !shouldOpen;
+      menuToggle.setAttribute('aria-expanded', String(shouldOpen));
+      menuToggle.setAttribute('aria-label', shouldOpen ? 'Cerrar menú' : 'Abrir menú');
+      document.body.classList.toggle('sidebar-open', shouldOpen);
+    }
+    function setupSidebar() {
+      currentYearLabel.textContent = String(new Date().getFullYear());
+      menuToggle.addEventListener('click', () => setSidebarOpen(!sidebar.classList.contains('is-open')));
+      mobileScrim.addEventListener('click', () => setSidebarOpen(false));
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && sidebar.classList.contains('is-open')) setSidebarOpen(false);
+      });
+      sidebar.querySelectorAll('[data-placeholder-link]').forEach(link => {
+        link.addEventListener('click', event => {
+          if (link.getAttribute('href') === '#') event.preventDefault();
+          setSidebarOpen(false);
+        });
+      });
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 760) setSidebarOpen(false);
+      });
+    }
+    function setDateFilter(filter) {
+      activeDateFilter = filter;
+      exactDateFilter = '';
+      dateFilterInput.value = '';
+      filterButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+      renderPrayers();
+    }
+    function getFilteredPrayers() {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const todayKey = localDateKey(now);
+      const weekStart = todayStart - (6 * 24 * 60 * 60 * 1000);
+      return currentPrayers.filter(item => {
+        const date = new Date(Number(item.createdAt) || 0);
+        if (!Number.isFinite(date.getTime()) || date.getTime() <= 0) return false;
+        if (exactDateFilter) return localDateKey(date) === exactDateFilter;
+        if (activeDateFilter === 'today') return localDateKey(date) === todayKey;
+        if (activeDateFilter === 'week') return date.getTime() >= weekStart && date.getTime() <= now.getTime();
+        if (activeDateFilter === 'month') return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+        return true;
+      });
+    }
+    function initFirebase() {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+    }
+    function formatDate(timestamp) {
+      const date = new Date(Number(timestamp));
+      if (!Number.isFinite(date.getTime()) || date.getTime() <= 0) return 'Fecha no disponible';
+      return new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    }
+    function isToday(timestamp) {
+      const date = new Date(Number(timestamp));
+      const now = new Date();
+      return Number.isFinite(date.getTime()) && date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+    }
+    function makeEmpty(title, message) {
+      const wrap = document.createElement('div');
+      wrap.className = 'empty';
+      const icon = document.createElement('div'); icon.className = 'empty-icon'; icon.textContent = '♡';
+      const heading = document.createElement('strong'); heading.textContent = title;
+      const detail = document.createElement('span'); detail.textContent = message;
+      wrap.append(icon, heading, detail);
+      return wrap;
+    }
+    function formatTime(seconds) {
+      const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+      return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+    }
+    function base64ToBlob(base64, mimeType) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < binary.length; offset += chunkSize) {
+        const slice = binary.slice(offset, offset + chunkSize);
+        for (let index = 0; index < slice.length; index += 1) bytes[offset + index] = slice.charCodeAt(index);
+      }
+      return new Blob([bytes], { type: mimeType || 'audio/webm' });
+    }
+    function revokeAudioFor(id) {
+      const url = audioObjectUrls.get(id);
+      if (url) URL.revokeObjectURL(url);
+      audioObjectUrls.delete(id);
+      audioLoadPromises.delete(id);
+      const audio = audioElements.get(id);
+      if (audio) {
+        try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {}
+      }
+      audioElements.delete(id);
+      if (activeAudio === audio) activeAudio = null;
+    }
+    async function loadAudio(item, hint) {
+      const cached = audioObjectUrls.get(item.id);
+      if (cached) return cached;
+      if (audioLoadPromises.has(item.id)) return audioLoadPromises.get(item.id);
+      const task = (async () => {
+        const snapshot = await db.ref(`oracionesAudio/${item.id}`).once('value');
+        const encoded = snapshot.val();
+        if (typeof encoded !== 'string' || !encoded.length) throw new Error('No se encontró la grabación.');
+        if (encoded.length > 1_000_000) throw new Error('La grabación supera el tamaño permitido.');
+        const blob = base64ToBlob(encoded, item.audioMimeType || 'audio/webm');
+        const url = URL.createObjectURL(blob);
+        audioObjectUrls.set(item.id, url);
+        return url;
+      })();
+      audioLoadPromises.set(item.id, task);
+      try { return await task; }
+      finally { if (audioLoadPromises.get(item.id) === task) audioLoadPromises.delete(item.id); }
+    }
+    function pauseOtherAudio(current) {
+      audioElements.forEach(audio => {
+        if (audio !== current && !audio.paused) audio.pause();
+      });
+    }
+    function refreshAudioUI(id) {
+      const audio = audioElements.get(id);
+      const ui = audio && audio.__playerUI;
+      if (!audio || !ui) return;
+      const fallbackDuration = Number(ui.item.audioDurationMs || 0) / 1000;
+      const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallbackDuration;
+      const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      ui.time.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+      ui.progress.value = duration > 0 ? String(Math.round((current / duration) * 1000)) : '0';
+      ui.play.textContent = audio.paused ? '▶' : 'Ⅱ';
+      ui.play.setAttribute('aria-label', audio.paused ? 'Reproducir audio' : 'Pausar audio');
+      if (audio.error) ui.hint.textContent = 'No se pudo reproducir este audio';
+      else if (audio.ended) ui.hint.textContent = 'Reproducción finalizada';
+      else if (!audio.paused) ui.hint.textContent = 'Reproduciendo';
+      else if (audio.currentTime > 0) ui.hint.textContent = 'En pausa';
+      else ui.hint.textContent = 'Audio listo para escuchar';
+    }
+    function bindAudioEvents(audio, id) {
+      if (audio.dataset.eventsBound === 'true') return;
+      audio.dataset.eventsBound = 'true';
+      ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'ended', 'error', 'seeked'].forEach(eventName => {
+        audio.addEventListener(eventName, () => refreshAudioUI(id));
+      });
+      audio.addEventListener('ended', () => {
+        try { audio.currentTime = 0; } catch (_) {}
+        refreshAudioUI(id);
+      });
+    }
+    function createAudioPlayer(item) {
+      const wrapper = document.createElement('div'); wrapper.className = 'audio-player';
+      const play = document.createElement('button'); play.type = 'button'; play.className = 'play-button'; play.textContent = '▶';
+      play.setAttribute('aria-label', 'Cargar y reproducir audio');
+      const main = document.createElement('div'); main.className = 'audio-main';
+      const titleRow = document.createElement('div'); titleRow.className = 'audio-title-row';
+      const title = document.createElement('span'); title.className = 'audio-title'; title.textContent = 'Oración en audio';
+      const time = document.createElement('span'); time.className = 'audio-time'; time.textContent = `0:00 / ${formatTime(Number(item.audioDurationMs || 0) / 1000)}`;
+      titleRow.append(title, time);
+      const progress = document.createElement('input'); progress.className = 'progress'; progress.type = 'range'; progress.min = '0'; progress.max = '1000'; progress.step = '1'; progress.value = '0'; progress.setAttribute('aria-label', 'Progreso del audio');
+      const hint = document.createElement('span'); hint.className = 'audio-hint'; hint.textContent = 'Toca reproducir para escuchar';
+      main.append(titleRow, progress, hint); wrapper.append(play, main);
+
+      let audio = audioElements.get(item.id) || null;
+      let loading = false;
+      if (audio) {
+        audio.__playerUI = { play, time, progress, hint, item };
+        wrapper.append(audio);
+        refreshAudioUI(item.id);
+      }
+      const attachAudio = url => {
+        if (!audio) {
+          audio = document.createElement('audio');
+          audio.preload = 'metadata';
+          audio.hidden = true;
+          audioElements.set(item.id, audio);
+          bindAudioEvents(audio, item.id);
+        }
+        audio.__playerUI = { play, time, progress, hint, item };
+        if (audio.src !== url) audio.src = url;
+        wrapper.append(audio);
+        audio.load();
+        refreshAudioUI(item.id);
+      };
+      play.addEventListener('click', async () => {
+        if (loading) return;
+        audio = audioElements.get(item.id) || audio;
+        if (!audio || !audio.src) {
+          loading = true; play.disabled = true; play.textContent = '…'; hint.textContent = 'Cargando grabación…';
+          try {
+            const url = await loadAudio(item);
+            attachAudio(url);
+            hint.textContent = 'Audio listo · toca reproducir';
+          } catch (error) {
+            console.error('Error al cargar audio:', error);
+            play.textContent = '↻';
+            hint.textContent = error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite leer /oracionesAudio' : 'No se pudo cargar · toca para reintentar';
+          } finally {
+            loading = false; play.disabled = false;
+          }
+          return;
+        }
+        if (audio.paused) {
+          pauseOtherAudio(audio);
+          try { await audio.play(); activeAudio = audio; }
+          catch (error) { console.warn('El navegador bloqueó la reproducción:', error); hint.textContent = 'Toca reproducir nuevamente'; }
+        } else audio.pause();
+      });
+      progress.addEventListener('input', () => {
+        audio = audioElements.get(item.id) || audio;
+        if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        audio.currentTime = (Number(progress.value) / 1000) * audio.duration;
+        refreshAudioUI(item.id);
+      });
+      return wrapper;
+    }
+    function createPrayerCard(item, index) {
+      const card = document.createElement('article');
+      card.className = 'prayer-card';
+      card.style.animationDelay = `${Math.min(index * 24, 150)}ms`;
+      const top = document.createElement('div'); top.className = 'prayer-top';
+      const avatar = document.createElement('span'); avatar.className = 'avatar';
+      avatar.textContent = (String(item.nombre || '?').trim().charAt(0) || '?').toLocaleUpperCase('es');
+      const sender = document.createElement('div'); sender.className = 'sender';
+      const name = document.createElement('strong'); name.textContent = item.nombre || 'Hermano/a';
+      const date = document.createElement('time');
+      const dateValue = new Date(Number(item.createdAt) || Date.now());
+      date.dateTime = dateValue.toISOString();
+      date.textContent = formatClock(item.createdAt);
+      date.title = formatDate(item.createdAt);
+      sender.append(name, date); top.append(avatar, sender);
+      if (isToday(item.createdAt)) {
+        const tag = document.createElement('span'); tag.className = 'today'; tag.textContent = 'HOY'; top.append(tag);
+      }
+      card.append(top);
+      if (item.oracion) {
+        const prayer = document.createElement('p'); prayer.className = 'prayer-text'; prayer.textContent = item.oracion; card.append(prayer);
+      }
+      if (item.hasAudio === true) card.append(createAudioPlayer(item));
+      const actions = document.createElement('div'); actions.className = 'card-actions';
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete-button'; remove.dataset.deleteId = item.id;
+      remove.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Eliminar</span>';
+      remove.addEventListener('click', () => openDeleteDialog(item.id));
+      actions.append(remove); card.append(actions);
+      return card;
+    }
+    function groupHeading(date) {
+      const today = new Date();
+      const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+      if (localDateKey(date) === localDateKey(today)) return `Hoy · ${longDate(date)}`;
+      if (localDateKey(date) === localDateKey(yesterday)) return `Ayer · ${longDate(date)}`;
+      return longDate(date, true);
+    }
+    function renderPrayers() {
+      prayersList.replaceChildren();
+      const visiblePrayers = getFilteredPrayers();
+      filteredCount.textContent = `${visiblePrayers.length} ${visiblePrayers.length === 1 ? 'visible' : 'visibles'}`;
+      if (!visiblePrayers.length) {
+        prayersList.append(makeEmpty(
+          currentPrayers.length ? 'No hay oraciones en esta fecha' : 'Aún no hay oraciones',
+          currentPrayers.length ? 'Prueba con otro filtro o selecciona “Todas”.' : 'Cuando alguien comparta una petición, aparecerá aquí.'
+        ));
+        return;
+      }
+      const groups = new Map();
+      visiblePrayers.forEach(item => {
+        const date = new Date(Number(item.createdAt) || Date.now());
+        const key = localDateKey(date);
+        if (!groups.has(key)) groups.set(key, { date, items:[] });
+        groups.get(key).items.push(item);
+      });
+      const fragment = document.createDocumentFragment();
+      let cardIndex = 0;
+      groups.forEach(group => {
+        const section = document.createElement('section'); section.className = 'date-group';
+        const header = document.createElement('div'); header.className = 'date-group-head';
+        const title = document.createElement('h2'); title.className = 'date-group-title'; title.textContent = groupHeading(group.date);
+        const count = document.createElement('span'); count.className = 'date-group-count';
+        count.textContent = `${group.items.length} ${group.items.length === 1 ? 'oración' : 'oraciones'}`;
+        const rule = document.createElement('span'); rule.className = 'date-group-rule'; rule.setAttribute('aria-hidden', 'true');
+        header.append(title, count, rule);
+        const grid = document.createElement('div'); grid.className = 'prayer-grid';
+        group.items.forEach(item => grid.append(createPrayerCard(item, cardIndex++)));
+        section.append(header, grid); fragment.append(section);
+      });
+      prayersList.append(fragment);
+    }
+    function mergePrayers() {
+      const byId = new Map();
+      [...olderPrayers, ...latestPrayers].forEach(item => byId.set(item.id, item));
+      currentPrayers = Array.from(byId.values()).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      prayerCount.textContent = `${currentPrayers.length}${hasMoreOlder ? '+' : ''}`;
+      resultLabel.textContent = currentPrayers.length === 1 ? 'oración' : 'oraciones';
+      olderWrap.hidden = !hasMoreOlder;
+      renderPrayers();
+    }
+    function openDeleteDialog(id) {
+      pendingDeleteId = id;
+      if (typeof deleteDialog.showModal === 'function') deleteDialog.showModal();
+      else if (window.confirm('¿Eliminar esta oración y su audio?')) deletePrayer(id);
+    }
+    async function deletePrayer(id) {
+      if (!id || confirmDeleteButton.disabled) return;
+      confirmDeleteButton.disabled = true; confirmDeleteButton.textContent = 'Eliminando…';
+      try {
+        const prayerToDelete = currentPrayers.find(item => item.id === id);
+        const updates = {};
+        updates[`oraciones/${id}`] = null;
+        if (prayerToDelete && prayerToDelete.hasAudio === true) {
+          updates[`oracionesAudio/${id}`] = null;
+        }
+        await db.ref().update(updates);
+        latestPrayers = latestPrayers.filter(item => item.id !== id);
+        olderPrayers = olderPrayers.filter(item => item.id !== id);
+        revokeAudioFor(id);
+        mergePrayers();
+        if (deleteDialog.open) deleteDialog.close();
+      } catch (error) {
+        console.error('No se pudo eliminar la oración:', error);
+        alert(error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite eliminar. Actualiza las reglas de /oraciones y /oracionesAudio.' : 'No se pudo eliminar. Comprueba la conexión e inténtalo nuevamente.');
+      } finally {
+        pendingDeleteId = null;
+        confirmDeleteButton.disabled = false; confirmDeleteButton.textContent = 'Eliminar';
+      }
+    }
+    async function loadOlderPrayers() {
+      if (loadingOlder || !hasMoreOlder || !currentPrayers.length) return;
+      loadingOlder = true; loadOlderButton.disabled = true; loadOlderButton.textContent = 'Cargando…';
+      try {
+        const earliest = currentPrayers.reduce((oldest, item) => !oldest || Number(item.createdAt || 0) < Number(oldest.createdAt || 0) ? item : oldest, null);
+        if (!earliest || !Number.isFinite(Number(earliest.createdAt))) { hasMoreOlder = false; return; }
+        const snapshot = await db.ref('oraciones').orderByChild('createdAt').endAt(Number(earliest.createdAt), earliest.id).limitToLast(PAGE_SIZE).once('value');
+        const raw = snapshot.val() || {};
+        const page = Object.entries(raw).map(([id, value]) => ({ id, ...(value || {}) })).filter(item => typeof item.nombre === 'string' && (typeof item.oracion === 'string' || item.hasAudio === true));
+        const known = new Set(currentPrayers.map(item => item.id));
+        const additions = page.filter(item => !known.has(item.id));
+        if (additions.length) olderPrayers = [...olderPrayers, ...additions];
+        if (page.length < PAGE_SIZE || additions.length === 0) hasMoreOlder = false;
+        mergePrayers();
+      } catch (error) { console.error('Error cargando anteriores:', error); alert('No se pudieron cargar las oraciones anteriores.'); }
+      finally { loadingOlder = false; loadOlderButton.disabled = false; loadOlderButton.textContent = 'Ver anteriores ↓'; olderWrap.hidden = !hasMoreOlder; }
+    }
+    function startListener() {
+      prayersList.innerHTML = '<div class="loading"><span class="spinner"></span>Conectando…</div>';
+      prayersQuery = db.ref('oraciones').orderByChild('createdAt').limitToLast(PAGE_SIZE);
+      prayersListener = snapshot => {
+        const raw = snapshot.val() || {};
+        latestPrayers = Object.entries(raw).map(([id, value]) => ({ id, ...(value || {}) })).filter(item => typeof item.nombre === 'string' && (typeof item.oracion === 'string' || item.hasAudio === true));
+        hasMoreOlder = latestPrayers.length === PAGE_SIZE || olderPrayers.length > 0;
+        mergePrayers();
+      };
+      prayersQuery.on('value', prayersListener, error => {
+        console.error('Error leyendo oraciones:', error);
+        prayersList.replaceChildren(makeEmpty('No se pudieron cargar', error && error.code === 'PERMISSION_DENIED' ? 'Revisa las reglas públicas de /oraciones.' : 'Comprueba tu conexión e inténtalo nuevamente.'));
+        prayerCount.textContent = '—';
+        resultLabel.textContent = 'Sin conexión';
+        filteredCount.textContent = 'No disponible';
+      });
+    }
+
+    currentDateLabel.textContent = longDate(new Date());
+    setupTheme();
+    setupSidebar();
+    filterButtons.forEach(button => button.addEventListener('click', () => setDateFilter(button.dataset.filter)));
+    dateFilterInput.addEventListener('change', () => {
+      exactDateFilter = dateFilterInput.value;
+      activeDateFilter = exactDateFilter ? 'exact' : 'all';
+      filterButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === activeDateFilter)));
+      if (!exactDateFilter) filterButtons.find(button => button.dataset.filter === 'all')?.setAttribute('aria-pressed', 'true');
+      renderPrayers();
+    });
+    cancelDeleteButton.addEventListener('click', () => { pendingDeleteId = null; deleteDialog.close(); });
+    confirmDeleteButton.addEventListener('click', () => deletePrayer(pendingDeleteId));
+    deleteDialog.addEventListener('click', event => { if (event.target === deleteDialog) { pendingDeleteId = null; deleteDialog.close(); } });
+    loadOlderButton.addEventListener('click', loadOlderPrayers);
+
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      startListener();
+    } catch (error) {
+      console.error('No se pudo iniciar Firebase:', error);
+      prayersList.replaceChildren(makeEmpty('No se pudo conectar', 'Comprueba la configuración de Firebase.'));
+      prayerCount.textContent = '—';
+      resultLabel.textContent = 'Error';
+      filteredCount.textContent = 'No disponible';
+    }
+    window.addEventListener('beforeunload', () => {
+      if (prayersQuery && prayersListener) prayersQuery.off('value', prayersListener);
+      audioObjectUrls.forEach(url => URL.revokeObjectURL(url));
+      audioElements.forEach(audio => { try { audio.pause(); } catch (_) {} });
+      audioObjectUrls.clear(); audioElements.clear(); audioLoadPromises.clear();
+    });
+  </script>
+</body>
+</html>
