@@ -187,7 +187,8 @@
     .menu-toggle{display:none}
     @media(max-width:1100px){.app-layout{width:calc(100% - 44px);grid-template-columns:220px minmax(0,1fr);gap:20px}.sidebar{padding-inline:14px}.side-link{gap:10px;padding-inline:10px}.shell{padding-top:19px}}
     @media(max-width:760px){
-      .app-layout{display:block;width:calc(100% - 34px);min-height:0;padding:0 0 max(30px,env(safe-area-inset-bottom))}
+      /* Allow the fixed mobile drawer to stack above its scrim instead of being trapped behind the app-layout layer. */
+      .app-layout{display:block;z-index:auto;width:calc(100% - 34px);min-height:0;padding:0 0 max(30px,env(safe-area-inset-bottom))}
       .mobile-header{position:sticky;top:0;z-index:55;width:100%;min-height:68px;display:flex;align-items:center;gap:13px;padding:10px max(17px,env(safe-area-inset-right)) 10px max(17px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
       .menu-toggle{width:43px;height:43px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:14px;background:var(--surface);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow-soft);color:var(--text)}
       .menu-toggle span{width:17px;height:1.7px;border-radius:5px;background:currentColor;transition:transform .28s ease,opacity .2s ease,width .2s ease}
