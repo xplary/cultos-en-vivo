@@ -253,6 +253,104 @@
       .empty,.loading{padding:38px 15px}
     }
     @media(max-width:360px){.mobile-header{min-height:63px}.mobile-heading-title{font-size:16px}.menu-toggle{width:40px;height:40px}.app-layout{width:calc(100% - 24px)}.list-head h1{font-size:33px}.visible-count{font-size:8px}.filter-chip{padding:0 10px;font-size:9px}}
+  
+
+    /* Readability and responsive card refinements. */
+    .prayer-card{
+      background:linear-gradient(145deg,rgba(48,28,40,.72),rgba(35,20,30,.88));
+      backdrop-filter:blur(24px) saturate(140%);
+      -webkit-backdrop-filter:blur(24px) saturate(140%);
+    }
+    html[data-theme="light"] .prayer-card{
+      background:linear-gradient(145deg,rgba(255,247,250,.84),rgba(255,252,253,.93));
+      backdrop-filter:blur(24px) saturate(132%);
+      -webkit-backdrop-filter:blur(24px) saturate(132%);
+    }
+    .prayer-top{padding-right:44px;}
+    .prayer-text{
+      color:var(--text);
+      font-size:13.65px;
+      line-height:1.78;
+    }
+    .delete-button{
+      position:absolute;
+      z-index:3;
+      top:13px;
+      right:13px;
+      width:34px;
+      height:34px;
+      min-height:34px;
+      display:grid;
+      place-items:center;
+      padding:0;
+      border:1px solid rgba(227,154,157,.27);
+      border-radius:11px;
+      color:var(--danger);
+      background:rgba(227,154,157,.10);
+      box-shadow:0 4px 12px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.07);
+      transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease;
+    }
+    .delete-button svg{display:block;width:16px;height:16px;}
+    .delete-button:hover{
+      transform:translateY(-2px) scale(1.04);
+      background:rgba(227,154,157,.19);
+      border-color:rgba(227,154,157,.48);
+      box-shadow:0 7px 16px rgba(0,0,0,.13);
+    }
+    .delete-button:active{transform:scale(.96);}
+    .delete-button:disabled{opacity:.5;cursor:wait;transform:none;}
+
+    /* Tablet layout: keep the desktop sidebar while allowing the toolbar to breathe. */
+    @media (min-width:761px) and (max-width:900px){
+      .app-layout{width:calc(100% - 32px);grid-template-columns:190px minmax(0,1fr);gap:16px;}
+      .sidebar{padding:20px 12px 14px;}
+      .sidebar-logo{width:108px;height:108px;}
+      .side-link{gap:9px;padding-inline:9px;font-size:11px;}
+      .content-toolbar{gap:10px;margin-bottom:30px;}
+      .content-toolbar .topbar-right{gap:6px;}
+      .page-title{font-size:clamp(22px,2.8vw,27px);}
+      .stat-pill{padding-inline:9px;font-size:10px;}
+    }
+
+    /* On phones, remove nonessential date/live markers and retain only key controls. */
+    @media (max-width:760px){
+      .content-toolbar .date-pill{display:none!important;}
+      .mobile-live,.side-link-dot{display:none!important;}
+      .content-toolbar{margin-bottom:22px;}
+      .prayer-text{font-size:12.6px;line-height:1.75;}
+      .prayer-card{padding:16px;}
+      .prayer-top{padding-right:42px;}
+      .delete-button{top:12px;right:12px;width:33px;height:33px;min-height:33px;}
+    }
+    @media (max-width:560px){
+      .prayer-card{padding:15px;border-radius:17px;}
+      .prayer-top{padding-right:40px;}
+      .delete-button{top:11px;right:11px;width:32px;height:32px;min-height:32px;border-radius:10px;}
+      .delete-button svg{width:15px;height:15px;}
+    }
+    @media (max-width:360px){
+      .prayer-card{padding:13px;}
+      .prayer-top{padding-right:38px;}
+      .delete-button{top:10px;right:10px;width:30px;height:30px;min-height:30px;}
+    }
+
+
+
+    /* Desktop scroll-performance tuning: preserve the glass look with less GPU work. */
+    @media (min-width:761px){
+      .prayer-card{
+        /* The cards already have an opaque glass tint; a smaller blur keeps the same finish at lower cost. */
+        -webkit-backdrop-filter:blur(11px) saturate(118%);
+        backdrop-filter:blur(11px) saturate(118%);
+        /* Long lists can skip painting cards that are far outside the viewport. */
+        content-visibility:auto;
+        contain-intrinsic-size:auto 280px;
+      }
+      html[data-theme="light"] .prayer-card{
+        -webkit-backdrop-filter:blur(11px) saturate(112%);
+        backdrop-filter:blur(11px) saturate(112%);
+      }
+    }
   </style>
 </head>
 <body>
@@ -305,7 +403,7 @@
       <div class="sidebar-top">
         <div class="sidebar-year" id="currentYearLabel">2026</div>
         <div class="sidebar-brand">
-          <img class="sidebar-logo" src="logo.png" alt="Logo circular de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high">
+          <img class="sidebar-logo" src="/oraciones/logo.png" alt="Logo circular de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high">
         </div>
       </div>
 
@@ -685,15 +783,19 @@
         const tag = document.createElement('span'); tag.className = 'today'; tag.textContent = 'HOY'; top.append(tag);
       }
       card.append(top);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'delete-button';
+      remove.dataset.deleteId = item.id;
+      remove.setAttribute('aria-label', `Eliminar oración de ${item.nombre || 'Hermano/a'}`);
+      remove.title = 'Eliminar oración';
+      remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9 7V4.5h6V7m2.5 0-.8 13H7.3L6.5 7m3.5 4v5m4-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      remove.addEventListener('click', () => openDeleteDialog(item.id));
+      card.append(remove);
       if (item.oracion) {
         const prayer = document.createElement('p'); prayer.className = 'prayer-text'; prayer.textContent = item.oracion; card.append(prayer);
       }
       if (item.hasAudio === true) card.append(createAudioPlayer(item));
-      const actions = document.createElement('div'); actions.className = 'card-actions';
-      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete-button'; remove.dataset.deleteId = item.id;
-      remove.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Eliminar</span>';
-      remove.addEventListener('click', () => openDeleteDialog(item.id));
-      actions.append(remove); card.append(actions);
       return card;
     }
     function groupHeading(date) {
