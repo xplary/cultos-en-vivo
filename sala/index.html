@@ -1836,6 +1836,46 @@
       .controls { gap: 5px !important; padding-left: 7px !important; padding-right: 7px !important; }
       .rail-toggle-control { width: 36px; height: 36px; }
     }
+
+    /* Mantener la identidad en la esquina inferior izquierda cuando no hay proyección.
+       El dock ocupa todo el ancho y centra sus controles sin crear un bloque de
+       referencia transformado para el texto de identidad. */
+    .workspace.participants-only .controls-wrap {
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      transform: none !important;
+    }
+    .workspace.participants-only .room-bottom-brand-wrap {
+      z-index: 1 !important;
+    }
+    .workspace.participants-only .controls {
+      position: relative !important;
+      z-index: 2 !important;
+    }
+
+    /* En celulares, agrandar ligeramente el área táctil sin cambiar el rail. */
+    @media (max-width: 768px) {
+      .ctrl-btn:not(.reaction-btn) {
+        width: 41px !important;
+        height: 41px !important;
+      }
+      .reaction-btn {
+        width: auto !important;
+        min-width: 71px !important;
+        height: 41px !important;
+      }
+      .workspace.participants-only .room-bottom-brand-wrap {
+        bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+    }
+    @media (max-width: 380px) {
+      .ctrl-btn:not(.reaction-btn).rail-toggle-control {
+        width: 38px !important;
+        height: 38px !important;
+      }
+    }
 </style>
 </head>
 <body>
