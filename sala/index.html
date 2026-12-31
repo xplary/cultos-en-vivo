@@ -2258,6 +2258,51 @@
         background: #000 !important;
       }
     }
+  
+
+    /* Presentación uniforme en computadora y celular: las tarjetas llenan
+       su celda de cuadrícula, conservan el fondo pastel y nunca se pintan negras
+       solo por identificar el dispositivo como móvil. */
+    .workspace.participants-only .hermanos-list > .hermano-tile {
+      box-sizing: border-box !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      aspect-ratio: auto !important;
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 78%, #f7f3f5 22%) 0%,
+        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 68%, #8f7c86 32%) 100%
+      ) !important;
+    }
+    .workspace.participants-only .hermanos-list > .hermano-tile.camera-portrait-tile {
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 78%, #f7f3f5 22%) 0%,
+        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 68%, #8f7c86 32%) 100%
+      ) !important;
+      aspect-ratio: auto !important;
+    }
+    .hermano-tile:not(.screen-share-tile) video,
+    .hermano-tile:not(.screen-share-tile).portrait-video video,
+    .workspace.participants-only .hermano-tile:not(.screen-share-tile).camera-portrait-tile video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain !important;
+      object-position: center center !important;
+      background: transparent !important;
+    }
+    .workspace.participants-only .hermano-tile:not(.cam-live) {
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 78%, #f7f3f5 22%) 0%,
+        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 68%, #8f7c86 32%) 100%
+      ) !important;
+    }
+
   </style>
 </head>
 <body>
@@ -5798,7 +5843,7 @@
         tile.classList.toggle('meet-featured-tile', isFeatured);
         tile.classList.toggle('meet-secondary-tile', visible && !isFeatured);
         tile.classList.toggle('meet-pinned-side-tile', isPinnedSide);
-        tile.classList.toggle('camera-portrait-tile', type === 'participant' && (mobile || participanteEsMovil(uid)));
+        tile.classList.remove('camera-portrait-tile');
         tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
         if (visible) tile.removeAttribute('aria-hidden');
         else tile.setAttribute('aria-hidden', 'true');
@@ -5909,7 +5954,7 @@
           if (!obj || !obj.tile) return;
           obj.tile.classList.remove('layout-hidden', 'is-pinned', 'meet-featured-tile', 'meet-secondary-tile', 'meet-pinned-side-tile', 'camera-portrait-tile');
           obj.tile.removeAttribute('aria-hidden');
-          ['grid-column', 'grid-row', 'width', 'height', 'aspect-ratio', 'justify-self', 'align-self'].forEach((property) => obj.tile.style.removeProperty(property));
+          ['grid-column', 'grid-row', 'width', 'height', 'aspect-ratio', 'justify-self', 'align-self', 'min-width', 'min-height', 'max-width', 'max-height'].forEach((property) => obj.tile.style.removeProperty(property));
           if (obj.pinButton) {
             obj.pinButton.classList.remove('active');
             obj.pinButton.setAttribute('aria-pressed', 'false');
@@ -5919,7 +5964,7 @@
           if (!obj || !obj.tile) return;
           obj.tile.classList.remove('layout-hidden', 'is-pinned', 'meet-featured-tile', 'meet-secondary-tile', 'meet-pinned-side-tile');
           obj.tile.removeAttribute('aria-hidden');
-          ['grid-column', 'grid-row', 'width', 'height', 'aspect-ratio', 'justify-self', 'align-self'].forEach((property) => obj.tile.style.removeProperty(property));
+          ['grid-column', 'grid-row', 'width', 'height', 'aspect-ratio', 'justify-self', 'align-self', 'min-width', 'min-height', 'max-width', 'max-height'].forEach((property) => obj.tile.style.removeProperty(property));
           if (obj.pinButton) {
             obj.pinButton.classList.remove('active');
             obj.pinButton.setAttribute('aria-pressed', 'false');
@@ -5933,7 +5978,6 @@
 
       const entries = Object.entries(participantsMap || {}).filter(([uid, data]) => !!data && (uid === mySalaId || !data.kicked));
       if (pinnedParticipantId && !participantsMap[pinnedParticipantId]) pinnedParticipantId = null;
-
       entries.sort((a, b) => {
         if (a[0] === pinnedParticipantId) return -1;
         if (b[0] === pinnedParticipantId) return 1;
@@ -5946,65 +5990,29 @@
       });
 
       const mobile = window.matchMedia ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768;
-      const participanteEsMovil = (uid) => uid === mySalaId
-        ? !!isMobileDevice
-        : !!(participantsMap[uid] && participantsMap[uid].isMobileDevice);
       if (aplicarVistaDestacadaMeet(entries, mobile)) return;
       hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape', 'meet-spotlight-mobile-stack', 'meet-spotlight-has-pinned');
-      const gap = mobile ? 12 : 14;
-      const minTileWidth = mobile ? 108 : 170;
-      const minTileHeight = mobile ? 132 : 96;
-      const availableWidth = Math.max(280, hermanosList.clientWidth || (window.innerWidth - 40));
-      const availableHeight = Math.max(220, hermanosList.clientHeight || (window.innerHeight - 150));
-      const maxColsBySpace = Math.max(1, Math.floor((availableWidth + gap) / (minTileWidth + gap)));
-      const maxRowsBySpace = Math.max(1, Math.floor((availableHeight + gap) / (minTileHeight + gap)));
-      const maxCols = Math.max(1, Math.min(mobile ? 2 : 4, maxColsBySpace));
-      const maxRows = Math.max(1, Math.min(mobile ? 4 : 3, maxRowsBySpace));
-      const maxVisibleTiles = Math.max(1, Math.min(mobile ? 8 : 12, maxCols * maxRows));
 
-      // Cada presentación ocupa una tarjeta adicional, junto a su participante.
-      // Así no se fuerza una tarjeta a ocupar dos columnas ni se rompe la cuadrícula.
+      const gap = mobile ? 10 : 14;
+      const availableWidth = Math.max(240, hermanosList.clientWidth || (window.innerWidth - 32));
+      const availableHeight = Math.max(180, hermanosList.clientHeight || (window.innerHeight - 150));
+      const landscapeMobile = mobile && window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
+      const maxCols = mobile ? (landscapeMobile ? 3 : 2) : (availableWidth >= 1450 ? 4 : (availableWidth >= 820 ? 3 : 2));
+      const maxRows = mobile
+        ? Math.max(1, Math.min(4, Math.floor((availableHeight + gap) / 112)))
+        : Math.max(1, Math.min(4, Math.floor((availableHeight + gap) / 150)));
+      const maxVisibleTiles = Math.max(1, Math.min(mobile ? 8 : 16, maxCols * maxRows));
+
+      // La prioridad es local: cámara encendida primero y, después, los ingresos
+      // más recientes. Los que no caben permanecen conectados y pasan de página.
       const pages = [];
-      let page = { items: [], participantIds: [] };
-      const pushPage = () => {
-        if (page.items.length) pages.push(page);
-        page = { items: [], participantIds: [] };
-      };
-      entries.forEach(([uid, data]) => {
-        const hasScreen = !!(data.screenSharing || (uid === mySalaId && localScreenTrack && localScreenTrack.readyState === 'live'));
-        const itemCost = hasScreen && maxVisibleTiles > 1 ? 2 : 1;
-        if (page.items.length && page.items.length + itemCost > maxVisibleTiles) pushPage();
-        page.items.push({ type: 'participant', uid });
-        page.participantIds.push(uid);
-        if (hasScreen && maxVisibleTiles > 1) page.items.push({ type: 'screen', uid });
-      });
-      pushPage();
-      if (!pages.length) pages.push({ items: [], participantIds: [] });
-
-      participantPageIndex = Math.max(0, Math.min(participantPageIndex, pages.length - 1));
-      const currentPage = pages[participantPageIndex];
-
-      // El participante fijado permanece visible también al pasar de página;
-      // la selección solo afecta a esta pestaña y nunca se propaga por Firebase.
-      if (pinnedParticipantId && participantsMap[pinnedParticipantId]) {
-        const pinnedData = participantsMap[pinnedParticipantId];
-        const pinnedHasScreen = !!(pinnedData.screenSharing || (pinnedParticipantId === mySalaId && localScreenTrack && localScreenTrack.readyState === 'live'));
-        const pinnedItems = [{ type: 'participant', uid: pinnedParticipantId }];
-        if (pinnedHasScreen && maxVisibleTiles > 1) pinnedItems.push({ type: 'screen', uid: pinnedParticipantId });
-        const pinnedSlots = pinnedItems.length;
-        const otherItems = currentPage.items.filter((item) => item.uid !== pinnedParticipantId);
-        currentPage.items = pinnedItems.concat(otherItems.slice(0, Math.max(0, maxVisibleTiles - pinnedSlots)));
-        currentPage.participantIds = [pinnedParticipantId].concat(
-          currentPage.items.filter((item) => item.type === 'participant' && item.uid !== pinnedParticipantId).map((item) => item.uid)
-        );
+      for (let offset = 0; offset < entries.length; offset += maxVisibleTiles) {
+        pages.push(entries.slice(offset, offset + maxVisibleTiles).map(([uid]) => uid));
       }
-
-      const visibleItems = currentPage.items;
-      const visibleParticipants = new Set(currentPage.participantIds);
-      [...Object.values(tileElements), ...Object.values(screenShareTileElements)].forEach((obj) => {
-        if (obj && obj.tile) obj.tile.classList.remove('meet-featured-tile', 'meet-secondary-tile', 'meet-pinned-side-tile');
-      });
-      const visibleScreens = new Set(visibleItems.filter((item) => item.type === 'screen').map((item) => item.uid));
+      if (!pages.length) pages.push([]);
+      participantPageIndex = Math.max(0, Math.min(participantPageIndex, pages.length - 1));
+      const visibleIds = pages[participantPageIndex];
+      const visibleParticipants = new Set(visibleIds);
 
       if (railPageControls) {
         railPageControls.hidden = pages.length <= 1;
@@ -6013,60 +6021,28 @@
         if (railPageNextBtn) railPageNextBtn.disabled = participantPageIndex >= pages.length - 1;
       }
 
-      const visualCount = Math.max(1, visibleItems.length);
-      const aspectoVisual = (item) => {
-        if (item.type === 'participant') {
-          if (mobile || participanteEsMovil(item.uid)) return 4 / 5;
-          const obj = tileElements[item.uid];
-          const video = obj && obj.video;
-          return video && video.videoWidth > 0 && video.videoHeight > 0
-            ? Math.max(0.65, Math.min(2.4, video.videoWidth / video.videoHeight))
-            : 16 / 9;
-        }
-        const obj = screenShareTileElements[item.uid];
-        const video = obj && obj.video;
-        return video && video.videoWidth > 0 && video.videoHeight > 0
-          ? Math.max(0.65, Math.min(2.4, video.videoWidth / video.videoHeight))
-          : 16 / 9;
-      };
-
-      // Selecciona el número de columnas que mejor aprovecha el área real.
-      // Cada tarjeta se mide dentro de su celda; nunca se calcula un tamaño
-      // mayor al espacio disponible (causa anterior de superposición/cortes).
-      let bestLayout = null;
-      for (let candidateCols = 1; candidateCols <= Math.min(maxCols, visualCount); candidateCols++) {
-        const candidateRows = Math.max(1, Math.ceil(visualCount / candidateCols));
-        if (candidateRows > maxRows) continue;
-        const cellWidth = Math.max(1, (availableWidth - gap * (candidateCols - 1)) / candidateCols);
-        const cellHeight = Math.max(1, (availableHeight - gap * (candidateRows - 1)) / candidateRows);
-        let score = 0;
-        const fitted = visibleItems.map((item) => {
-          const aspect = aspectoVisual(item);
-          const width = Math.min(cellWidth, cellHeight * aspect);
-          const height = Math.min(cellHeight, width / aspect);
-          score += width * height;
-          return { width, height, aspect };
-        });
-        if (!bestLayout || score > bestLayout.score) {
-          bestLayout = { cols: candidateCols, rows: candidateRows, cellWidth, cellHeight, fitted, score };
-        }
+      const count = Math.max(1, visibleIds.length);
+      let cols;
+      if (mobile) {
+        cols = Math.min(maxCols, count);
+      } else if (count <= 2) {
+        cols = count;
+      } else if (count <= 4) {
+        cols = 2;
+      } else if (count <= 9) {
+        cols = Math.min(3, maxCols);
+      } else {
+        cols = Math.min(4, maxCols);
       }
-      if (!bestLayout) {
-        const colsFallback = Math.max(1, Math.min(maxCols, visualCount));
-        const rowsFallback = Math.max(1, Math.ceil(visualCount / colsFallback));
-        bestLayout = {
-          cols: colsFallback,
-          rows: rowsFallback,
-          cellWidth: availableWidth / colsFallback,
-          cellHeight: availableHeight / rowsFallback,
-          fitted: visibleItems.map((item) => ({ aspect: aspectoVisual(item), width: 1, height: 1 }))
-        };
-      }
-      const cols = bestLayout.cols;
-      const rows = bestLayout.rows;
+      cols = Math.max(1, cols);
+      const rows = Math.max(1, Math.ceil(count / cols));
 
-      hermanosList.style.display = 'grid';
-      hermanosList.style.setProperty('grid-template-columns', 'repeat(' + cols + ', minmax(0, 1fr))', 'important');
+      // Doblamos el número de tracks para centrar la última fila cuando queda
+      // una tarjeta o repartirla en mitades cuando quedan dos. Así el collage
+      // utiliza el área disponible sin dejar huecos grandes ni superponer tiles.
+      const gridTracks = cols * 2;
+      hermanosList.style.setProperty('display', 'grid', 'important');
+      hermanosList.style.setProperty('grid-template-columns', 'repeat(' + gridTracks + ', minmax(0, 1fr))', 'important');
       hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rows + ', minmax(0, 1fr))', 'important');
       hermanosList.style.setProperty('grid-auto-rows', 'minmax(0, 1fr)', 'important');
       hermanosList.style.setProperty('grid-auto-flow', 'row', 'important');
@@ -6075,13 +6051,14 @@
       hermanosList.style.setProperty('align-items', 'stretch', 'important');
       hermanosList.style.setProperty('justify-items', 'stretch', 'important');
       hermanosList.style.setProperty('gap', gap + 'px', 'important');
-      hermanosList.classList.toggle('single-participant', visibleItems.length === 1 && entries.length === 1);
+      hermanosList.style.setProperty('overflow', 'hidden', 'important');
+      hermanosList.classList.toggle('single-participant', visibleIds.length === 1 && entries.length === 1);
 
       Object.entries(tileElements).forEach(([uid, obj]) => {
         if (!obj || !obj.tile) return;
         const visible = visibleParticipants.has(uid);
         obj.tile.classList.toggle('layout-hidden', !visible);
-        obj.tile.classList.toggle('camera-portrait-tile', mobile || participanteEsMovil(uid));
+        obj.tile.classList.remove('camera-portrait-tile');
         obj.tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
         if (visible) obj.tile.removeAttribute('aria-hidden');
         else obj.tile.setAttribute('aria-hidden', 'true');
@@ -6093,40 +6070,43 @@
           obj.pinButton.setAttribute('aria-label', pinned ? 'Dejar de fijar participante' : 'Fijar participante solo para mí');
         }
       });
+
       Object.entries(screenShareTileElements).forEach(([uid, obj]) => {
         if (!obj || !obj.tile) return;
-        const visible = visibleScreens.has(uid);
-        obj.tile.classList.toggle('layout-hidden', !visible);
-        obj.tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
-        if (visible) obj.tile.removeAttribute('aria-hidden');
-        else obj.tile.setAttribute('aria-hidden', 'true');
-        if (obj.pinButton) {
-          const pinned = pinnedParticipantId === uid;
-          obj.pinButton.classList.toggle('active', pinned);
-          obj.pinButton.setAttribute('aria-pressed', pinned ? 'true' : 'false');
-          obj.pinButton.title = pinned ? 'Dejar de fijar' : 'Fijar presentación solo para mí';
-        }
+        obj.tile.classList.add('layout-hidden');
+        obj.tile.classList.remove('is-pinned', 'camera-portrait-tile');
+        obj.tile.setAttribute('aria-hidden', 'true');
       });
 
-      visibleItems.forEach((item, index) => {
-        const obj = item.type === 'screen' ? screenShareTileElements[item.uid] : tileElements[item.uid];
+      const lastRowStart = Math.max(0, (rows - 1) * cols);
+      const lastRowCount = count - lastRowStart;
+      visibleIds.forEach((uid, index) => {
+        const obj = tileElements[uid];
         if (!obj || !obj.tile) return;
         const tile = obj.tile;
-        const portraitCamera = item.type === 'participant' && (mobile || participanteEsMovil(item.uid));
-        const fitted = bestLayout.fitted[index] || { width: bestLayout.cellWidth, height: bestLayout.cellHeight, aspect: 16 / 9 };
-        tile.classList.remove('layout-hidden');
-        tile.classList.toggle('camera-portrait-tile', portraitCamera);
-        tile.style.setProperty('grid-row', String(Math.floor(index / cols) + 1), 'important');
-        tile.style.setProperty('grid-column', String((index % cols) + 1), 'important');
-        tile.style.setProperty('width', Math.max(1, fitted.width).toFixed(1) + 'px', 'important');
-        tile.style.setProperty('height', Math.max(1, fitted.height).toFixed(1) + 'px', 'important');
+        const row = Math.floor(index / cols) + 1;
+        const colInRow = index % cols;
+        let startTrack = colInRow * 2 + 1;
+        let spanTracks = 2;
+        if (row === rows && lastRowCount === 1) {
+          startTrack = Math.floor((gridTracks - 2) / 2) + 1;
+        } else if (row === rows && lastRowCount === 2 && cols >= 3) {
+          spanTracks = cols;
+          startTrack = (index - lastRowStart) * spanTracks + 1;
+        }
+
+        tile.classList.remove('layout-hidden', 'camera-portrait-tile');
+        tile.style.setProperty('grid-row', String(row), 'important');
+        tile.style.setProperty('grid-column', startTrack + ' / span ' + spanTracks, 'important');
+        tile.style.setProperty('width', '100%', 'important');
+        tile.style.setProperty('height', '100%', 'important');
         tile.style.setProperty('min-width', '0', 'important');
         tile.style.setProperty('min-height', '0', 'important');
         tile.style.setProperty('max-width', '100%', 'important');
         tile.style.setProperty('max-height', '100%', 'important');
-        tile.style.setProperty('aspect-ratio', fitted.aspect.toFixed(4), 'important');
-        tile.style.setProperty('justify-self', 'center', 'important');
-        tile.style.setProperty('align-self', 'center', 'important');
+        tile.style.setProperty('aspect-ratio', 'auto', 'important');
+        tile.style.setProperty('justify-self', 'stretch', 'important');
+        tile.style.setProperty('align-self', 'stretch', 'important');
       });
     }
 
@@ -7720,10 +7700,20 @@
       if (expectedTrack && compatTrack !== expectedTrack) return;
       const mediaTrack = compatTrack.mediaStreamTrack || compatTrack;
       const participant = participantsMap[uid];
+      // En Safari/Chrome móvil, MediaStreamTrack.muted puede permanecer en true
+      // aunque el elemento <video> ya esté decodificando fotogramas. La señal
+      // fiable para mostrar la cámara es el vídeo decodificado y la presencia
+      // que indica que el hermano la encendió.
+      const videoTracks = obj.video.srcObject && typeof obj.video.srcObject.getVideoTracks === 'function'
+        ? obj.video.srcObject.getVideoTracks() : [];
+      const pistaAdjunta = videoTracks.some((candidate) =>
+        candidate === mediaTrack || (!!candidate.id && !!mediaTrack.id && candidate.id === mediaTrack.id)
+      );
+      const camaraHabilitada = !!participant && participant.camOn !== false;
       const tieneFotograma = !!(
-        participant && participant.camOn && mediaTrack &&
-        mediaTrack.readyState === 'live' && !mediaTrack.muted &&
-        obj.video.readyState >= 2 && obj.video.videoWidth > 0 && obj.video.videoHeight > 0
+        camaraHabilitada && mediaTrack && mediaTrack.readyState === 'live' &&
+        pistaAdjunta && obj.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+        obj.video.videoWidth > 0 && obj.video.videoHeight > 0
       );
       obj.tile.classList.toggle('cam-live', tieneFotograma);
       if (tieneFotograma && !obj.cfSfuCameraVisibleReported) {
@@ -7804,6 +7794,25 @@
         });
         if (obj.video.paused) obj.video.play().then(refreshFrame).catch(refreshFrame);
         else refreshFrame();
+        // Algunos navegadores móviles entregan loadedmetadata antes del primer
+        // fotograma y no siempre disparan loadeddata/canplay en el orden esperado.
+        // Reintentar brevemente evita que la tarjeta quede negra indefinidamente.
+        if (obj.cfSfuCameraVisibilityTimer) clearInterval(obj.cfSfuCameraVisibilityTimer);
+        let visibilityChecks = 0;
+        obj.cfSfuCameraVisibilityTimer = setInterval(() => {
+          visibilityChecks++;
+          if (!inRoom || obj.cfSfuVideoTrack !== track || track.readyState !== 'live') {
+            clearInterval(obj.cfSfuCameraVisibilityTimer);
+            obj.cfSfuCameraVisibilityTimer = null;
+            return;
+          }
+          refreshFrame();
+          const currentParticipant = participantsMap[uid];
+          if (obj.tile.classList.contains('cam-live') || !currentParticipant || currentParticipant.camOn === false || visibilityChecks >= 60) {
+            clearInterval(obj.cfSfuCameraVisibilityTimer);
+            obj.cfSfuCameraVisibilityTimer = null;
+          }
+        }, 250);
         if (typeof obj.video.requestVideoFrameCallback === 'function' && !obj.cfSfuFrameCheckPending) {
           obj.cfSfuFrameCheckPending = true;
           obj.video.requestVideoFrameCallback((now, metadata) => {
@@ -7868,6 +7877,8 @@
             obj.cfSfuVideoElementHandler = null;
             obj.cfSfuFrameCheckPending = false;
             obj.cfSfuFirstFrameReported = false;
+            if (obj.cfSfuCameraVisibilityTimer) clearInterval(obj.cfSfuCameraVisibilityTimer);
+            obj.cfSfuCameraVisibilityTimer = null;
             obj.tile.classList.remove('cam-live');
           }
           if (tracks.audio && obj.audioEl) {
