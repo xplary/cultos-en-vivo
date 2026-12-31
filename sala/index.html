@@ -2575,7 +2575,10 @@
 
     const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const MAX_RELAY_CHILDREN = isMobileDevice ? 2 : 5;
-    const mySalaId = 'hno_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+    // Identificador independiente por pestaña; el nombre visible nunca se usa como ID.
+    const mySalaId = 'hno_' + (window.crypto && typeof window.crypto.randomUUID === 'function'
+      ? window.crypto.randomUUID().replace(/-/g, '')
+      : Date.now() + '_' + Math.random().toString(36).slice(2) + '_' + Math.random().toString(36).slice(2));
 
     // Referencias DOM
     const loginOverlay = document.getElementById('loginOverlay');
@@ -7949,6 +7952,70 @@
       }
     }
 
+    // Retira únicamente la pista de una publicación que dejó de existir.
+    // Mantener el resto del PeerConnection evita dejar en negro a todos los
+    // hermanos cuando uno sale o cambia de sesión SFU.
+    function realtimeSfuSalaRetirarTrackRemoto(uid, trackName) {
+      const kind = trackName === 'camera' ? 'video'
+        : trackName === 'microphone' ? 'audio'
+        : trackName === 'screen' ? 'screen' : '';
+      if (!kind) return;
+
+      const remote = cfSalaRemoteTracks[uid];
+      const track = remote && remote[kind];
+      const compat = liveKitRemoteTracks[uid];
+      const obj = tileElements[uid];
+
+      if (kind === 'video' && obj && (!track || obj.cfSfuVideoTrack === track)) {
+        if (obj.cfSfuVideoTrack && obj.cfSfuVideoHandlers) {
+          ['unmute', 'mute', 'ended'].forEach((name) => {
+            obj.cfSfuVideoTrack.removeEventListener(name, obj.cfSfuVideoHandlers.refresh);
+          });
+        }
+        if (obj.cfSfuVideoElementHandler) {
+          ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'].forEach((name) => {
+            obj.video.removeEventListener(name, obj.cfSfuVideoElementHandler);
+          });
+        }
+        if (obj.cfSfuCameraVisibilityTimer) clearInterval(obj.cfSfuCameraVisibilityTimer);
+        obj.cfSfuCameraVisibilityTimer = null;
+        try { obj.video.pause(); } catch (_) {}
+        if (obj.video.srcObject) obj.video.srcObject = null;
+        obj.cfSfuVideoStream = null;
+        obj.cfSfuVideoTrack = null;
+        obj.cfSfuVideoHandlers = null;
+        obj.cfSfuVideoElementHandler = null;
+        obj.cfSfuFrameCheckPending = false;
+        obj.cfSfuFirstFrameReported = false;
+        obj.cfSfuRealCameraFrameReported = false;
+        obj.cfSfuCameraVisibleReported = false;
+        obj.tile.classList.remove('cam-live');
+      }
+
+      if (kind === 'audio' && obj && (!track || obj.cfSfuAudioTrack === track)) {
+        try { obj.audioEl.pause(); } catch (_) {}
+        if (obj.audioEl) obj.audioEl.srcObject = null;
+        obj.cfSfuAudioStream = null;
+        obj.cfSfuAudioTrack = null;
+        limpiarDetectorVozTile(uid);
+        delete liveKitAudioNodes[uid];
+      }
+
+      if (kind === 'screen') {
+        const screenObj = screenShareTileElements[uid];
+        if (screenObj && (!track || screenObj.track === track)) eliminarScreenShareTile(uid);
+      }
+
+      if (remote) {
+        delete remote[kind];
+        if (!remote.video && !remote.audio && !remote.screen) delete cfSalaRemoteTracks[uid];
+      }
+      if (compat) {
+        delete compat[kind];
+        if (!compat.video && !compat.audio && !compat.screen) delete liveKitRemoteTracks[uid];
+      }
+    }
+
     function realtimeSfuSalaClearRemote() {
       Object.entries(cfSalaRemoteTracks).forEach(([uid, tracks]) => {
         const obj = tileElements[uid];
@@ -8028,7 +8095,27 @@
         pc.__sfuReceivedMids.add(key);
         if (event.track) pc.__sfuReceivedTracks.set(key, event.track);
         const owner = cfSalaMidOwners[key];
-        if (owner && event.track) realtimeSfuSalaAttachTrack(owner.uid, owner.kind, event.track);
+        if (owner && event.track) {
+          realtimeSfuSalaAttachTrack(owner.uid, owner.kind, event.track);
+          // Si Cloudflare marca ended una pista remota, limpiar solo ese medio.
+          event.track.addEventListener('ended', () => {
+            const currentOwner = cfSalaMidOwners[key];
+            if (!currentOwner || currentOwner.uid !== owner.uid || currentOwner.trackName !== owner.trackName) return;
+            const publicationKey = realtimeSfuSalaPublicationKey(currentOwner);
+            cfSalaSubscribedPublications.delete(publicationKey);
+            delete cfSalaMidOwners[key];
+            realtimeSfuSalaRetirarTrackRemoto(owner.uid, owner.trackName);
+            cfSalaSubscriberKey = Array.from(cfSalaSubscribedPublications.keys()).sort().join('|');
+            // Si Firebase aún anuncia la publicación, intenta volver a suscribirla;
+            // si el hermano ya salió/apagó el medio, la lista actual la descartará.
+            if (inRoom) {
+              cfSalaSubscriberDesiredKey = null;
+              setTimeout(() => {
+                if (inRoom) conectarLiveKitHermano().catch(() => {});
+              }, 350);
+            }
+          }, { once: true });
+        }
       };
       cfSalaSubscriberPc = pc;
       cfSalaSubscriberSessionId = null;
@@ -8156,11 +8243,26 @@
       const state = pc && pc.connectionState;
       let rebuild = !pc || !sessionId || state === 'closed' || state === 'failed' || state === 'disconnected';
 
-      // Si una publicación desaparece o cambia de sesión, descarta MIDs obsoletos.
+      // Si un hermano sale o reemplaza su sesión SFU, elimina solo sus MIDs
+      // y pistas. No reconstruyas el receptor completo: eso interrumpe las
+      // pantallas y cámaras de todos los participantes que siguen conectados.
       if (!rebuild) {
-        for (const key of cfSalaSubscribedPublications.keys()) {
-          if (!desired.has(key)) { rebuild = true; break; }
+        for (const [key, publication] of Array.from(cfSalaSubscribedPublications.entries())) {
+          if (desired.has(key)) continue;
+          cfSalaSubscribedPublications.delete(key);
+          const mid = String(publication.mid);
+          if (cfSalaMidOwners[mid] &&
+              cfSalaMidOwners[mid].uid === publication.uid &&
+              cfSalaMidOwners[mid].trackName === publication.trackName) {
+            delete cfSalaMidOwners[mid];
+          }
+          realtimeSfuSalaRetirarTrackRemoto(publication.uid, publication.trackName);
+          realtimeSfuTrace('Remote publication removed without rebuilding subscriber', {
+            uid: publication.uid,
+            trackName: publication.trackName
+          });
         }
+        cfSalaSubscriberKey = Array.from(cfSalaSubscribedPublications.keys()).sort().join('|');
       }
 
       if (!descriptors.length) {
