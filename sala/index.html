@@ -7597,7 +7597,41 @@
               if (!sender) continue;
               const trackActual = realtimeSfuSalaTrackActual(trackName);
               if (sender.track !== trackActual) {
-                await sender.replaceTrack(trackActual);
+                const previousTrack = sender.track;
+                const switchingToRealCamera = !!(
+                  trackName === 'camera' && myCamOn && trackActual &&
+                  trackActual.kind === 'video' && previousTrack &&
+                  previousTrack !== trackActual
+                );
+
+                if (switchingToRealCamera) {
+                  // Al sustituir la pista sintética de precalentamiento por la
+                  // cámara física, algunos encoders conservan el estado del
+                  // flujo anterior y tardan en emitir un keyframe decodificable.
+                  // Reiniciar brevemente la fuente del mismo sender fuerza el
+                  // inicio de un nuevo flujo de video sin cambiar el MID ni la
+                  // sesión SFU; el receptor conserva su suscripción.
+                  try {
+                    await sender.replaceTrack(null);
+                    await sender.replaceTrack(trackActual);
+                    realtimeSfuTrace('Camera sender source restarted', {
+                      previousTrackId: previousTrack.id || null,
+                      currentTrackId: trackActual.id || null
+                    });
+                  } catch (restartError) {
+                    // Compatibilidad: si el navegador no admite la secuencia
+                    // null -> pista real, conserva el reemplazo directo.
+                    if (sender.track !== trackActual) {
+                      await sender.replaceTrack(trackActual);
+                    }
+                    realtimeSfuTrace('Camera sender used direct replacement', {
+                      message: String(restartError && restartError.message || restartError)
+                    });
+                  }
+                } else {
+                  await sender.replaceTrack(trackActual);
+                }
+
                 if (trackName === 'camera' && myCamOn && trackActual && trackActual.kind === 'video') {
                   await realtimeSfuSalaSolicitarKeyFrame(sender, 'replaceTrack-camera-on');
                 }
