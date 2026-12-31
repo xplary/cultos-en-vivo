@@ -2303,6 +2303,45 @@
       ) !important;
     }
 
+  
+    /* Corrección estable de la vista fijada en escritorio.
+       No modifica las reglas ni dimensiones de la vista móvil. */
+    @media (min-width: 769px) {
+      .workspace.participants-only .hermanos-list.meet-spotlight > .meet-featured-tile:not(.screen-share-tile),
+      .workspace.participants-only .hermanos-list.meet-spotlight > .meet-pinned-side-tile {
+        background: linear-gradient(
+          145deg,
+          color-mix(in srgb, var(--tile-pastel, #d9e2dc) 78%, #f7f3f5 22%) 0%,
+          color-mix(in srgb, var(--tile-pastel, #d9e2dc) 68%, #8f7c86 32%) 100%
+        ) !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight > .meet-featured-tile:not(.screen-share-tile) video,
+      .workspace.participants-only .hermanos-list.meet-spotlight > .meet-pinned-side-tile video {
+        object-fit: contain !important;
+        object-position: center center !important;
+        background: transparent !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight > .meet-pinned-side-tile {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        max-height: 100% !important;
+        aspect-ratio: auto !important;
+        align-self: stretch !important;
+        justify-self: stretch !important;
+        overflow: hidden !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight > .meet-featured-tile.screen-share-tile {
+        background: #050505 !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight > .meet-featured-tile.screen-share-tile video,
+      .workspace.participants-only .hermanos-list.meet-spotlight > .screen-share-tile video {
+        object-fit: contain !important;
+        object-position: center center !important;
+        background: #050505 !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -5918,18 +5957,19 @@
           tile.style.setProperty('max-height', 'none', 'important');
           tile.style.setProperty('align-self', 'center', 'important');
         } else if (isPinnedSide) {
-          // El fijado ocupa una celda independiente junto a la presentación.
-          // Su tamaño se limita al ancho/alto de esa columna y no desplaza el share.
-          const pinColumnWidth = Math.max(1, desktopColumnWidths[1]);
-          const pinWidth = Math.min(pinColumnWidth, availableHeight * aspect);
-          const pinHeight = Math.min(availableHeight, pinWidth / aspect);
+          // El hermano fijado ocupa toda la altura de su columna propia.
+          // La tarjeta conserva su fondo pastel y el video se adapta dentro
+          // del marco (object-fit: contain), sin deformarse ni dejar un hueco
+          // negro alrededor de una tarjeta pequeña centrada.
           tile.style.setProperty('grid-column', '2', 'important');
           tile.style.setProperty('grid-row', '1 / -1', 'important');
-          tile.style.setProperty('width', Math.max(1, pinWidth).toFixed(1) + 'px', 'important');
-          tile.style.setProperty('height', Math.max(1, pinHeight).toFixed(1) + 'px', 'important');
-          tile.style.setProperty('aspect-ratio', aspect.toFixed(4), 'important');
-          tile.style.setProperty('align-self', 'center', 'important');
-          tile.style.setProperty('justify-self', 'center', 'important');
+          tile.style.setProperty('width', '100%', 'important');
+          tile.style.setProperty('height', '100%', 'important');
+          tile.style.setProperty('max-width', '100%', 'important');
+          tile.style.setProperty('max-height', '100%', 'important');
+          tile.style.setProperty('aspect-ratio', 'auto', 'important');
+          tile.style.setProperty('align-self', 'stretch', 'important');
+          tile.style.setProperty('justify-self', 'stretch', 'important');
         } else {
           const relativeIndex = otherIndex++;
           const baseColumn = hasPinnedBesideScreen ? 3 : 2;
