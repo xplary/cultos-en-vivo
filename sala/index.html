@@ -1876,7 +1876,107 @@
         height: 38px !important;
       }
     }
-</style>
+
+
+    /* Cuadrícula tipo Meet: tarjetas 16:9 que crecen en columnas y filas,
+       sin estirarse para ocupar toda la altura al entrar más hermanos. */
+    .workspace.participants-only .hermanos-list {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)) !important;
+      grid-auto-rows: auto !important;
+      align-content: center !important;
+      justify-content: center !important;
+      align-items: start !important;
+    }
+    .workspace.participants-only .hermano-tile {
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      aspect-ratio: 16 / 9 !important;
+    }
+    .workspace.participants-only .hermanos-list.single-participant .hermano-tile {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 16 / 9 !important;
+    }
+    .screen-share-tile {
+      grid-column: span 2;
+      background: #090909 !important;
+      border-color: rgba(235, 216, 228, .32) !important;
+    }
+    .screen-share-tile video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain !important;
+      background: #050505;
+      opacity: 1 !important;
+      visibility: visible;
+    }
+    .screen-share-name {
+      position: absolute;
+      left: 10px;
+      bottom: 9px;
+      z-index: 3;
+      max-width: calc(100% - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #fff;
+      background: rgba(12, 8, 12, .72);
+      padding: 5px 9px;
+      font-size: 11px !important;
+      font-weight: 700;
+      border-radius: 5px;
+      pointer-events: none;
+    }
+    .screen-share-badge {
+      position: absolute;
+      top: 9px;
+      left: 9px;
+      z-index: 3;
+      color: #fff;
+      background: rgba(105, 20, 49, .84);
+      padding: 4px 7px;
+      font-size: 8px !important;
+      font-weight: 800;
+      letter-spacing: .06em;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    #screenShareBtn.on {
+      color: #fff !important;
+      background: linear-gradient(135deg, #7a1835, #a52b53) !important;
+      border-color: rgba(255, 255, 255, .35) !important;
+    }
+    @media (min-width: 769px) {
+      .workspace.participants-only .hermanos-list {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)) !important;
+      }
+    }
+    @media (max-width: 768px) {
+      #screenShareBtn { display: none !important; }
+      .workspace.participants-only .hermanos-list {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)) !important;
+        grid-auto-rows: auto !important;
+        align-content: center !important;
+        align-items: start !important;
+        gap: 9px !important;
+      }
+      .workspace.participants-only .hermano-tile {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        aspect-ratio: 16 / 9 !important;
+      }
+      .workspace.participants-only .hermanos-list.single-participant {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      .screen-share-tile { grid-column: auto; }
+    }
+
+  </style>
 </head>
 <body>
   <!-- Pantalla 1: Ingreso de nombre (solo si no está guardado en caché o al cambiar nombre) -->
@@ -2008,6 +2108,13 @@
               <path d="M23 4v6h-6"></path>
               <path d="M1 20v-6h6"></path>
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+
+          <button type="button" id="screenShareBtn" class="ctrl-btn off" onclick="toggleCompartirPantalla()" title="Compartir pantalla" aria-label="Compartir pantalla" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="13" rx="2"></rect>
+              <path d="M8 21h8M12 17v4M9 10l3-3 3 3M12 7v6"></path>
             </svg>
           </button>
 
@@ -2218,7 +2325,7 @@
     let roomJoinAttempt = 0;
     let savedRawName = (localStorage.getItem('ieb_sala_name') || '').trim();
     let myDisplayName = 'Hermano';
-    let salaConfig = { open: false, allowMic: true, allowCam: true, sessionId: null };
+    let salaConfig = { open: false, allowMic: true, allowCam: true, allowScreenShare: false, sessionId: null };
     let joinedSalaSessionId = null;
     let myOverrides = { allowMic: null, allowCam: null };
     let exitedManually = false;
@@ -2247,6 +2354,7 @@
     let localUserStream = new MediaStream();
     let localVideoTrack = null;
     let localAudioTrack = null;
+    let localScreenTrack = null;
     let myCamOn = false;
     let myMicOn = false;
     let facingMode = 'user';
@@ -2286,6 +2394,7 @@
     // Estado de malla ligera entre hermanos
     const peerConnections = {};
     const tileElements = {};
+    const screenShareTileElements = {};
     let participantsRenderFrame = 0;
     let salaVADAudioContext = null;
     let salaVADTimer = null;
@@ -2498,6 +2607,32 @@
     function puedoUsarCam() {
       if (typeof myOverrides.allowCam === 'boolean') return myOverrides.allowCam;
       return !!salaConfig.allowCam;
+    }
+
+    function puedoCompartirPantalla() {
+      return !!salaConfig.allowScreenShare;
+    }
+
+    function esDispositivoMovilParaCompartir() {
+      return window.matchMedia('(max-width: 768px)').matches ||
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    }
+
+    function actualizarUICompartirPantalla() {
+      const btn = document.getElementById('screenShareBtn');
+      if (!btn) return;
+      const disponible = !!(
+        inRoom &&
+        puedoCompartirPantalla() &&
+        !esDispositivoMovilParaCompartir() &&
+        navigator.mediaDevices &&
+        typeof navigator.mediaDevices.getDisplayMedia === 'function'
+      );
+      btn.style.display = disponible ? 'flex' : 'none';
+      btn.classList.toggle('on', !!localScreenTrack);
+      btn.classList.toggle('off', !localScreenTrack);
+      btn.title = localScreenTrack ? 'Dejar de compartir pantalla' : 'Compartir pantalla';
+      btn.setAttribute('aria-label', btn.title);
     }
 
     // Usa el dispositivo de entrada predeterminado del teléfono/PC y el perfil de voz.
@@ -2747,11 +2882,12 @@
             open: !!val.open,
             allowMic: val.allowMic !== undefined ? !!val.allowMic : true,
             allowCam: val.allowCam !== undefined ? !!val.allowCam : true,
+            allowScreenShare: val.allowScreenShare !== undefined ? !!val.allowScreenShare : false,
             sessionId: val.sessionId || null,
             createdByName: val.createdByName || 'Administración'
           };
         } else {
-          salaConfig = { open: false, allowMic: true, allowCam: true, sessionId: null, createdByName: 'Administración' };
+          salaConfig = { open: false, allowMic: true, allowCam: true, allowScreenShare: false, sessionId: null, createdByName: 'Administración' };
         }
 
         if (!salaConfig.open) {
@@ -2761,7 +2897,10 @@
           // Si la sala se cierra mientras este navegador está en espera, libera
           // la sesión SFU y la pista sintética. No deja recursos de una sala cerrada.
           if (!inRoom) realtimeSfuSalaDetenerPrewarm();
-        } else if (salaConfig.sessionId && lastKickedSessionId
+        }
+        actualizarUICompartirPantalla();
+
+        if (salaConfig.open && salaConfig.sessionId && lastKickedSessionId
           && salaConfig.sessionId !== lastKickedSessionId) {
           // Una sesión nueva permite volver a entrar después de una expulsión anterior.
           kickedFromRoom = false;
@@ -2957,6 +3096,7 @@
           name: myDisplayName || formatearNombreHermano(savedRawName),
           micOn: !!(myMicOn && localAudioTrack && localAudioTrack.readyState === 'live'),
           camOn: !!(myCamOn && localVideoTrack && localVideoTrack.readyState === 'live'),
+          screenSharing: !!(localScreenTrack && localScreenTrack.readyState === 'live'),
           mediaVersion: myMediaVersion,
           sessionId,
           joinedAt: Number(current.joinedAt || now),
@@ -2980,7 +3120,10 @@
           publisherIceState !== 'failed' && publisherIceState !== 'closed'
         );
         const activePublisherTracks = publisherReusable
-          ? Object.fromEntries(Object.keys(cfSalaPublisherSenders).filter((name) => cfSalaPublisherSenders[name]).map((name) => [name, true]))
+          ? Object.fromEntries(Object.keys(cfSalaPublisherSenders)
+              .filter((name) => cfSalaPublisherSenders[name] &&
+                (name !== 'screen' || (localScreenTrack && localScreenTrack.readyState === 'live')))
+              .map((name) => [name, true]))
           : null;
         presence.sfuSessionId = publisherReusable ? cfSalaPublisherSessionId : null;
         presence.sfuTracks = activePublisherTracks;
@@ -3198,6 +3341,7 @@
         name: myDisplayName,
         micOn: false,
         camOn: false,
+        screenSharing: false,
         mediaVersion: myMediaVersion,
         sessionId: sessionIdAtJoin,
         joinedAt: ahora,
@@ -3478,6 +3622,7 @@
       }
 
       flipBtn.style.display = (camPermitida && myCamOn) ? 'flex' : 'none';
+      actualizarUICompartirPantalla();
       realtimeSfuSalaActualizarWarmupUI();
     }
 
@@ -4913,6 +5058,63 @@
       }
     }
 
+    function asegurarScreenShareTile(uid, nombre, isSelf = false) {
+      let obj = screenShareTileElements[uid];
+      if (!obj) {
+        const tile = document.createElement('div');
+        tile.className = 'hermano-tile screen-share-tile';
+        tile.dataset.screenOwner = uid;
+
+        const video = document.createElement('video');
+        video.autoplay = true;
+        video.playsInline = true;
+        video.muted = true;
+        video.setAttribute('autoplay', '');
+        video.setAttribute('playsinline', '');
+        video.setAttribute('muted', '');
+
+        const label = document.createElement('span');
+        label.className = 'screen-share-name';
+        label.textContent = 'Pantalla · ' + (isSelf ? 'Tú' : (nombre || 'Hermano'));
+
+        const badge = document.createElement('span');
+        badge.className = 'screen-share-badge';
+        badge.textContent = 'COMPARTIENDO PANTALLA';
+
+        tile.appendChild(video);
+        tile.appendChild(label);
+        tile.appendChild(badge);
+        obj = screenShareTileElements[uid] = { tile, video, label, badge, track: null };
+      }
+      obj.label.textContent = 'Pantalla · ' + (isSelf ? 'Tú' : (nombre || 'Hermano'));
+      if (obj.tile.parentElement !== hermanosList) hermanosList.appendChild(obj.tile);
+      return obj;
+    }
+
+    function actualizarScreenShareTileTrack(uid, track, nombre, isSelf = false) {
+      const obj = asegurarScreenShareTile(uid, nombre, isSelf);
+      if (!track || track.readyState === 'ended') return obj;
+      if (obj.track !== track) {
+        obj.track = track;
+        const stream = new MediaStream([track]);
+        obj.video.srcObject = stream;
+        obj.video.play().catch(() => {});
+      } else if (obj.video.paused) {
+        obj.video.play().catch(() => {});
+      }
+      return obj;
+    }
+
+    function eliminarScreenShareTile(uid) {
+      const obj = screenShareTileElements[uid];
+      if (!obj) return;
+      try { obj.video.pause(); } catch (_) {}
+      if (obj.video.srcObject) obj.video.srcObject = null;
+      obj.track = null;
+      if (obj.tile.parentElement) obj.tile.remove();
+      delete screenShareTileElements[uid];
+    }
+
     function renderizarCuadraditosHermanosLegacy() {
       const entries = Object.entries(participantsMap);
       const total = entries.length;
@@ -4928,6 +5130,9 @@
           if (t && t.tile) t.tile.remove();
           delete tileElements[uid];
         }
+      });
+      Object.keys(screenShareTileElements).forEach((uid) => {
+        if (!participantsMap[uid]) eliminarScreenShareTile(uid);
       });
 
       entries.sort((a, b) => {
@@ -4973,6 +5178,21 @@
         obj.tile.style.order = String(index);
         if (obj.tile.parentElement !== hermanosList) {
           hermanosList.appendChild(obj.tile);
+        }
+
+        const compartePantalla = !!data.screenSharing ||
+          (isSelf && !!(localScreenTrack && localScreenTrack.readyState === 'live'));
+        if (compartePantalla) {
+          const screenObj = asegurarScreenShareTile(uid, data.name, isSelf);
+          screenObj.tile.style.order = String(index + 0.5);
+          if (isSelf && localScreenTrack) {
+            actualizarScreenShareTileTrack(uid, localScreenTrack, data.name, true);
+          } else {
+            const remoteScreenTrack = cfSalaRemoteTracks[uid] && cfSalaRemoteTracks[uid].screen;
+            if (remoteScreenTrack) actualizarScreenShareTileTrack(uid, remoteScreenTrack, data.name, false);
+          }
+        } else {
+          eliminarScreenShareTile(uid);
         }
 
         // Si WebRTC entregó pistas antes de crear este cuadro, se conservan
@@ -5737,7 +5957,7 @@
     let cfSalaKeepAliveAudioDestination = null;
     // Una sola publicación estable por participante. Los MIDs camera/microphone
     // no cambian al apagar o encender dispositivos: solo cambia el track del sender.
-    let cfSalaPublisherSenders = { camera: null, microphone: null };
+    let cfSalaPublisherSenders = { camera: null, microphone: null, screen: null };
     // Al entrar se publica primero una pista negra sintética de bajo consumo.
     // Así la sesión SFU y el MID de cámara quedan listos antes de que el usuario
     // encienda su cámara física por primera vez.
@@ -6095,6 +6315,9 @@
       if (outgoingAudioTrack && outgoingAudioTrack.readyState === 'live') {
         tracks.push({ kind: 'audio', track: outgoingAudioTrack, trackName: 'microphone' });
       }
+      if (localScreenTrack && localScreenTrack.readyState === 'live') {
+        tracks.push({ kind: 'video', track: localScreenTrack, trackName: 'screen' });
+      }
       return tracks;
     }
 
@@ -6109,6 +6332,9 @@
           if (outgoingAudioTrack && outgoingAudioTrack.readyState === 'live') return outgoingAudioTrack;
         }
         return cfSalaPublisherSenders.microphone ? realtimeSfuSalaKeepAliveTrack('microphone') : null;
+      }
+      if (trackName === 'screen') {
+        return localScreenTrack && localScreenTrack.readyState === 'live' ? localScreenTrack : null;
       }
       return null;
     }
@@ -6160,12 +6386,16 @@
       if (!db || !inRoom || !cfSalaPublisherJoinPresenceReady || !mySalaId) return Promise.resolve();
       const publicaCamara = !!(myCamOn && localVideoTrack && localVideoTrack.readyState === 'live');
       const publicaMicrofono = !!(myMicOn && localAudioTrack && localAudioTrack.readyState === 'live');
-      const sfuTracks = sessionId
-        ? Object.fromEntries(Object.keys(cfSalaPublisherSenders).filter((name) => cfSalaPublisherSenders[name]).map((name) => [name, true]))
-        : null;
+      const sfuTracks = sessionId ? {
+        ...(cfSalaPublisherSenders.camera ? { camera: true } : {}),
+        ...(cfSalaPublisherSenders.microphone ? { microphone: true } : {}),
+        ...(cfSalaPublisherSenders.screen && localScreenTrack && localScreenTrack.readyState === 'live'
+          ? { screen: true } : {})
+      } : null;
       const meta = {
         camOn: publicaCamara,
         micOn: publicaMicrofono,
+        screenSharing: !!(localScreenTrack && localScreenTrack.readyState === 'live'),
         sfuSessionId: sessionId || null,
         sfuTracks,
         sfuRoomSessionId: sessionId ? (joinedSalaSessionId || null) : null,
@@ -6177,14 +6407,14 @@
 
     function realtimeSfuSalaProgramarReintentoPublicacion() {
       const warmupPendiente = cfSalaPublisherWarmupRequested && !cfSalaPublisherWarmupComplete;
-      if (!inRoom || (!myCamOn && !myMicOn && !warmupPendiente) || cfSalaPublisherRetryTimer) return;
+      if (!inRoom || (!myCamOn && !myMicOn && !(localScreenTrack && localScreenTrack.readyState === 'live') && !warmupPendiente) || cfSalaPublisherRetryTimer) return;
       const espera = Math.min(900 * Math.pow(2, Math.min(cfSalaPublisherRetryCount, 4)), 8000);
       cfSalaPublisherRetryCount = Math.min(cfSalaPublisherRetryCount + 1, 5);
       realtimeSfuSalaActualizarWarmupUI();
       cfSalaPublisherRetryTimer = setTimeout(() => {
         cfSalaPublisherRetryTimer = null;
         const sigueCalentando = cfSalaPublisherWarmupRequested && !cfSalaPublisherWarmupComplete;
-        if (!inRoom || (!myCamOn && !myMicOn && !sigueCalentando)) return;
+        if (!inRoom || (!myCamOn && !myMicOn && !(localScreenTrack && localScreenTrack.readyState === 'live') && !sigueCalentando)) return;
         const state = cfSalaPublisherPc && (cfSalaPublisherPc.connectionState || cfSalaPublisherPc.iceConnectionState);
         if (!cfSalaPublisherPc || state === 'failed' || state === 'disconnected' || state === 'closed') {
           cfSalaPublisherDesiredKey = null;
@@ -6239,7 +6469,7 @@
       cfSalaPublisherSessionId = null;
       cfSalaPublisherKey = '';
       cfSalaPublisherDesiredKey = null;
-      cfSalaPublisherSenders = { camera: null, microphone: null };
+      cfSalaPublisherSenders = { camera: null, microphone: null, screen: null };
       if (oldPc) { try { oldPc.close(); } catch (_) {} }
       if (clearFirebase && db && inRoom) {
         try { await realtimeSfuSalaWritePublication(null); } catch (_) {}
@@ -6293,7 +6523,7 @@
             // sin abrir un número excesivo de sockets TURN.
             pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 1 });
             const transceivers = {};
-            const senders = { camera: null, microphone: null };
+            const senders = { camera: null, microphone: null, screen: null };
             tracks.forEach((item) => {
               const transceiver = pc.addTransceiver(item.track, { direction: 'sendonly' });
               transceivers[item.trackName] = transceiver;
@@ -6307,9 +6537,9 @@
                 cfSalaPublisherPc = null;
                 cfSalaPublisherSessionId = null;
                 cfSalaPublisherKey = '';
-                cfSalaPublisherSenders = { camera: null, microphone: null };
+                cfSalaPublisherSenders = { camera: null, microphone: null, screen: null };
                 cfSalaPublisherDesiredKey = null;
-                if (!myCamOn && !myMicOn) {
+                if (!myCamOn && !myMicOn && !(localScreenTrack && localScreenTrack.readyState === 'live')) {
                   realtimeSfuSalaIniciarWarmupInicial();
                 }
                 realtimeSfuSalaWritePublication(null).catch(() => {});
@@ -6414,7 +6644,7 @@
           for (let pasada = 0; pasada < 5; pasada++) {
             tracks = realtimeSfuSalaLocalTracks();
             key = realtimeSfuSalaPublishKey(tracks);
-            for (const trackName of ['camera', 'microphone']) {
+            for (const trackName of ['camera', 'microphone', 'screen']) {
               const sender = cfSalaPublisherSenders[trackName];
               if (!sender) continue;
               const trackActual = realtimeSfuSalaTrackActual(trackName);
@@ -6464,10 +6694,10 @@
             cfSalaPublisherPc = null;
             cfSalaPublisherSessionId = null;
             cfSalaPublisherKey = '';
-            cfSalaPublisherSenders = { camera: null, microphone: null };
+            cfSalaPublisherSenders = { camera: null, microphone: null, screen: null };
           }
           cfSalaPublisherDesiredKey = null;
-          if (!myCamOn && !myMicOn) {
+          if (!myCamOn && !myMicOn && !(localScreenTrack && localScreenTrack.readyState === 'live')) {
             realtimeSfuSalaIniciarWarmupInicial();
           }
           await realtimeSfuSalaWritePublication(null).catch(() => {});
@@ -6503,19 +6733,22 @@
         if (tracks.microphone === true || (tracks.microphone !== false && data.micOn)) {
           result.push({ uid, sessionId: data.sfuSessionId, trackName: 'microphone', kind: 'audio' });
         }
+        if (data.screenSharing && tracks.screen === true) {
+          result.push({ uid, sessionId: data.sfuSessionId, trackName: 'screen', kind: 'screen' });
+        }
       });
       return result.sort((a, b) => (a.uid + a.trackName).localeCompare(b.uid + b.trackName));
     }
 
     function realtimeSfuSalaUpdateCompatTrack(uid, kind, track) {
-      if (!liveKitRemoteTracks[uid]) liveKitRemoteTracks[uid] = { video: null, audio: null };
+      if (!liveKitRemoteTracks[uid]) liveKitRemoteTracks[uid] = { video: null, audio: null, screen: null };
       liveKitRemoteTracks[uid][kind] = track ? { mediaStreamTrack: track } : null;
       if (track) {
         cfSalaRemoteTracks[uid] = cfSalaRemoteTracks[uid] || {};
         cfSalaRemoteTracks[uid][kind] = track;
       } else if (cfSalaRemoteTracks[uid]) {
         delete cfSalaRemoteTracks[uid][kind];
-        if (!cfSalaRemoteTracks[uid].video && !cfSalaRemoteTracks[uid].audio) delete cfSalaRemoteTracks[uid];
+        if (!cfSalaRemoteTracks[uid].video && !cfSalaRemoteTracks[uid].audio && !cfSalaRemoteTracks[uid].screen) delete cfSalaRemoteTracks[uid];
       }
     }
 
@@ -6556,6 +6789,11 @@
       // El tile puede crearse después del evento ontrack; pintar antes de adjuntar.
       renderizarCuadraditosHermanosLegacy();
       const obj = tileElements[uid];
+      if (kind === 'screen') {
+        const participant = participantsMap[uid] || {};
+        actualizarScreenShareTileTrack(uid, track, participant.name || 'Hermano', uid === mySalaId);
+        return;
+      }
       if (!obj) return;
 
       if (kind === 'video') {
@@ -6683,6 +6921,7 @@
           }
           limpiarDetectorVozTile(uid);
         }
+        eliminarScreenShareTile(uid);
         delete liveKitRemoteTracks[uid];
         delete liveKitAudioNodes[uid];
         delete cfSalaRemoteTracks[uid];
@@ -6986,6 +7225,7 @@
       if (!tracks) return;
       if (tracks.video) realtimeSfuSalaAttachTrack(uid, 'video', tracks.video);
       if (tracks.audio) realtimeSfuSalaAttachTrack(uid, 'audio', tracks.audio);
+      if (tracks.screen) realtimeSfuSalaAttachTrack(uid, 'screen', tracks.screen);
     }
 
     function actualizarIndicadoresLiveKitSala() {
@@ -7183,7 +7423,110 @@
       return result;
     }
 
+    async function toggleCompartirPantalla() {
+      if (!inRoom) return;
+      if (esDispositivoMovilParaCompartir()) {
+        mostrarToast('Compartir pantalla está disponible en computadoras');
+        return;
+      }
+      if (localScreenTrack) {
+        await detenerCompartirPantalla(false);
+        return;
+      }
+      if (!puedoCompartirPantalla()) {
+        mostrarToast('El administrador no ha permitido compartir pantalla');
+        actualizarUICompartirPantalla();
+        return;
+      }
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+        mostrarToast('Tu navegador no permite compartir pantalla');
+        return;
+      }
+
+      let stream = null;
+      try {
+        // getDisplayMedia se solicita directamente desde el clic del usuario.
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            width: { ideal: 1600, max: 1920 },
+            height: { ideal: 900, max: 1080 },
+            frameRate: { ideal: 15, max: 24 }
+          },
+          audio: false
+        });
+
+        const track = stream.getVideoTracks()[0];
+        if (!track) throw new Error('No se obtuvo la pista de pantalla.');
+        if (!inRoom || !puedoCompartirPantalla()) {
+          stream.getTracks().forEach((item) => { try { item.stop(); } catch (_) {} });
+          mostrarToast('El permiso para compartir pantalla ya no está disponible');
+          return;
+        }
+
+        localScreenTrack = track;
+        try { track.contentHint = 'detail'; } catch (_) {}
+        track.addEventListener('ended', () => {
+          if (localScreenTrack === track) detenerCompartirPantalla(false);
+        }, { once: true });
+
+        actualizarScreenShareTileTrack(mySalaId, track, myDisplayName, true);
+        if (db && mySalaId) {
+          await db.ref('sala/participants/' + mySalaId).update({
+            screenSharing: true,
+            lastSeen: ahoraServidor()
+          });
+        }
+        actualizarUICompartirPantalla();
+        await sincronizarPistasLiveKitHermano();
+        mostrarToast('Estás compartiendo tu pantalla');
+      } catch (error) {
+        if (stream) stream.getTracks().forEach((item) => { try { item.stop(); } catch (_) {} });
+        if (localScreenTrack && localScreenTrack.readyState === 'live') {
+          localScreenTrack = null;
+          eliminarScreenShareTile(mySalaId);
+          actualizarUICompartirPantalla();
+        }
+        const name = String(error && error.name || '');
+        if (name !== 'NotAllowedError' && name !== 'AbortError') {
+          console.warn('No se pudo compartir la pantalla:', error);
+          mostrarToast('No se pudo iniciar la pantalla compartida');
+        }
+      }
+    }
+
+    async function detenerCompartirPantalla(forced = false) {
+      const track = localScreenTrack;
+      if (!track) {
+        actualizarUICompartirPantalla();
+        return;
+      }
+      localScreenTrack = null;
+      actualizarUICompartirPantalla();
+      eliminarScreenShareTile(mySalaId);
+
+      try {
+        if (db && inRoom && mySalaId) {
+          await db.ref('sala/participants/' + mySalaId).update({
+            screenSharing: false,
+            lastSeen: ahoraServidor()
+          });
+        }
+      } catch (error) {
+        console.warn('No se pudo actualizar el estado de pantalla compartida:', error);
+      }
+
+      try { await sincronizarPistasLiveKitHermano(); } catch (error) {
+        console.warn('No se pudo retirar la pista de pantalla del SFU:', error);
+      }
+      try { if (track.readyState !== 'ended') track.stop(); } catch (_) {}
+      if (forced) mostrarToast('El administrador desactivó compartir pantalla');
+      else mostrarToast('Dejaste de compartir pantalla');
+    }
+
     async function aplicarPermisosEfectivos(notificar = false) {
+      if (localScreenTrack && !puedoCompartirPantalla()) {
+        await detenerCompartirPantalla(true);
+      }
       // Cuando administración retira un permiso, desacopla primero el sender
       // si ya está publicado y estable; luego la lógica existente detiene el medio.
       const tareas = [];
@@ -7226,6 +7569,11 @@
       const estabaDentro = inRoom;
       const result = salirDeSalaLegacy(pedirConfirmacion, mensajeAviso, fueManual, fueExpulsado);
       if (estabaDentro && !inRoom) {
+        const screenTrack = localScreenTrack;
+        localScreenTrack = null;
+        if (screenTrack) { try { screenTrack.stop(); } catch (_) {} }
+        Object.keys(screenShareTileElements).forEach((uid) => eliminarScreenShareTile(uid));
+        actualizarUICompartirPantalla();
         cancelarIndicadorSinConexionPendiente();
         salaOfflineUiVisible = false;
         if (stageStateGraceTimer) { clearTimeout(stageStateGraceTimer); stageStateGraceTimer = null; }
