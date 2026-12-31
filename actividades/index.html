@@ -76,6 +76,54 @@
     .activity-dialog{width:min(620px,calc(100% - 28px));max-width:none;max-height:min(92vh,900px);padding:0;overflow:auto;border:1px solid var(--line);border-radius:23px;background:var(--surface-strong);color:var(--text);box-shadow:0 28px 90px rgba(0,0,0,.42);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px)}.activity-dialog::backdrop{background:rgba(8,4,8,.64);backdrop-filter:blur(5px)}.dialog-inner{padding:24px}.dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:19px}.dialog-title-wrap{min-width:0}.dialog-kicker{margin:0 0 6px;color:var(--rose);font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.dialog-title{margin:0;color:var(--text);font:600 25px/1.15 "Playfair Display",Georgia,serif}.dialog-close{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft);color:var(--text);font-size:18px;line-height:1}.dialog-close:hover{background:rgba(217,133,154,.16)}
     .field{display:flex;flex-direction:column;gap:7px;margin-bottom:15px}.field label{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.03em}.field input,.field textarea{width:100%;min-height:43px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.10);color:var(--text);font-size:12px;outline:none}.field textarea{min-height:96px;resize:vertical;line-height:1.6}.field input:focus,.field textarea:focus{border-color:rgba(217,133,154,.55);box-shadow:0 0 0 3px rgba(217,133,154,.10)}html[data-theme="light"] .field input,html[data-theme="light"] .field textarea{background:rgba(255,255,255,.64)}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:13px}.form-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:20px}.form-button{min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft);color:var(--text);font-size:11px;font-weight:700}.form-button.primary{border-color:rgba(217,133,154,.4);background:linear-gradient(135deg,rgba(217,133,154,.30),rgba(217,133,154,.15))}.form-button:disabled{opacity:.55;cursor:wait}
     .upload-box{position:relative;display:flex;align-items:center;gap:12px;padding:13px;border:1px dashed rgba(217,133,154,.42);border-radius:14px;background:rgba(217,133,154,.055);cursor:pointer}.upload-box:hover{background:rgba(217,133,154,.10)}.upload-box svg{width:24px;height:24px;flex:0 0 auto;color:var(--rose)}.upload-copy{display:flex;flex-direction:column;gap:4px}.upload-copy strong{font-size:11px}.upload-copy span{color:var(--soft);font-size:9px}.upload-box input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.crop-wrap{display:none;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:15px;background:var(--surface-soft)}.crop-wrap.is-visible{display:block}.crop-label{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;color:var(--muted);font-size:9px;font-weight:700}.crop-canvas-wrap{overflow:hidden;border-radius:10px;background:#160d12;touch-action:none;cursor:grab}.crop-canvas-wrap:active{cursor:grabbing}.crop-canvas{display:block;width:100%;aspect-ratio:16/9;height:auto}.crop-controls{display:flex;align-items:center;gap:12px;margin-top:10px}.crop-controls label{color:var(--soft);font-size:9px;white-space:nowrap}.crop-controls input{width:100%;accent-color:var(--rose)}.crop-hint{margin:8px 0 0;color:var(--soft);font-size:9px;line-height:1.5}
+    /* Esqueletos de carga: solo se muestran mientras llega la primera respuesta de Firestore. */
+    .skeleton{position:relative;display:block;overflow:hidden;background:rgba(255,255,255,.105);border-radius:8px;isolation:isolate}
+    .skeleton::after{content:"";position:absolute;inset:0;z-index:1;transform:translateX(-110%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent);animation:skeleton-shimmer 1.35s ease-in-out infinite}
+    @keyframes skeleton-shimmer{100%{transform:translateX(110%)}}
+    html[data-theme="light"] .skeleton{background:rgba(112,65,83,.11)}
+    html[data-theme="light"] .skeleton::after{background:linear-gradient(90deg,transparent,rgba(112,65,83,.10),transparent)}
+    .hero-skeleton{display:none;position:absolute;inset:0;z-index:2;flex-direction:column;align-items:flex-start;justify-content:center;gap:13px;padding:30px 34px;pointer-events:none}
+    .hero.is-loading .hero-skeleton{display:flex}
+    .hero.is-loading .hero-content,.hero.is-loading .hero-empty-mark{visibility:hidden}
+    .hero-skeleton-kicker{width:132px;height:25px;border-radius:999px}
+    .hero-skeleton-title{width:min(470px,76%);height:43px;border-radius:9px}
+    .hero-skeleton-date{width:158px;height:12px;margin-top:1px}
+    .hero-skeleton-details{width:min(510px,82%);height:11px;margin-top:2px}
+    .hero-skeleton-button{width:108px;height:35px;margin-top:5px;border-radius:999px}
+    .calendar-grid.is-loading{align-items:stretch}
+    .calendar-skeleton-weekday{height:9px;margin:5px 9px;border-radius:5px}
+    .calendar-skeleton-day{min-width:0;min-height:88px;padding:6px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);overflow:hidden}
+    .calendar-skeleton-number{width:23px;height:23px;border-radius:50%;margin-bottom:8px}
+    .calendar-skeleton-chip{height:8px;width:92%;margin:5px 0 0;border-radius:4px}
+    .calendar-skeleton-chip.short{width:67%}
+    .selected-skeleton-date{width:116px;height:13px;margin-top:3px;border-radius:5px}
+    .selected-skeleton-pill{width:90px;height:29px;border-radius:9px}
+    .agenda-skeleton-row{display:grid;grid-template-columns:55px minmax(0,1fr);gap:11px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
+    .agenda-skeleton-date{height:58px;border-radius:11px}
+    .agenda-skeleton-copy{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}
+    .agenda-skeleton-line{height:9px;border-radius:5px}
+    .agenda-skeleton-line:first-child{width:76%}
+    .agenda-skeleton-line:last-child{width:96%;height:8px}
+    .upcoming-count-skeleton{width:47px;height:9px;border-radius:5px}
+    .upcoming-skeleton-card{display:flex;align-items:stretch;gap:13px;width:100%;min-width:0;min-height:91px;padding:8px;border:1px solid var(--line);border-radius:15px;background:var(--surface-soft);overflow:hidden}
+    .upcoming-skeleton-media{flex:0 0 118px;width:118px;min-height:75px;border-radius:10px}
+    .upcoming-skeleton-copy{display:flex;flex:1;flex-direction:column;justify-content:center;gap:8px;min-width:0;padding:3px 4px 3px 0}
+    .upcoming-skeleton-line{height:9px;border-radius:5px}
+    .upcoming-skeleton-line:nth-child(1){width:45%}
+    .upcoming-skeleton-line:nth-child(2){width:83%;height:11px}
+    .upcoming-skeleton-line:nth-child(3){width:96%;height:8px}
+    @media(max-width:760px){
+      .hero-skeleton{justify-content:flex-end;padding:22px 20px;gap:11px}
+      .hero-skeleton-title{width:83%;height:34px}
+      .hero-skeleton-details{width:92%}
+      .calendar-skeleton-day{display:none}
+      .calendar-skeleton-weekday{display:none}
+      .selected-skeleton-date{display:none}
+      .selected-skeleton-pill{display:none}
+      .agenda-skeleton-row{display:grid}
+    }
+    @media(max-width:420px){.hero-skeleton{padding:19px 16px}.hero-skeleton-title{height:30px}.upcoming-skeleton-media{flex-basis:98px;width:98px}}
+    @media(prefers-reduced-motion:reduce){.skeleton::after{animation:none}}
     .error-message{display:none;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(227,154,157,.28);border-radius:10px;background:rgba(227,154,157,.09);color:var(--danger);font-size:10px;line-height:1.5}.error-message.is-visible{display:block}.success-note{display:none;margin:0 0 14px;color:var(--success);font-size:10px}.success-note.is-visible{display:block}
     .detail-banner{display:block;width:100%;max-height:300px;aspect-ratio:16/9;object-fit:cover;border-radius:15px;border:1px solid var(--line);background:var(--surface-soft);margin:0 0 17px}.detail-date{margin:0 0 10px;color:var(--rose);font-size:10px;font-weight:800;letter-spacing:.04em}.detail-text{margin:0;color:var(--muted);font-size:12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}.detail-delete{margin-right:auto;color:var(--danger);border-color:rgba(227,154,157,.28)}
     .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:190px;padding:28px;border:1px dashed var(--line);border-radius:17px;color:var(--soft);text-align:center}.empty-state svg{width:31px;height:31px;margin-bottom:12px;color:var(--rose);opacity:.8}.empty-state strong{margin-bottom:5px;color:var(--text);font:600 17px "Playfair Display",serif}.empty-state span{max-width:330px;font-size:10px;line-height:1.6}
@@ -209,7 +257,14 @@
         </div>
       </div>
 
-      <section class="hero" id="upcomingHero" aria-label="Próxima actividad">
+      <section class="hero is-loading" id="upcomingHero" aria-label="Próxima actividad">
+        <div class="hero-skeleton" id="heroSkeleton" aria-hidden="true">
+          <span class="skeleton hero-skeleton-kicker"></span>
+          <span class="skeleton hero-skeleton-title"></span>
+          <span class="skeleton hero-skeleton-date"></span>
+          <span class="skeleton hero-skeleton-details"></span>
+          <span class="skeleton hero-skeleton-button"></span>
+        </div>
         <div class="hero-content"><span class="hero-eyebrow" id="heroEyebrow"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7.5 3v3m9-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="heroEyebrowText">Próxima actividad</span></span><h2 id="heroTitle">Preparando nuestro calendario</h2><p class="hero-date" id="heroDate">Conectando con la comunidad…</p><p class="hero-details" id="heroDetails">Aquí destacaremos la actividad más próxima.</p><button class="hero-open" id="heroOpenButton" type="button" hidden>Ver actividad</button></div>
         <div class="hero-empty-mark" id="heroEmptyMark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="17" rx="3" stroke="currentColor"/><path d="M7.5 2.5v4M16.5 2.5v4M3 9h18M8 14h3m-3 3h7" stroke="currentColor" stroke-linecap="round"/></svg></div>
       </section>
@@ -217,9 +272,9 @@
       <div class="schedule-layout">
       <section class="calendar-panel" aria-label="Calendario de actividades">
         <div class="calendar-head"><div class="calendar-heading"><span class="calendar-kicker">Agenda de la iglesia</span><h2 class="calendar-month" id="calendarMonthTitle">Mes</h2></div><div class="calendar-controls"><button class="month-button" id="previousMonthButton" type="button" aria-label="Mes anterior"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="today-button" id="todayButton" type="button">Hoy</button><button class="month-button" id="nextMonthButton" type="button" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
-        <div class="calendar-grid" id="calendarGrid" aria-label="Días del mes"></div>
+        <div class="calendar-grid is-loading" id="calendarGrid" aria-label="Días del mes" aria-busy="true"></div>
         <div class="selected-day-panel" id="selectedDayPanel"><div class="selected-day-date" id="selectedDayDate"></div><div class="selected-day-list" id="selectedDayList"></div></div>
-        <div class="mobile-agenda" id="mobileAgenda"></div>
+        <div class="mobile-agenda" id="mobileAgenda" aria-busy="true"></div>
         <p class="calendar-footnote">Selecciona un día para ver sus actividades. Toca una actividad para consultar todos sus detalles.</p>
       </section>
 
@@ -229,11 +284,9 @@
             <span class="upcoming-kicker">No te las pierdas</span>
             <h2 class="upcoming-title">Próximas actividades</h2>
           </div>
-          <span class="upcoming-count" id="upcomingCount">0 próximas</span>
+          <span class="upcoming-count" id="upcomingCount" aria-busy="true"><span class="skeleton upcoming-count-skeleton" aria-hidden="true"></span></span>
         </div>
-        <div class="upcoming-list" id="upcomingList" aria-live="polite">
-          <div class="empty-state"><span>Preparando las próximas actividades…</span></div>
-        </div>
+        <div class="upcoming-list" id="upcomingList" aria-live="polite" aria-busy="true"></div>
       </section>
       </div>
     </main>
@@ -314,6 +367,7 @@
     let db = null;
     let activitiesUnsubscribe = null;
     let activities = [];
+    let activitiesLoaded = false;
     let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     let selectedDate = dateKey(new Date());
     let selectedActivityId = null;
@@ -612,6 +666,98 @@
       const span = document.createElement('span'); span.textContent = message;
       div.append(strong, span); return div;
     }
+    function createSkeleton(className) {
+      const element = document.createElement('span');
+      element.className = `skeleton ${className}`;
+      element.setAttribute('aria-hidden', 'true');
+      return element;
+    }
+    function renderLoadingSkeletons() {
+      const grid = $('calendarGrid');
+      grid.classList.add('is-loading');
+      grid.setAttribute('aria-busy', 'true');
+      grid.replaceChildren();
+      for (let index = 0; index < 7; index++) {
+        const weekday = createSkeleton('calendar-skeleton-weekday');
+        grid.append(weekday);
+      }
+      const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay();
+      const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      for (let index = 0; index < totalCells; index++) {
+        const day = document.createElement('div');
+        day.className = 'calendar-skeleton-day';
+        day.setAttribute('aria-hidden', 'true');
+        day.append(createSkeleton('calendar-skeleton-number'));
+        if (index % 3 !== 1) day.append(createSkeleton('calendar-skeleton-chip'));
+        if (index % 5 === 0) day.append(createSkeleton('calendar-skeleton-chip short'));
+        grid.append(day);
+      }
+
+      $('calendarMonthTitle').textContent = capitalize(new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(currentMonth));
+      $('selectedDayDate').replaceChildren(createSkeleton('selected-skeleton-date'));
+      $('selectedDayList').replaceChildren(
+        createSkeleton('selected-skeleton-pill'),
+        createSkeleton('selected-skeleton-pill')
+      );
+
+      const agenda = $('mobileAgenda');
+      agenda.setAttribute('aria-busy', 'true');
+      agenda.replaceChildren();
+      for (let index = 0; index < 3; index++) {
+        const row = document.createElement('div');
+        row.className = 'agenda-skeleton-row';
+        row.setAttribute('aria-hidden', 'true');
+        row.append(createSkeleton('agenda-skeleton-date'));
+        const copy = document.createElement('span');
+        copy.className = 'agenda-skeleton-copy';
+        copy.append(createSkeleton('agenda-skeleton-line'), createSkeleton('agenda-skeleton-line'));
+        row.append(copy);
+        agenda.append(row);
+      }
+
+      const upcoming = $('upcomingList');
+      upcoming.setAttribute('aria-busy', 'true');
+      upcoming.replaceChildren();
+      for (let index = 0; index < 3; index++) {
+        const card = document.createElement('div');
+        card.className = 'upcoming-skeleton-card';
+        card.setAttribute('aria-hidden', 'true');
+        card.append(createSkeleton('upcoming-skeleton-media'));
+        const copy = document.createElement('span');
+        copy.className = 'upcoming-skeleton-copy';
+        copy.append(
+          createSkeleton('upcoming-skeleton-line'),
+          createSkeleton('upcoming-skeleton-line'),
+          createSkeleton('upcoming-skeleton-line')
+        );
+        card.append(copy);
+        upcoming.append(card);
+      }
+    }
+    function finishActivitiesLoading() {
+      $('upcomingHero').classList.remove('is-loading');
+      $('calendarGrid').classList.remove('is-loading');
+      $('calendarGrid').setAttribute('aria-busy', 'false');
+      $('mobileAgenda').setAttribute('aria-busy', 'false');
+      $('upcomingList').setAttribute('aria-busy', 'false');
+    }
+    function showActivitiesLoadError(title, message) {
+      finishActivitiesLoading();
+      $('heroEyebrowText').textContent = 'Agenda de la iglesia';
+      $('heroTitle').textContent = title;
+      $('heroDate').textContent = message;
+      $('heroDetails').textContent = 'Vuelve a intentarlo más tarde.';
+      $('heroOpenButton').hidden = true;
+      $('heroEmptyMark').hidden = false;
+      $('calendarGrid').replaceChildren(createEmptyState(title, message));
+      $('mobileAgenda').replaceChildren(createEmptyState('Sin conexión', 'No fue posible cargar las actividades.'));
+      $('selectedDayDate').textContent = 'Agenda no disponible';
+      $('selectedDayList').replaceChildren();
+      $('upcomingCount').setAttribute('aria-busy', 'false');
+      $('upcomingCount').textContent = '—';
+      $('upcomingList').replaceChildren(createEmptyState('Sin conexión', 'No fue posible cargar las próximas actividades.'));
+    }
     function renderHero() {
       const today = dateKey(new Date());
       const next = sortedActivities().find(activity => getActivityDateKey(activity) >= today);
@@ -644,11 +790,13 @@
     function renderUpcomingActivities() {
       const list = $('upcomingList');
       if (!list) return;
+      list.setAttribute('aria-busy', 'false');
       list.replaceChildren();
       const today = dateKey(new Date());
       const upcoming = sortedActivities()
         .filter(activity => getActivityDateKey(activity) >= today)
         .slice(0, 4);
+      $('upcomingCount').setAttribute('aria-busy', 'false');
       $('upcomingCount').textContent = `${upcoming.length} ${upcoming.length === 1 ? 'próxima' : 'próximas'}`;
       if (!upcoming.length) {
         list.append(createEmptyState('No hay próximas actividades', 'Cuando se publiquen nuevos encuentros, aparecerán aquí.'));
@@ -693,8 +841,12 @@
     }
 
     function renderCalendar() {
+      if (!activitiesLoaded) return;
+      finishActivitiesLoading();
       $('calendarMonthTitle').textContent = capitalize(new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(currentMonth));
       const grid = $('calendarGrid');
+      grid.classList.remove('is-loading');
+      grid.setAttribute('aria-busy', 'false');
       grid.replaceChildren();
       const weekdays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
       weekdays.forEach(day => { const el = document.createElement('div'); el.className = 'weekday'; el.textContent = day; grid.append(el); });
@@ -736,7 +888,7 @@
       renderUpcomingActivities();
     }
     function renderMobileAgenda() {
-      const agenda = $('mobileAgenda'); agenda.replaceChildren();
+      const agenda = $('mobileAgenda'); agenda.setAttribute('aria-busy', 'false'); agenda.replaceChildren();
       const year = currentMonth.getFullYear(); const month = currentMonth.getMonth();
       const monthEvents = sortedActivities().filter(item => { const d = parseDateKey(item.date); return d.getFullYear() === year && d.getMonth() === month; });
       if (!monthEvents.length) { agenda.append(createEmptyState('Mes sin actividades', 'Todavía no hay actividades publicadas para este mes. Cuando se agregue una, aparecerá aquí.')); return; }
@@ -795,29 +947,27 @@
     $('todayButton').addEventListener('click', () => { const now = new Date(); currentMonth = new Date(now.getFullYear(), now.getMonth(), 1); selectedDate = dateKey(now); renderCalendar(); });
 
     function startActivitiesListener() {
-      const loading = createEmptyState('Cargando actividades', 'Conectando con el calendario de la iglesia…');
-      $('calendarGrid').append(loading);
       activitiesUnsubscribe = db.collection('actividades')
         .orderBy('date', 'asc')
         .onSnapshot(snapshot => {
           activities = snapshot.docs
             .map(document => ({ id: document.id, ...(document.data() || {}) }))
             .filter(item => getActivityDateKey(item) && typeof item.name === 'string');
+          activitiesLoaded = true;
           renderCalendar();
         }, error => {
           console.error('Error leyendo actividades de Firestore:', error);
           const message = error && error.code === 'permission-denied'
             ? 'Firestore no permite leer la colección actividades. Revisa las reglas de lectura.'
             : 'Comprueba tu conexión y que Cloud Firestore esté habilitado en este proyecto.';
-          $('calendarGrid').replaceChildren(createEmptyState('No se pudo cargar el calendario', message));
-          $('mobileAgenda').replaceChildren(createEmptyState('Sin conexión', 'No fue posible cargar las actividades.'));
+          showActivitiesLoadError('No se pudo cargar el calendario', message);
         });
     }
 
     setupTheme();
     setupSidebar();
     refreshAdminUI();
-    renderCalendar();
+    renderLoadingSkeletons();
     try {
       if (!window.firebase) throw new Error('Firebase no se ha cargado.');
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -825,8 +975,7 @@
       startActivitiesListener();
     } catch (error) {
       console.error('No se pudo iniciar Cloud Firestore:', error);
-      $('calendarGrid').replaceChildren(createEmptyState('No se pudo conectar', 'Comprueba que Cloud Firestore esté creado y que sus reglas permitan leer actividades.'));
-      $('mobileAgenda').replaceChildren(createEmptyState('No se pudo conectar', 'Comprueba la configuración de Cloud Firestore.'));
+      showActivitiesLoadError('No se pudo conectar', 'Comprueba que Cloud Firestore esté creado y que sus reglas permitan leer actividades.');
     }
     window.addEventListener('beforeunload', () => {
       if (typeof activitiesUnsubscribe === 'function') activitiesUnsubscribe();
