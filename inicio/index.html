@@ -163,6 +163,13 @@
     .banner-crop-tools input[type="range"]{grid-column:1/-1;width:100%;accent-color:var(--rose)}
     .banner-crop-tools button{grid-column:2;grid-row:1}
     .banner-recommendation{margin:-4px 0 12px}
+    .banner-editor-group{padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+    .banner-editor-group:last-of-type{padding-bottom:0;margin-bottom:12px;border-bottom:0}
+    .banner-editor-heading{display:flex;flex-direction:column;gap:4px;margin:0 0 12px}
+    .banner-editor-heading strong{color:var(--text);font:700 12px/1.35 "Space Grotesk","Manrope",sans-serif}
+    .banner-editor-heading span{color:var(--soft);font-size:9px;line-height:1.5}
+    .banner-clear-one{margin:0 0 4px}
+    .mobile-banner-preview{aspect-ratio:16/9;max-height:none}
     .field input[type="file"]{padding:8px;font-size:10px}
     .mobile-header .theme-toggle{margin-left:auto;flex:0 0 auto}
     @media(max-width:760px){
@@ -280,13 +287,27 @@
     <dialog class="activity-dialog" id="bannerDialog" aria-labelledby="bannerDialogTitle"><div class="dialog-inner">
     <div class="dialog-head"><div><p class="dialog-kicker">Panel de administración</p><h2 class="dialog-title" id="bannerDialogTitle">Cambiar imagen principal</h2></div><button class="dialog-close" type="button" data-close-dialog="bannerDialog" aria-label="Cerrar">×</button></div>
     <form id="bannerForm">
-      <div class="field"><label for="bannerFileInput">Subir imagen o GIF</label><input id="bannerFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"></div>
-      <p class="banner-help banner-recommendation">Recomendación: <strong>1920 × 600 px</strong> (formato horizontal 16:5). También puedes subir imágenes o GIF cuadrados. Las imágenes estáticas se optimizan automáticamente. Los GIF conservan su animación y pueden ser más grandes: se almacenan en partes dentro de Firestore (máximo de archivo: 20 MB).</p>
-      <div class="banner-dialog-preview" id="bannerPreview" aria-label="Área para recortar la imagen"><span id="bannerPreviewMessage">Selecciona una imagen o GIF para comenzar.</span><img id="bannerPreviewImage" alt="Vista previa recortable del banner" hidden draggable="false"></div>
-      <div class="banner-crop-tools"><label for="bannerZoomInput">Zoom <output id="bannerZoomValue">1.00×</output></label><input id="bannerZoomInput" type="range" min="1" max="2.5" step="0.05" value="1"><button class="form-button" id="resetBannerCropButton" type="button">Restablecer recorte</button></div>
-      <p class="banner-help">Arrastra la imagen dentro del cuadro para ajustar el recorte y usa el zoom. Las imágenes se guardan directamente en Firestore. Las imágenes estáticas se optimizan automáticamente y los GIF conservan su animación; los archivos grandes se dividen en partes. El recorte se aplica al mostrarlos.</p>
+      <section class="banner-editor-group" aria-labelledby="desktopBannerHeading">
+        <div class="banner-editor-heading"><strong id="desktopBannerHeading">Versión computadora</strong><span>Imagen principal para pantallas grandes.</span></div>
+        <div class="field"><label for="bannerFileInput">Subir imagen o GIF para computadora</label><input id="bannerFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"></div>
+        <p class="banner-help banner-recommendation">Recomendación: <strong>1920 × 600 px</strong> (formato horizontal 16:5). También admite imágenes cuadradas.</p>
+        <div class="banner-dialog-preview" id="bannerPreview" aria-label="Área para recortar la imagen de computadora"><span id="bannerPreviewMessage">Selecciona una imagen o GIF para comenzar.</span><img id="bannerPreviewImage" alt="Vista previa recortable para computadora" hidden draggable="false"></div>
+        <div class="banner-crop-tools"><label for="bannerZoomInput">Zoom <output id="bannerZoomValue">1.00×</output></label><input id="bannerZoomInput" type="range" min="1" max="2.5" step="0.05" value="1"><button class="form-button" id="resetBannerCropButton" type="button">Restablecer recorte</button></div>
+        <button class="form-button danger banner-clear-one" id="clearBannerButton" type="button">Quitar imagen de computadora</button>
+      </section>
+
+      <section class="banner-editor-group mobile-banner-editor" aria-labelledby="mobileBannerHeading">
+        <div class="banner-editor-heading"><strong id="mobileBannerHeading">Versión celular (opcional)</strong><span>Se mostrará únicamente en teléfonos. Si no subes una imagen, se usará la versión de computadora.</span></div>
+        <div class="field"><label for="mobileBannerFileInput">Subir imagen o GIF para celulares</label><input id="mobileBannerFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"></div>
+        <p class="banner-help banner-recommendation">Recomendación: <strong>1080 × 608 px</strong> (formato horizontal 16:9, adaptado a la vista móvil).</p>
+        <div class="banner-dialog-preview mobile-banner-preview" id="mobileBannerPreview" aria-label="Área para recortar la imagen de celular"><span id="mobileBannerPreviewMessage">Selecciona una imagen o GIF para la versión celular.</span><img id="mobileBannerPreviewImage" alt="Vista previa recortable para celulares" hidden draggable="false"></div>
+        <div class="banner-crop-tools"><label for="mobileBannerZoomInput">Zoom <output id="mobileBannerZoomValue">1.00×</output></label><input id="mobileBannerZoomInput" type="range" min="1" max="2.5" step="0.05" value="1"><button class="form-button" id="resetMobileBannerCropButton" type="button">Restablecer recorte</button></div>
+        <button class="form-button danger banner-clear-one" id="clearMobileBannerButton" type="button">Quitar imagen de celular</button>
+      </section>
+
+      <p class="banner-help">En ambas versiones puedes arrastrar la imagen dentro del cuadro y ajustar el zoom. Se aceptan JPG, PNG, WEBP y GIF. Las imágenes se guardan directamente en Firestore; los GIF conservan su animación y los archivos grandes se dividen en partes (máximo 20 MB por archivo).</p>
       <p class="error-message" id="bannerError" role="alert"></p>
-      <div class="form-actions"><button class="form-button danger" id="clearBannerButton" type="button">Quitar imagen</button><button class="form-button" type="button" data-close-dialog="bannerDialog">Cancelar</button><button class="form-button primary" id="saveBannerButton" type="submit">Guardar imagen</button></div>
+      <div class="form-actions"><button class="form-button" type="button" data-close-dialog="bannerDialog">Cancelar</button><button class="form-button primary" id="saveBannerButton" type="submit">Guardar imágenes</button></div>
     </form>
   </div></dialog>
 
@@ -354,6 +375,12 @@
     const bannerPreviewMessage = $('bannerPreviewMessage');
     const bannerZoomInput = $('bannerZoomInput');
     const bannerZoomValue = $('bannerZoomValue');
+    const mobileBannerFileInput = $('mobileBannerFileInput');
+    const mobileBannerPreview = $('mobileBannerPreview');
+    const mobileBannerPreviewImage = $('mobileBannerPreviewImage');
+    const mobileBannerPreviewMessage = $('mobileBannerPreviewMessage');
+    const mobileBannerZoomInput = $('mobileBannerZoomInput');
+    const mobileBannerZoomValue = $('mobileBannerZoomValue');
     const bannerError = $('bannerError');
     const passwordForm = $('passwordForm');
     const passwordInput = $('adminPasswordInput');
@@ -372,14 +399,18 @@
     let servicesUnsubscribe = null;
     let activities = [];
     let announcements = [];
-    let servicesData = { title: 'Servicios de cultos', text: '', bannerUrl: '', bannerId: '', bannerChunkCount: 0, bannerMimeType: '', bannerCrop: { zoom: 1, x: 50, y: 50 } };
+    let servicesData = { title: 'Servicios de cultos', text: '', bannerUrl: '', bannerId: '', bannerChunkCount: 0, bannerMimeType: '', bannerCrop: { zoom: 1, x: 50, y: 50 }, mobileBannerUrl: '', mobileBannerId: '', mobileBannerChunkCount: 0, mobileBannerMimeType: '', mobileBannerCrop: { zoom: 1, x: 50, y: 50 } };
     let editingAnnouncementId = null;
     let toastTimer = null;
     let bannerPreviewTimer = null;
-    let selectedBannerFile = null;
-    let bannerPreviewObjectUrl = null;
-    let bannerCrop = { zoom: 1, x: 50, y: 50 };
-    let bannerDragPoint = null;
+    const bannerEditState = {
+      desktop: { selectedFile: null, objectUrl: null, crop: { zoom: 1, x: 50, y: 50 }, dragPoint: null },
+      mobile: { selectedFile: null, objectUrl: null, crop: { zoom: 1, x: 50, y: 50 }, dragPoint: null }
+    };
+    const bannerEditors = {
+      desktop: { fileInput: bannerFileInput, preview: bannerPreview, image: bannerPreviewImage, message: bannerPreviewMessage, zoomInput: bannerZoomInput, zoomValue: bannerZoomValue, resetButton: $('resetBannerCropButton') },
+      mobile: { fileInput: mobileBannerFileInput, preview: mobileBannerPreview, image: mobileBannerPreviewImage, message: mobileBannerPreviewMessage, zoomInput: mobileBannerZoomInput, zoomValue: mobileBannerZoomValue, resetButton: $('resetMobileBannerCropButton') }
+    };
 
     function dateKey(date) {
       const year = date.getFullYear();
@@ -726,40 +757,65 @@
       image.style.transform = `scale(${normalized.zoom})`;
     }
 
-    function updateBannerCropPreview() {
-      applyBannerCrop(bannerPreviewImage, bannerCrop);
-      bannerZoomInput.value = String(bannerCrop.zoom);
-      bannerZoomValue.value = `${bannerCrop.zoom.toFixed(2)}×`;
-      bannerZoomValue.textContent = `${bannerCrop.zoom.toFixed(2)}×`;
+    function getMobileBannerRecord(data = servicesData) {
+      return {
+        bannerUrl: data.mobileBannerUrl || '',
+        bannerId: data.mobileBannerId || '',
+        bannerChunkCount: Number(data.mobileBannerChunkCount) || 0,
+        bannerMimeType: data.mobileBannerMimeType || '',
+        bannerCrop: normalizeBannerCrop(data.mobileBannerCrop)
+      };
     }
 
-    function showBannerPreview(source, crop = bannerCrop) {
+    function hasBannerRecord(data) {
+      return Boolean(data && ((data.bannerUrl && String(data.bannerUrl).trim()) || (data.bannerId && Number(data.bannerChunkCount) > 0)));
+    }
+
+    function getActiveBannerRecord() {
+      const isMobileViewport = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+      const mobileRecord = getMobileBannerRecord();
+      // Si no existe una versión móvil, se reutiliza automáticamente la de computadora.
+      return isMobileViewport && hasBannerRecord(mobileRecord) ? mobileRecord : servicesData;
+    }
+
+    function updateBannerCropPreview(variant = 'desktop') {
+      const editor = bannerEditors[variant];
+      const state = bannerEditState[variant];
+      state.crop = normalizeBannerCrop(state.crop);
+      applyBannerCrop(editor.image, state.crop);
+      editor.zoomInput.value = String(state.crop.zoom);
+      editor.zoomValue.value = `${state.crop.zoom.toFixed(2)}×`;
+      editor.zoomValue.textContent = `${state.crop.zoom.toFixed(2)}×`;
+    }
+
+    function showBannerPreview(source, crop, variant = 'desktop') {
+      const editor = bannerEditors[variant];
       const url = String(source || '').trim();
-      bannerPreviewImage.hidden = true;
-      bannerPreviewImage.removeAttribute('src');
-      bannerPreviewMessage.hidden = false;
-      bannerPreviewMessage.textContent = url ? 'Cargando vista previa…' : 'Selecciona una imagen o GIF para comenzar.';
-      bannerCrop = normalizeBannerCrop(crop);
-      updateBannerCropPreview();
+      editor.image.hidden = true;
+      editor.image.removeAttribute('src');
+      editor.message.hidden = false;
+      editor.message.textContent = url ? 'Cargando vista previa…' : (variant === 'mobile' ? 'Selecciona una imagen o GIF para la versión celular.' : 'Selecciona una imagen o GIF para comenzar.');
+      bannerEditState[variant].crop = normalizeBannerCrop(crop);
+      updateBannerCropPreview(variant);
       if (!url) return;
       if (!url.startsWith('blob:') && !validBannerUrl(url)) {
-        bannerPreviewMessage.textContent = 'No se reconoce el archivo de imagen.';
+        editor.message.textContent = 'No se reconoce el archivo de imagen.';
         return;
       }
-      bannerPreviewImage.onload = () => {
-        bannerPreviewImage.hidden = false;
-        bannerPreviewMessage.hidden = true;
-        updateBannerCropPreview();
+      editor.image.onload = () => {
+        editor.image.hidden = false;
+        editor.message.hidden = true;
+        updateBannerCropPreview(variant);
       };
-      bannerPreviewImage.onerror = () => {
-        bannerPreviewImage.hidden = true;
-        bannerPreviewMessage.hidden = false;
-        bannerPreviewMessage.textContent = 'No se pudo abrir la imagen. Prueba con otro archivo.';
+      editor.image.onerror = () => {
+        editor.image.hidden = true;
+        editor.message.hidden = false;
+        editor.message.textContent = 'No se pudo abrir la imagen. Prueba con otro archivo.';
       };
-      bannerPreviewImage.src = url;
+      editor.image.src = url;
     }
 
-    function setWelcomeBannerSource(source, version) {
+    function setWelcomeBannerSource(source, version, crop) {
       if (version !== bannerRenderVersion) return;
       const image = $('welcomeBannerImage');
       const placeholder = $('welcomeBannerPlaceholder');
@@ -769,7 +825,7 @@
         placeholder.hidden = false;
         return;
       }
-      applyBannerCrop(image, servicesData.bannerCrop);
+      applyBannerCrop(image, crop);
       image.onload = () => {
         if (version !== bannerRenderVersion) return;
         image.hidden = false;
@@ -789,10 +845,11 @@
       const placeholder = $('welcomeBannerPlaceholder');
       image.hidden = true;
       placeholder.hidden = false;
-      applyBannerCrop(image, servicesData.bannerCrop);
+      const activeBanner = getActiveBannerRecord();
+      applyBannerCrop(image, activeBanner.bannerCrop || { zoom: 1, x: 50, y: 50 });
       try {
-        const source = await loadBannerDataUrl(servicesData);
-        setWelcomeBannerSource(source, version);
+        const source = await loadBannerDataUrl(activeBanner);
+        setWelcomeBannerSource(source, version, activeBanner.bannerCrop || { zoom: 1, x: 50, y: 50 });
       } catch (error) {
         console.error('No se pudo leer la imagen principal desde Firestore:', error);
         if (version === bannerRenderVersion) {
@@ -803,192 +860,284 @@
       }
     }
 
-    function resetBannerSelection() {
-      selectedBannerFile = null;
-      bannerFileInput.value = '';
-      if (bannerPreviewObjectUrl) {
-        URL.revokeObjectURL(bannerPreviewObjectUrl);
-        bannerPreviewObjectUrl = null;
-      }
+    function resetBannerSelection(variant) {
+      const variants = variant ? [variant] : ['desktop', 'mobile'];
+      variants.forEach(key => {
+        const state = bannerEditState[key];
+        const editor = bannerEditors[key];
+        state.selectedFile = null;
+        editor.fileInput.value = '';
+        state.dragPoint = null;
+        if (state.objectUrl) {
+          URL.revokeObjectURL(state.objectUrl);
+          state.objectUrl = null;
+        }
+      });
     }
 
-    $('editBannerButton').addEventListener('click', () => {
+    function openBannerEditor() {
       if (!isAdmin()) return;
       resetBannerSelection();
       bannerError.textContent = '';
       bannerError.classList.remove('is-visible');
-      bannerCrop = normalizeBannerCrop(servicesData.bannerCrop);
-      showBannerPreview('', bannerCrop);
-      bannerPreviewMessage.textContent = 'Cargando imagen actual…';
+      bannerEditState.desktop.crop = normalizeBannerCrop(servicesData.bannerCrop);
+      bannerEditState.mobile.crop = normalizeBannerCrop(servicesData.mobileBannerCrop);
+      showBannerPreview('', bannerEditState.desktop.crop, 'desktop');
+      showBannerPreview('', bannerEditState.mobile.crop, 'mobile');
+      bannerEditors.desktop.message.textContent = 'Cargando imagen actual…';
+      bannerEditors.mobile.message.textContent = 'Cargando imagen actual para celular…';
       showDialog(bannerDialog);
-      loadBannerDataUrl(servicesData).then(source => {
-        if (bannerDialog.open && !selectedBannerFile) showBannerPreview(source, bannerCrop);
+      Promise.all([loadBannerDataUrl(servicesData), loadBannerDataUrl(getMobileBannerRecord())]).then(([desktopSource, mobileSource]) => {
+        if (!bannerDialog.open) return;
+        if (!bannerEditState.desktop.selectedFile) showBannerPreview(desktopSource, bannerEditState.desktop.crop, 'desktop');
+        if (!bannerEditState.mobile.selectedFile) showBannerPreview(mobileSource, bannerEditState.mobile.crop, 'mobile');
       }).catch(error => {
-        console.error('No se pudo cargar la imagen actual para recortar:', error);
-        if (bannerDialog.open && !selectedBannerFile) {
-          bannerPreviewMessage.textContent = 'No se pudo cargar la imagen guardada en Firestore.';
+        console.error('No se pudieron cargar las imágenes actuales para recortar:', error);
+        if (bannerDialog.open) {
+          if (!bannerEditState.desktop.selectedFile) bannerEditors.desktop.message.textContent = 'No se pudo cargar la imagen guardada en Firestore.';
+          if (!bannerEditState.mobile.selectedFile) bannerEditors.mobile.message.textContent = 'No se pudo cargar la imagen móvil guardada en Firestore.';
         }
       });
-    });
+    }
 
-    bannerFileInput.addEventListener('change', () => {
-      const file = bannerFileInput.files && bannerFileInput.files[0];
+    $('editBannerButton').addEventListener('click', openBannerEditor);
+
+    function handleBannerFileChange(variant) {
+      const editor = bannerEditors[variant];
+      const state = bannerEditState[variant];
+      const file = editor.fileInput.files && editor.fileInput.files[0];
       if (!file) return;
       const allowedMime = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       const allowedExtension = /\.(jpe?g|png|webp|gif)$/i.test(file.name || '');
       if (!allowedMime.includes(file.type) && !allowedExtension) {
         bannerError.textContent = 'Formato no compatible. Sube JPG, PNG, WEBP o GIF.';
         bannerError.classList.add('is-visible');
-        bannerFileInput.value = '';
+        editor.fileInput.value = '';
         return;
       }
       if (file.size > 20 * 1024 * 1024) {
         bannerError.textContent = 'El archivo supera el máximo permitido de 20 MB.';
         bannerError.classList.add('is-visible');
-        bannerFileInput.value = '';
+        editor.fileInput.value = '';
         return;
       }
-      if (bannerPreviewObjectUrl) URL.revokeObjectURL(bannerPreviewObjectUrl);
-      selectedBannerFile = file;
-      bannerPreviewObjectUrl = URL.createObjectURL(file);
+      if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+      state.selectedFile = file;
+      state.objectUrl = URL.createObjectURL(file);
+      state.crop = { zoom: 1, x: 50, y: 50 };
       bannerError.textContent = '';
       bannerError.classList.remove('is-visible');
-      bannerCrop = { zoom: 1, x: 50, y: 50 };
-      showBannerPreview(bannerPreviewObjectUrl, bannerCrop);
-    });
+      showBannerPreview(state.objectUrl, state.crop, variant);
+    }
 
-    bannerZoomInput.addEventListener('input', () => {
-      bannerCrop.zoom = Number(bannerZoomInput.value) || 1;
-      updateBannerCropPreview();
-    });
+    function attachBannerEditorEvents(variant) {
+      const editor = bannerEditors[variant];
+      const state = bannerEditState[variant];
+      editor.fileInput.addEventListener('change', () => handleBannerFileChange(variant));
+      editor.zoomInput.addEventListener('input', () => {
+        state.crop.zoom = Number(editor.zoomInput.value) || 1;
+        updateBannerCropPreview(variant);
+      });
+      editor.resetButton.addEventListener('click', () => {
+        state.crop = { zoom: 1, x: 50, y: 50 };
+        updateBannerCropPreview(variant);
+      });
+      editor.preview.addEventListener('pointerdown', event => {
+        if (editor.image.hidden) return;
+        state.dragPoint = { x: event.clientX, y: event.clientY };
+        editor.preview.setPointerCapture(event.pointerId);
+      });
+      editor.preview.addEventListener('pointermove', event => {
+        if (!state.dragPoint) return;
+        const rect = editor.preview.getBoundingClientRect();
+        const dx = event.clientX - state.dragPoint.x;
+        const dy = event.clientY - state.dragPoint.y;
+        state.crop.x = Math.max(0, Math.min(100, state.crop.x - (dx / Math.max(1, rect.width)) * 100));
+        state.crop.y = Math.max(0, Math.min(100, state.crop.y - (dy / Math.max(1, rect.height)) * 100));
+        state.dragPoint = { x: event.clientX, y: event.clientY };
+        updateBannerCropPreview(variant);
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
+        editor.preview.addEventListener(type, () => { state.dragPoint = null; });
+      });
+    }
+    attachBannerEditorEvents('desktop');
+    attachBannerEditorEvents('mobile');
 
-    $('resetBannerCropButton').addEventListener('click', () => {
-      bannerCrop = { zoom: 1, x: 50, y: 50 };
-      updateBannerCropPreview();
-    });
+    function currentBannerRecord(variant) {
+      if (variant === 'mobile') return getMobileBannerRecord();
+      return {
+        bannerUrl: servicesData.bannerUrl || '',
+        bannerId: servicesData.bannerId || '',
+        bannerChunkCount: Number(servicesData.bannerChunkCount) || 0,
+        bannerMimeType: servicesData.bannerMimeType || ''
+      };
+    }
 
-    bannerPreview.addEventListener('pointerdown', event => {
-      if (bannerPreviewImage.hidden) return;
-      bannerDragPoint = { x: event.clientX, y: event.clientY };
-      bannerPreview.setPointerCapture(event.pointerId);
-    });
-    bannerPreview.addEventListener('pointermove', event => {
-      if (!bannerDragPoint) return;
-      const rect = bannerPreview.getBoundingClientRect();
-      const dx = event.clientX - bannerDragPoint.x;
-      const dy = event.clientY - bannerDragPoint.y;
-      bannerCrop.x = Math.max(0, Math.min(100, bannerCrop.x - (dx / Math.max(1, rect.width)) * 100));
-      bannerCrop.y = Math.max(0, Math.min(100, bannerCrop.y - (dy / Math.max(1, rect.height)) * 100));
-      bannerDragPoint = { x: event.clientX, y: event.clientY };
-      updateBannerCropPreview();
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
-      bannerPreview.addEventListener(type, () => { bannerDragPoint = null; });
-    });
+    function toMobileBannerFields(record) {
+      return {
+        mobileBannerUrl: record.bannerUrl || '',
+        mobileBannerId: record.bannerId || '',
+        mobileBannerChunkCount: Number(record.bannerChunkCount) || 0,
+        mobileBannerMimeType: record.bannerMimeType || ''
+      };
+    }
+
+    async function prepareBannerRecordForSave(variant) {
+      const state = bannerEditState[variant];
+      const previous = currentBannerRecord(variant);
+      let record = {
+        bannerUrl: previous.bannerUrl || '',
+        bannerId: previous.bannerId || '',
+        bannerChunkCount: Number(previous.bannerChunkCount) || 0,
+        bannerMimeType: previous.bannerMimeType || ''
+      };
+      let newlyStored = null;
+      if (state.selectedFile) {
+        const dataUrl = await prepareBannerForFirestore(state.selectedFile);
+        if (dataUrl.length <= MAX_FIRESTORE_BANNER_DATA_URL) {
+          record = { bannerUrl: dataUrl, bannerId: '', bannerChunkCount: 0, bannerMimeType: (dataUrl.match(/^data:([^;]+);base64,/i) || [,''])[1] };
+        } else {
+          newlyStored = await storeBannerInChunks(dataUrl);
+          record = newlyStored;
+        }
+      }
+      return { record, newlyStored, previousId: previous.bannerId || '', previousChunkCount: Number(previous.bannerChunkCount) || 0 };
+    }
 
     bannerForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (!isAdmin() || !db) return;
-      if (!selectedBannerFile && !servicesData.bannerUrl && !servicesData.bannerId) {
-        bannerError.textContent = 'Primero selecciona una imagen o un GIF.';
+      const desktopExists = hasBannerRecord(servicesData);
+      const mobileExists = hasBannerRecord(getMobileBannerRecord());
+      if (!bannerEditState.desktop.selectedFile && !bannerEditState.mobile.selectedFile && !desktopExists && !mobileExists) {
+        bannerError.textContent = 'Sube al menos una imagen para computadora o para celular.';
         bannerError.classList.add('is-visible');
         return;
       }
+
       const button = $('saveBannerButton');
       button.disabled = true;
       button.textContent = 'Guardando…';
-      let newlyStoredBanner = null;
+      const newlyStored = [];
       try {
-        let bannerRecord = {
-          bannerUrl: servicesData.bannerUrl || '',
-          bannerId: servicesData.bannerId || '',
-          bannerChunkCount: Number(servicesData.bannerChunkCount) || 0,
-          bannerMimeType: servicesData.bannerMimeType || ''
-        };
-        if (selectedBannerFile) {
-          const dataUrl = await prepareBannerForFirestore(selectedBannerFile);
-          if (dataUrl.length <= MAX_FIRESTORE_BANNER_DATA_URL) {
-            bannerRecord = { bannerUrl: dataUrl, bannerId: '', bannerChunkCount: 0, bannerMimeType: (dataUrl.match(/^data:([^;]+);base64,/i) || [,''])[1] };
-          } else {
-            newlyStoredBanner = await storeBannerInChunks(dataUrl);
-            bannerRecord = newlyStoredBanner;
-          }
-        }
+        const desktopResult = await prepareBannerRecordForSave('desktop');
+        if (desktopResult.newlyStored) newlyStored.push(desktopResult.newlyStored);
+        const mobileResult = await prepareBannerRecordForSave('mobile');
+        if (mobileResult.newlyStored) newlyStored.push(mobileResult.newlyStored);
 
-        const previousBannerId = servicesData.bannerId || '';
+        const desktopCrop = normalizeBannerCrop(bannerEditState.desktop.crop);
+        const mobileCrop = normalizeBannerCrop(bannerEditState.mobile.crop);
+        const mobileFields = toMobileBannerFields(mobileResult.record);
         await db.collection('configuracion').doc(SERVICES_DOC).set({
-          ...bannerRecord,
-          bannerStoragePath: firebase.firestore.FieldValue.delete(),
-          bannerCrop: normalizeBannerCrop(bannerCrop),
-          bannerUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          ...desktopResult.record,
+          ...mobileFields,
+          bannerCrop: desktopCrop,
+          mobileBannerCrop: mobileCrop,
+          bannerUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          mobileBannerUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          bannerStoragePath: firebase.firestore.FieldValue.delete()
         }, { merge: true });
 
-        if (previousBannerId && previousBannerId !== bannerRecord.bannerId) {
-          try { await deleteBannerChunks(previousBannerId, Number(servicesData.bannerChunkCount) || 0); }
-          catch (cleanupError) { console.warn('No se pudieron borrar las partes de la imagen anterior:', cleanupError); }
+        if (desktopResult.previousId && desktopResult.previousId !== desktopResult.record.bannerId) {
+          try { await deleteBannerChunks(desktopResult.previousId, desktopResult.previousChunkCount); }
+          catch (cleanupError) { console.warn('No se pudieron borrar las partes de la imagen de computadora anterior:', cleanupError); }
         }
-        servicesData = { ...servicesData, ...bannerRecord, bannerCrop: normalizeBannerCrop(bannerCrop) };
-        cachedBannerId = bannerRecord.bannerId || '';
-        cachedBannerDataUrl = selectedBannerFile ? (bannerRecord.bannerUrl || '') : cachedBannerDataUrl;
-        if (selectedBannerFile && newlyStoredBanner) {
-          cachedBannerId = '';
-          cachedBannerDataUrl = '';
+        if (mobileResult.previousId && mobileResult.previousId !== mobileResult.record.bannerId) {
+          try { await deleteBannerChunks(mobileResult.previousId, mobileResult.previousChunkCount); }
+          catch (cleanupError) { console.warn('No se pudieron borrar las partes de la imagen móvil anterior:', cleanupError); }
         }
+
+        servicesData = {
+          ...servicesData,
+          ...desktopResult.record,
+          ...mobileFields,
+          bannerCrop: desktopCrop,
+          mobileBannerCrop: mobileCrop
+        };
+        cachedBannerId = '';
+        cachedBannerDataUrl = '';
         renderWelcomeBanner();
         closeDialog(bannerDialog);
-        showToast('Imagen principal guardada en Firestore.');
+        showToast('Imágenes principales guardadas en Firestore.');
       } catch (err) {
-        if (newlyStoredBanner && newlyStoredBanner.bannerId) {
-          try { await deleteBannerChunks(newlyStoredBanner.bannerId, newlyStoredBanner.bannerChunkCount); }
+        for (const item of newlyStored) {
+          try { await deleteBannerChunks(item.bannerId, item.bannerChunkCount); }
           catch (cleanupError) { console.warn('No se pudieron limpiar las partes de la nueva imagen:', cleanupError); }
         }
-        console.error('Error guardando la imagen principal en Firestore:', err);
-        let message = err && err.message ? err.message : 'No se pudo guardar la imagen en Firestore. Comprueba las reglas y tu conexión.';
-        if (err && err.code === 'permission-denied') message = 'Firestore no permite guardar la imagen. Revisa las reglas de la colección configuracion.';
+        console.error('Error guardando las imágenes principales en Firestore:', err);
+        let message = err && err.message ? err.message : 'No se pudieron guardar las imágenes en Firestore. Comprueba las reglas y tu conexión.';
+        if (err && err.code === 'permission-denied') message = 'Firestore no permite guardar las imágenes. Actualiza las reglas de configuracion para incluir los campos de la versión móvil.';
         if (err && (err.code === 'resource-exhausted' || /maximum.*size|document.*too large/i.test(message))) message = 'Firestore rechazó el tamaño de la imagen. Prueba con un archivo más ligero o revisa el límite del documento.';
         bannerError.textContent = message;
         bannerError.classList.add('is-visible');
       } finally {
         button.disabled = false;
-        button.textContent = 'Guardar imagen';
+        button.textContent = 'Guardar imágenes';
       }
     });
 
-    $('clearBannerButton').addEventListener('click', async () => {
+    async function clearBannerVariant(variant) {
       if (!isAdmin() || !db) return;
-      const button = $('clearBannerButton');
+      const button = $(variant === 'mobile' ? 'clearMobileBannerButton' : 'clearBannerButton');
       button.disabled = true;
       try {
-        const previousBannerId = servicesData.bannerId || '';
-        const previousChunkCount = Number(servicesData.bannerChunkCount) || 0;
-        await db.collection('configuracion').doc(SERVICES_DOC).set({ bannerUrl: '', bannerId: '', bannerChunkCount: 0, bannerMimeType: '', bannerStoragePath: firebase.firestore.FieldValue.delete(), bannerCrop: { zoom: 1, x: 50, y: 50 }, bannerUpdatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-        servicesData.bannerUrl = '';
-        servicesData.bannerId = '';
-        servicesData.bannerChunkCount = 0;
-        servicesData.bannerMimeType = '';
-        servicesData.bannerCrop = { zoom: 1, x: 50, y: 50 };
+        const previous = currentBannerRecord(variant);
+        const resetCrop = { zoom: 1, x: 50, y: 50 };
+        const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+        const fields = variant === 'mobile'
+          ? { mobileBannerUrl: '', mobileBannerId: '', mobileBannerChunkCount: 0, mobileBannerMimeType: '', mobileBannerCrop: resetCrop, mobileBannerUpdatedAt: timestamp }
+          : { bannerUrl: '', bannerId: '', bannerChunkCount: 0, bannerMimeType: '', bannerCrop: resetCrop, bannerUpdatedAt: timestamp, bannerStoragePath: firebase.firestore.FieldValue.delete() };
+        await db.collection('configuracion').doc(SERVICES_DOC).set(fields, { merge: true });
+
+        if (variant === 'mobile') {
+          servicesData.mobileBannerUrl = '';
+          servicesData.mobileBannerId = '';
+          servicesData.mobileBannerChunkCount = 0;
+          servicesData.mobileBannerMimeType = '';
+          servicesData.mobileBannerCrop = resetCrop;
+        } else {
+          servicesData.bannerUrl = '';
+          servicesData.bannerId = '';
+          servicesData.bannerChunkCount = 0;
+          servicesData.bannerMimeType = '';
+          servicesData.bannerCrop = resetCrop;
+        }
         cachedBannerId = '';
         cachedBannerDataUrl = '';
-        if (previousBannerId) {
-          try { await deleteBannerChunks(previousBannerId, previousChunkCount); }
+        if (previous.bannerId) {
+          try { await deleteBannerChunks(previous.bannerId, previous.bannerChunkCount); }
           catch (cleanupError) { console.warn('No se pudieron borrar las partes de la imagen:', cleanupError); }
         }
         renderWelcomeBanner();
-        resetBannerSelection();
-        showBannerPreview('');
+        resetBannerSelection(variant);
+        showBannerPreview('', resetCrop, variant);
         closeDialog(bannerDialog);
-        showToast('Se quitó la imagen principal.');
+        showToast(variant === 'mobile' ? 'Se quitó la imagen exclusiva para celulares.' : 'Se quitó la imagen de computadora. En celulares se usará la versión móvil si está disponible.');
       } catch (err) {
-        console.error('Error quitando la imagen principal:', err);
+        console.error('Error quitando una versión del banner:', err);
         bannerError.textContent = err && err.code === 'permission-denied' ? 'Firestore no permite modificar la imagen. Revisa las reglas.' : 'No se pudo quitar la imagen. Comprueba tu conexión.';
         bannerError.classList.add('is-visible');
-      } finally { button.disabled = false; }
-    });
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    $('clearBannerButton').addEventListener('click', () => clearBannerVariant('desktop'));
+    $('clearMobileBannerButton').addEventListener('click', () => clearBannerVariant('mobile'));
 
     bannerDialog.addEventListener('close', () => {
       resetBannerSelection();
-      bannerDragPoint = null;
+      bannerEditState.desktop.dragPoint = null;
+      bannerEditState.mobile.dragPoint = null;
     });
+
+    // Si el usuario cambia el tamaño de ventana, se elige la imagen correspondiente al nuevo dispositivo.
+    const bannerViewportQuery = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
+    if (bannerViewportQuery) {
+      if (typeof bannerViewportQuery.addEventListener === 'function') bannerViewportQuery.addEventListener('change', renderWelcomeBanner);
+      else if (typeof bannerViewportQuery.addListener === 'function') bannerViewportQuery.addListener(renderWelcomeBanner);
+    }
 
     function parseServices(text) {
       return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
@@ -1132,12 +1281,12 @@
 
       servicesUnsubscribe = db.collection('configuracion').doc(SERVICES_DOC).onSnapshot(snapshot => {
         const data = snapshot.exists ? snapshot.data() || {} : {};
-        servicesData = { title: data.title || 'Servicios de cultos', text: data.text || '', updatedAt: data.updatedAt || null, bannerUrl: data.bannerUrl || '', bannerId: data.bannerId || '', bannerChunkCount: Number(data.bannerChunkCount) || 0, bannerMimeType: data.bannerMimeType || '', bannerCrop: normalizeBannerCrop(data.bannerCrop) };
+        servicesData = { title: data.title || 'Servicios de cultos', text: data.text || '', updatedAt: data.updatedAt || null, bannerUrl: data.bannerUrl || '', bannerId: data.bannerId || '', bannerChunkCount: Number(data.bannerChunkCount) || 0, bannerMimeType: data.bannerMimeType || '', bannerCrop: normalizeBannerCrop(data.bannerCrop), mobileBannerUrl: data.mobileBannerUrl || '', mobileBannerId: data.mobileBannerId || '', mobileBannerChunkCount: Number(data.mobileBannerChunkCount) || 0, mobileBannerMimeType: data.mobileBannerMimeType || '', mobileBannerCrop: normalizeBannerCrop(data.mobileBannerCrop) };
         renderWelcomeBanner();
         renderServices();
       }, error => {
         console.error('Error leyendo horarios:', error);
-        servicesData = { title: 'Servicios de cultos', text: '', bannerUrl: '', bannerId: '', bannerChunkCount: 0, bannerMimeType: '', bannerCrop: { zoom: 1, x: 50, y: 50 } };
+        servicesData = { title: 'Servicios de cultos', text: '', bannerUrl: '', bannerId: '', bannerChunkCount: 0, bannerMimeType: '', bannerCrop: { zoom: 1, x: 50, y: 50 }, mobileBannerUrl: '', mobileBannerId: '', mobileBannerChunkCount: 0, mobileBannerMimeType: '', mobileBannerCrop: { zoom: 1, x: 50, y: 50 } };
         renderWelcomeBanner();
         renderServices();
         $('servicesUpdated').textContent = 'No se pudieron cargar los horarios.';
