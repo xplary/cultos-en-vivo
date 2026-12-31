@@ -168,21 +168,20 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script>
     'use strict';
 
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
-      databaseURL: "https://ieb-cuerpo-de-cristo-default-rtdb.firebaseio.com",
       projectId: "ieb-cuerpo-de-cristo",
       messagingSenderId: "646069016767",
       appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
       measurementId: "G-PC8VKZ9DKG"
     };
 
-    // Cambia esta clave por una propia antes de publicar. Esta comprobación solo protege la interfaz del navegador.
+    // Cambia esta clave por una propia antes de publicar. Esta contraseña solo bloquea la interfaz; no autentica frente a las reglas de Firestore.
     const ADMIN_PASSWORD = 'CambiarClave2026!';
     const ADMIN_SESSION_KEY = 'cuerpo-cristo-actividades-admin';
 
@@ -216,8 +215,7 @@
     const toast = $('toast');
 
     let db = null;
-    let activitiesRef = null;
-    let activitiesListener = null;
+    let activitiesUnsubscribe = null;
     let activities = [];
     let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     let selectedDate = dateKey(new Date());
@@ -408,36 +406,47 @@
     if ('ResizeObserver' in window) new ResizeObserver(() => { if (cropImage) drawCrop(); }).observe(cropCanvasWrap);
 
     function showFormError(message) { formError.textContent = message; formError.classList.add('is-visible'); }
-    function createBannerData() {
-      if (!cropImage) return Promise.resolve('');
-      const outputWidth = 1200;
-      const outputHeight = 675;
-      const rect = cropCanvas.getBoundingClientRect();
+    async function createBannerData() {
+      if (!cropImage) return '';
       const metrics = getCropMetrics();
-      const ratio = outputWidth / metrics.width;
-      const scale = metrics.scale * ratio;
-      const drawWidth = cropImage.naturalWidth * scale;
-      const drawHeight = cropImage.naturalHeight * scale;
-      const output = document.createElement('canvas');
-      output.width = outputWidth;
-      output.height = outputHeight;
-      const ctx = output.getContext('2d');
-      ctx.fillStyle = '#241522';
-      ctx.fillRect(0, 0, outputWidth, outputHeight);
-      ctx.drawImage(cropImage,
-        (outputWidth - drawWidth) / 2 + cropPan.x * ratio,
-        (outputHeight - drawHeight) / 2 + cropPan.y * ratio,
-        drawWidth, drawHeight);
-      let data = output.toDataURL('image/webp', 0.78);
-      if (!data.startsWith('data:image/webp')) data = output.toDataURL('image/jpeg', 0.76);
-      if (data.length > 1_250_000) {
-        const smaller = document.createElement('canvas');
-        smaller.width = 900; smaller.height = 506;
-        const smallCtx = smaller.getContext('2d');
-        smallCtx.drawImage(output, 0, 0, smaller.width, smaller.height);
-        data = smaller.toDataURL('image/jpeg', 0.68);
+      const baseRatio = 1200 / metrics.width;
+      const baseScale = metrics.scale * baseRatio;
+      const baseDrawWidth = cropImage.naturalWidth * baseScale;
+      const baseDrawHeight = cropImage.naturalHeight * baseScale;
+      const baseX = (1200 - baseDrawWidth) / 2 + cropPan.x * baseRatio;
+      const baseY = (675 - baseDrawHeight) / 2 + cropPan.y * baseRatio;
+      const attempts = [
+        [1200, 0.68], [1080, 0.66], [960, 0.64],
+        [840, 0.62], [720, 0.60], [640, 0.56], [560, 0.54]
+      ];
+      // Firestore documents are limited to 1 MiB. Keep the data URL well below that limit.
+      const maxDataUrlCharacters = 700000;
+
+      for (const [width, quality] of attempts) {
+        const height = Math.round(width * 9 / 16);
+        const factor = width / 1200;
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d', { alpha: false });
+        if (!context) throw new Error('canvas-unavailable');
+        context.fillStyle = '#241522';
+        context.fillRect(0, 0, width, height);
+        context.drawImage(
+          cropImage,
+          baseX * factor,
+          baseY * factor,
+          baseDrawWidth * factor,
+          baseDrawHeight * factor
+        );
+
+        let data = canvas.toDataURL('image/webp', quality);
+        if (!data.startsWith('data:image/webp')) {
+          data = canvas.toDataURL('image/jpeg', quality);
+        }
+        if (data.length <= maxDataUrlCharacters) return data;
       }
-      return Promise.resolve(data);
+      throw new Error('banner-too-large');
     }
     activityForm.addEventListener('submit', async event => {
       event.preventDefault();
@@ -453,8 +462,10 @@
       formError.classList.remove('is-visible');
       try {
         const banner = await createBannerData();
-        const ref = db.ref('actividades').push();
-        await ref.set({ name, date, details, banner, createdAt: Date.now() });
+        await db.collection('actividades').add({
+          name, date, details, banner,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
         closeDialog(activityFormDialog);
         showToast('La actividad se publicó correctamente.');
         const activityMonth = parseDateKey(date);
@@ -463,7 +474,17 @@
         renderCalendar();
       } catch (error) {
         console.error('Error guardando actividad:', error);
-        showFormError(error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite escribir en /actividades. Revisa las reglas de la base de datos.' : 'No se pudo guardar. Comprueba tu conexión y vuelve a intentarlo.');
+        if (error && error.message === 'banner-too-large') {
+          showFormError('La imagen sigue siendo demasiado pesada. Prueba con otra imagen o recórtala más cerca.');
+        } else if (error && error.message === 'canvas-unavailable') {
+          showFormError('Tu navegador no pudo procesar la imagen. Prueba con otra fotografía.');
+        } else if (error && error.code === 'permission-denied') {
+          showFormError('Firestore rechazó la publicación. Revisa las reglas de la colección actividades.');
+        } else if (error && error.code === 'unavailable') {
+          showFormError('Firestore no está disponible temporalmente. Comprueba tu conexión e inténtalo otra vez.');
+        } else {
+          showFormError('No se pudo guardar. Comprueba tu conexión y las reglas de Firestore.');
+        }
       } finally {
         saveActivityButton.disabled = false;
         saveActivityButton.textContent = 'Guardar actividad';
@@ -474,8 +495,17 @@
       if (typeof activity.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(activity.date)) return activity.date;
       return '';
     }
+    function timestampMillis(value) {
+      if (value && typeof value.toMillis === 'function') return value.toMillis();
+      if (value && typeof value.seconds === 'number') return value.seconds * 1000;
+      if (typeof value === 'number') return value;
+      const parsed = value ? Date.parse(value) : 0;
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
     function sortedActivities(list = activities) {
-      return [...list].filter(item => getActivityDateKey(item)).sort((a, b) => getActivityDateKey(a).localeCompare(getActivityDateKey(b)) || Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      return [...list]
+        .filter(item => getActivityDateKey(item))
+        .sort((a, b) => getActivityDateKey(a).localeCompare(getActivityDateKey(b)) || timestampMillis(a.createdAt) - timestampMillis(b.createdAt));
     }
     function eventsForDate(key) { return sortedActivities().filter(activity => getActivityDateKey(activity) === key); }
     function createEmptyState(title, message) {
@@ -598,12 +628,14 @@
       if (!window.confirm(`¿Eliminar “${activity.name}”? Esta acción no se puede deshacer.`)) return;
       deleteActivityButton.disabled = true;
       try {
-        await db.ref(`actividades/${selectedActivityId}`).remove();
+        await db.collection('actividades').doc(selectedActivityId).delete();
         closeDialog(activityDetailDialog);
         showToast('Actividad eliminada.');
       } catch (error) {
         console.error('Error eliminando actividad:', error);
-        showToast(error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite eliminar actividades.' : 'No se pudo eliminar la actividad.');
+        showToast(error && error.code === 'permission-denied'
+          ? 'Firestore no permite eliminar esta actividad. Revisa sus reglas.'
+          : 'No se pudo eliminar la actividad. Comprueba tu conexión.');
       } finally { deleteActivityButton.disabled = false; }
     });
 
@@ -614,17 +646,21 @@
     function startActivitiesListener() {
       const loading = createEmptyState('Cargando actividades', 'Conectando con el calendario de la iglesia…');
       $('calendarGrid').append(loading);
-      activitiesRef = db.ref('actividades');
-      activitiesListener = snapshot => {
-        const raw = snapshot.val() || {};
-        activities = Object.entries(raw).map(([id, value]) => ({ id, ...(value || {}) })).filter(item => getActivityDateKey(item) && typeof item.name === 'string');
-        renderCalendar();
-      };
-      activitiesRef.on('value', activitiesListener, error => {
-        console.error('Error leyendo actividades:', error);
-        $('calendarGrid').replaceChildren(createEmptyState('No se pudo cargar el calendario', error && error.code === 'PERMISSION_DENIED' ? 'Firebase no permite leer la ruta /actividades. Revisa sus reglas.' : 'Comprueba tu conexión e inténtalo nuevamente.'));
-        $('mobileAgenda').replaceChildren(createEmptyState('Sin conexión', 'No fue posible cargar las actividades.'));
-      });
+      activitiesUnsubscribe = db.collection('actividades')
+        .orderBy('date', 'asc')
+        .onSnapshot(snapshot => {
+          activities = snapshot.docs
+            .map(document => ({ id: document.id, ...(document.data() || {}) }))
+            .filter(item => getActivityDateKey(item) && typeof item.name === 'string');
+          renderCalendar();
+        }, error => {
+          console.error('Error leyendo actividades de Firestore:', error);
+          const message = error && error.code === 'permission-denied'
+            ? 'Firestore no permite leer la colección actividades. Revisa las reglas de lectura.'
+            : 'Comprueba tu conexión y que Cloud Firestore esté habilitado en este proyecto.';
+          $('calendarGrid').replaceChildren(createEmptyState('No se pudo cargar el calendario', message));
+          $('mobileAgenda').replaceChildren(createEmptyState('Sin conexión', 'No fue posible cargar las actividades.'));
+        });
     }
 
     setupTheme();
@@ -634,14 +670,17 @@
     try {
       if (!window.firebase) throw new Error('Firebase no se ha cargado.');
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-      db = firebase.database();
+      db = firebase.firestore();
       startActivitiesListener();
     } catch (error) {
-      console.error('No se pudo iniciar Firebase:', error);
-      $('calendarGrid').replaceChildren(createEmptyState('No se pudo conectar', 'Comprueba la configuración de Firebase y vuelve a cargar la página.'));
-      $('mobileAgenda').replaceChildren(createEmptyState('No se pudo conectar', 'Comprueba la configuración de Firebase.'));
+      console.error('No se pudo iniciar Cloud Firestore:', error);
+      $('calendarGrid').replaceChildren(createEmptyState('No se pudo conectar', 'Comprueba que Cloud Firestore esté creado y que sus reglas permitan leer actividades.'));
+      $('mobileAgenda').replaceChildren(createEmptyState('No se pudo conectar', 'Comprueba la configuración de Cloud Firestore.'));
     }
-    window.addEventListener('beforeunload', () => { if (activitiesRef && activitiesListener) activitiesRef.off('value', activitiesListener); if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl); });
+    window.addEventListener('beforeunload', () => {
+      if (typeof activitiesUnsubscribe === 'function') activitiesUnsubscribe();
+      if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
+    });
   </script>
 </body>
 </html>
