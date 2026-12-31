@@ -42,7 +42,7 @@
     .sidebar-bottom{display:flex;align-items:center;justify-content:center;margin-top:auto;padding:15px 8px 4px;border-top:1px solid var(--line);color:var(--soft);font-size:9px;line-height:1.55;text-align:center;letter-spacing:.015em}
     .shell{width:100%;max-width:1120px;min-width:0;margin:0;padding:22px 0 48px;font-family:"Manrope","DM Sans",Inter,ui-sans-serif,system-ui,sans-serif}.mobile-header{display:none}.mobile-scrim{display:none}.menu-toggle{display:none}
     .content-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 10px}.title-wrap{min-width:0}.page-title{margin:0;color:var(--text);font:700 clamp(25px,3vw,34px)/1.12 "Space Grotesk","Manrope",sans-serif;letter-spacing:-.035em;text-transform:uppercase}.welcome-subtitle{margin:6px 0 0;color:var(--muted);font:600 clamp(15px,1.6vw,19px)/1.4 "Manrope","DM Sans",sans-serif;letter-spacing:-.02em}.toolbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}.admin-button{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;border:1px solid rgba(217,133,154,.35);border-radius:999px;background:linear-gradient(135deg,rgba(217,133,154,.25),rgba(217,133,154,.12));color:var(--text);font-size:10px;font-weight:800;box-shadow:var(--shadow-soft),inset 0 1px 0 rgba(255,255,255,.10);transition:transform .22s ease,border-color .22s ease,background .22s ease}.admin-button:hover{transform:translateY(-2px);border-color:rgba(217,133,154,.62);background:linear-gradient(135deg,rgba(217,133,154,.34),rgba(217,133,154,.17))}.admin-button svg{width:15px;height:15px;color:var(--rose)}.admin-badge{display:none;align-items:center;gap:5px;color:var(--success);font-size:9px;font-weight:800}.admin-badge.is-visible{display:inline-flex}.admin-badge svg{width:13px;height:13px}
-    .theme-toggle{position:relative;width:83px;height:40px;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow-soft);isolation:isolate}.theme-thumb{position:absolute;z-index:0;top:3px;left:3px;width:36px;height:32px;border-radius:999px;background:linear-gradient(145deg,#f0cbd4,#d9859a);box-shadow:0 3px 12px rgba(217,133,154,.25);transition:transform .42s cubic-bezier(.2,.85,.25,1.25),background .3s ease}.theme-toggle[data-theme="dark"] .theme-thumb{transform:translateX(40px);background:linear-gradient(145deg,#594052,#342332);box-shadow:0 3px 12px rgba(0,0,0,.22)}.theme-option{position:relative;z-index:1;width:100%;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--soft);transition:color .22s ease,transform .32s cubic-bezier(.2,.8,.2,1)}.theme-option svg{width:16px;height:16px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}.theme-option[aria-pressed="true"]{color:#321e28;transform:scale(1.04)}.theme-toggle[data-theme="dark"] #darkThemeButton[aria-pressed="true"]{color:#fff0f4}.theme-option[aria-pressed="true"] svg{transform:rotate(-12deg) scale(1.06)}
+    .theme-toggle{position:relative;width:83px;height:40px;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow-soft);isolation:isolate}.theme-thumb{position:absolute;z-index:0;top:3px;left:3px;width:36px;height:32px;border-radius:999px;background:linear-gradient(145deg,#f0cbd4,#d9859a);box-shadow:0 3px 12px rgba(217,133,154,.25);transition:transform .42s cubic-bezier(.2,.85,.25,1.25),background .3s ease}.theme-toggle[data-theme="dark"] .theme-thumb{transform:translateX(40px);background:linear-gradient(145deg,#594052,#342332);box-shadow:0 3px 12px rgba(0,0,0,.22)}.theme-option{position:relative;z-index:1;width:100%;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--soft);transition:color .22s ease,transform .32s cubic-bezier(.2,.8,.2,1)}.theme-option svg{width:16px;height:16px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}.theme-option[aria-pressed="true"]{color:#321e28;transform:scale(1.04)}.theme-toggle[data-theme="dark"] #darkThemeButton[aria-pressed="true"],.theme-toggle[data-theme="dark"] #darkThemeButtonMobile[aria-pressed="true"]{color:#fff0f4}.theme-option[aria-pressed="true"] svg{transform:rotate(-12deg) scale(1.06)}
     .welcome-banner{position:relative;isolation:isolate;width:100%;height:clamp(220px,29vw,365px);min-height:190px;margin:18px 0 0;overflow:hidden;border:0;border-radius:0;background:linear-gradient(120deg,rgba(87,38,63,.95),rgba(39,23,35,.92));box-shadow:var(--shadow-soft)}
     .welcome-banner-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center;opacity:1}
     .welcome-banner-image.is-square{object-fit:contain;background:linear-gradient(135deg,rgba(22,12,19,.94),rgba(76,39,58,.92))}
@@ -149,6 +149,30 @@
       .next-details{font-size:9px}
       .skeleton-hero{height:175px;margin:0 0 11px;border-radius:0}
     }
+
+    /* Subida y recorte del banner: el archivo GIF se conserva animado. */
+    .banner-dialog-preview{position:relative;display:block;width:100%;aspect-ratio:16/5;min-height:115px;max-height:250px;margin:0 0 12px;overflow:hidden;background:linear-gradient(135deg,rgba(22,12,19,.94),rgba(76,39,58,.92));color:var(--soft);font-size:10px;text-align:center;touch-action:none;cursor:grab;user-select:none}
+    .banner-dialog-preview:active{cursor:grabbing}
+    .banner-dialog-preview img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:50% 50%;transform:scale(1);transform-origin:center center;pointer-events:none;user-select:none}
+    .banner-dialog-preview img[hidden]{display:none}
+    .banner-dialog-preview span{position:absolute;inset:0;display:grid;place-items:center;padding:15px}
+    .banner-dialog-preview span[hidden]{display:none}
+    .banner-crop-tools{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px 12px;margin:0 0 12px}
+    .banner-crop-tools label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:9px;font-weight:800}
+    .banner-crop-tools output{color:var(--rose);font-variant-numeric:tabular-nums}
+    .banner-crop-tools input[type="range"]{grid-column:1/-1;width:100%;accent-color:var(--rose)}
+    .banner-crop-tools button{grid-column:2;grid-row:1}
+    .banner-recommendation{margin:-4px 0 12px}
+    .field input[type="file"]{padding:8px;font-size:10px}
+    .mobile-header .theme-toggle{margin-left:auto;flex:0 0 auto}
+    @media(max-width:760px){
+      .content-toolbar{display:none!important}
+      .admin-button{display:none!important}
+      .admin-badge{display:none!important}
+      .mobile-header .theme-toggle{display:grid!important}
+      .banner-dialog-preview{min-height:100px}
+    }
+    @media(min-width:761px){.mobile-header{display:none!important}}
   </style>
 </head>
 <body>
@@ -172,6 +196,10 @@
   <header class="mobile-header">
     <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
     <div class="mobile-heading"><span class="mobile-heading-title">I.E.B. Cuerpo de Cristo</span><span class="mobile-heading-subtitle">Bienvenidos</span></div>
+    <div class="theme-toggle mobile-theme-toggle" id="themeToggleMobile" data-theme="dark" role="group" aria-label="Cambiar apariencia"><span class="theme-thumb" aria-hidden="true"></span>
+      <button class="theme-option" id="lightThemeButtonMobile" data-theme-mode="light" type="button" aria-label="Activar modo claro" aria-pressed="false" title="Modo claro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.7" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      <button class="theme-option" id="darkThemeButtonMobile" data-theme-mode="dark" type="button" aria-label="Activar modo oscuro" aria-pressed="true" title="Modo oscuro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.3 15.4A8.6 8.6 0 0 1 8.6 3.7 8.7 8.7 0 1 0 20.3 15.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
+    </div>
   </header>
 
   <div class="app-layout">
@@ -195,8 +223,8 @@
           <span class="admin-badge" id="adminBadge"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Administración</span>
           <button class="admin-button" id="adminButton" type="button" aria-label="Acceso de administración" title="Administrar página"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v5c0 4.7 2.8 8 7 10 4.2-2 7-5.3 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Administrar</span></button>
           <div class="theme-toggle" id="themeToggle" data-theme="dark" role="group" aria-label="Cambiar apariencia"><span class="theme-thumb" aria-hidden="true"></span>
-            <button class="theme-option" id="lightThemeButton" type="button" aria-label="Activar modo claro" aria-pressed="false" title="Modo claro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.7" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-            <button class="theme-option" id="darkThemeButton" type="button" aria-label="Activar modo oscuro" aria-pressed="true" title="Modo oscuro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.3 15.4A8.6 8.6 0 0 1 8.6 3.7 8.7 8.7 0 1 0 20.3 15.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
+            <button class="theme-option" id="lightThemeButton" data-theme-mode="light" type="button" aria-label="Activar modo claro" aria-pressed="false" title="Modo claro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.7" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+            <button class="theme-option" id="darkThemeButton" data-theme-mode="dark" type="button" aria-label="Activar modo oscuro" aria-pressed="true" title="Modo oscuro"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.3 15.4A8.6 8.6 0 0 1 8.6 3.7 8.7 8.7 0 1 0 20.3 15.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
           </div>
         </div>
       </div>
@@ -252,9 +280,11 @@
     <dialog class="activity-dialog" id="bannerDialog" aria-labelledby="bannerDialogTitle"><div class="dialog-inner">
     <div class="dialog-head"><div><p class="dialog-kicker">Panel de administración</p><h2 class="dialog-title" id="bannerDialogTitle">Cambiar imagen principal</h2></div><button class="dialog-close" type="button" data-close-dialog="bannerDialog" aria-label="Cerrar">×</button></div>
     <form id="bannerForm">
-      <div class="field"><label for="bannerUrlInput">Enlace directo de la imagen o GIF</label><input id="bannerUrlInput" type="url" inputmode="url" placeholder="https://ejemplo.com/imagen.gif" autocomplete="url"></div>
-      <div class="banner-dialog-preview" id="bannerPreview"><span id="bannerPreviewMessage">La vista previa aparecerá aquí.</span><img id="bannerPreviewImage" alt="Vista previa del banner" hidden></div>
-      <p class="banner-help">Pega el enlace directo del archivo de imagen (JPG, PNG, WEBP o GIF). Los GIF conservarán su animación. Las imágenes cuadradas se mostrarán completas, sin recortarse ni tener bordes redondeados.</p>
+      <div class="field"><label for="bannerFileInput">Subir imagen o GIF</label><input id="bannerFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"></div>
+      <p class="banner-help banner-recommendation">Recomendación: <strong>1920 × 600 px</strong> (formato horizontal 16:5). También puedes subir imágenes o GIF cuadrados. Tamaño máximo: 20 MB.</p>
+      <div class="banner-dialog-preview" id="bannerPreview" aria-label="Área para recortar la imagen"><span id="bannerPreviewMessage">Selecciona una imagen o GIF para comenzar.</span><img id="bannerPreviewImage" alt="Vista previa recortable del banner" hidden draggable="false"></div>
+      <div class="banner-crop-tools"><label for="bannerZoomInput">Zoom <output id="bannerZoomValue">1.00×</output></label><input id="bannerZoomInput" type="range" min="1" max="2.5" step="0.05" value="1"><button class="form-button" id="resetBannerCropButton" type="button">Restablecer recorte</button></div>
+      <p class="banner-help">Arrastra la imagen dentro del cuadro para ajustar el recorte y usa el zoom. Los GIF se guardan con su animación original; el recorte se aplica al mostrarlos.</p>
       <p class="error-message" id="bannerError" role="alert"></p>
       <div class="form-actions"><button class="form-button danger" id="clearBannerButton" type="button">Quitar imagen</button><button class="form-button" type="button" data-close-dialog="bannerDialog">Cancelar</button><button class="form-button primary" id="saveBannerButton" type="submit">Guardar imagen</button></div>
     </form>
@@ -291,6 +321,7 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script>
     'use strict';
 
@@ -298,6 +329,7 @@
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
       projectId: "ieb-cuerpo-de-cristo",
+      storageBucket: "ieb-cuerpo-de-cristo.firebasestorage.app",
       messagingSenderId: "646069016767",
       appId: "1:646069016767:web:b348fef1cf1b118474ce0a",
       measurementId: "G-PC8VKZ9DKG"
@@ -310,18 +342,20 @@
     const SERVICES_DOC = 'home';
 
     const $ = id => document.getElementById(id);
-    const themeToggle = $('themeToggle');
-    const lightThemeButton = $('lightThemeButton');
-    const darkThemeButton = $('darkThemeButton');
+    const themeToggles = [...document.querySelectorAll('.theme-toggle')];
+    const themeModeButtons = [...document.querySelectorAll('[data-theme-mode]')];
     const sidebar = $('sidebar');
     const menuToggle = $('menuToggle');
     const mobileScrim = $('mobileScrim');
     const passwordDialog = $('passwordDialog');
     const bannerDialog = $('bannerDialog');
     const bannerForm = $('bannerForm');
-    const bannerUrlInput = $('bannerUrlInput');
+    const bannerFileInput = $('bannerFileInput');
+    const bannerPreview = $('bannerPreview');
     const bannerPreviewImage = $('bannerPreviewImage');
     const bannerPreviewMessage = $('bannerPreviewMessage');
+    const bannerZoomInput = $('bannerZoomInput');
+    const bannerZoomValue = $('bannerZoomValue');
     const bannerError = $('bannerError');
     const passwordForm = $('passwordForm');
     const passwordInput = $('adminPasswordInput');
@@ -340,10 +374,14 @@
     let servicesUnsubscribe = null;
     let activities = [];
     let announcements = [];
-    let servicesData = { title: 'Servicios de cultos', text: '', bannerUrl: '' };
+    let servicesData = { title: 'Servicios de cultos', text: '', bannerUrl: '', bannerStoragePath: '', bannerCrop: { zoom: 1, x: 50, y: 50 } };
     let editingAnnouncementId = null;
     let toastTimer = null;
     let bannerPreviewTimer = null;
+    let selectedBannerFile = null;
+    let bannerPreviewObjectUrl = null;
+    let bannerCrop = { zoom: 1, x: 50, y: 50 };
+    let bannerDragPoint = null;
 
     function dateKey(date) {
       const year = date.getFullYear();
@@ -364,9 +402,10 @@
     function setTheme(theme, persist = true) {
       const selected = theme === 'light' ? 'light' : 'dark';
       document.documentElement.dataset.theme = selected;
-      themeToggle.dataset.theme = selected;
-      lightThemeButton.setAttribute('aria-pressed', String(selected === 'light'));
-      darkThemeButton.setAttribute('aria-pressed', String(selected === 'dark'));
+      themeToggles.forEach(toggle => { toggle.dataset.theme = selected; });
+      themeModeButtons.forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.themeMode === selected));
+      });
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.content = selected === 'light' ? '#f3e8ed' : '#170d12';
       if (persist) { try { localStorage.setItem('view-theme', selected); } catch (_) {} }
@@ -375,8 +414,7 @@
       let saved = 'dark';
       try { saved = localStorage.getItem('view-theme') || 'dark'; } catch (_) {}
       setTheme(saved, false);
-      lightThemeButton.addEventListener('click', () => setTheme('light'));
-      darkThemeButton.addEventListener('click', () => setTheme('dark'));
+      themeModeButtons.forEach(button => button.addEventListener('click', () => setTheme(button.dataset.themeMode)));
     }
     function setSidebarOpen(open) {
       const value = Boolean(open);
@@ -517,27 +555,50 @@
       } catch (_) { return false; }
     }
 
-    function showBannerPreview(value) {
-      const url = String(value || '').trim();
+    function normalizeBannerCrop(value) {
+      const crop = value && typeof value === 'object' ? value : {};
+      return {
+        zoom: Math.max(1, Math.min(2.5, Number(crop.zoom) || 1)),
+        x: Math.max(0, Math.min(100, Number(crop.x ?? 50))),
+        y: Math.max(0, Math.min(100, Number(crop.y ?? 50)))
+      };
+    }
+
+    function applyBannerCrop(image, crop) {
+      const normalized = normalizeBannerCrop(crop);
+      image.style.objectPosition = `${normalized.x}% ${normalized.y}%`;
+      image.style.transform = `scale(${normalized.zoom})`;
+    }
+
+    function updateBannerCropPreview() {
+      applyBannerCrop(bannerPreviewImage, bannerCrop);
+      bannerZoomInput.value = String(bannerCrop.zoom);
+      bannerZoomValue.value = `${bannerCrop.zoom.toFixed(2)}×`;
+      bannerZoomValue.textContent = `${bannerCrop.zoom.toFixed(2)}×`;
+    }
+
+    function showBannerPreview(source, crop = bannerCrop) {
+      const url = String(source || '').trim();
       bannerPreviewImage.hidden = true;
       bannerPreviewImage.removeAttribute('src');
       bannerPreviewMessage.hidden = false;
-      bannerPreviewMessage.textContent = url ? 'Cargando vista previa…' : 'La vista previa aparecerá aquí.';
+      bannerPreviewMessage.textContent = url ? 'Cargando vista previa…' : 'Selecciona una imagen o GIF para comenzar.';
+      bannerCrop = normalizeBannerCrop(crop);
+      updateBannerCropPreview();
       if (!url) return;
-      if (!validBannerUrl(url)) {
-        bannerPreviewMessage.textContent = 'Introduce un enlace http o https válido.';
+      if (!url.startsWith('blob:') && !validBannerUrl(url)) {
+        bannerPreviewMessage.textContent = 'No se reconoce el archivo de imagen.';
         return;
       }
       bannerPreviewImage.onload = () => {
-        const ratio = bannerPreviewImage.naturalWidth / Math.max(1, bannerPreviewImage.naturalHeight);
-        bannerPreviewImage.classList.toggle('is-square', ratio >= 0.78 && ratio <= 1.28);
         bannerPreviewImage.hidden = false;
         bannerPreviewMessage.hidden = true;
+        updateBannerCropPreview();
       };
       bannerPreviewImage.onerror = () => {
         bannerPreviewImage.hidden = true;
         bannerPreviewMessage.hidden = false;
-        bannerPreviewMessage.textContent = 'No se pudo cargar. Comprueba que sea un enlace directo a la imagen.';
+        bannerPreviewMessage.textContent = 'No se pudo abrir la imagen. Prueba con otro archivo.';
       };
       bannerPreviewImage.src = url;
     }
@@ -548,9 +609,8 @@
       const url = String(servicesData.bannerUrl || '').trim();
       image.hidden = true;
       placeholder.hidden = false;
+      applyBannerCrop(image, servicesData.bannerCrop);
       image.onload = () => {
-        const ratio = image.naturalWidth / Math.max(1, image.naturalHeight);
-        image.classList.toggle('is-square', ratio >= 0.78 && ratio <= 1.28);
         image.hidden = false;
         placeholder.hidden = true;
       };
@@ -562,25 +622,85 @@
       else image.removeAttribute('src');
     }
 
+    function resetBannerSelection() {
+      selectedBannerFile = null;
+      bannerFileInput.value = '';
+      if (bannerPreviewObjectUrl) {
+        URL.revokeObjectURL(bannerPreviewObjectUrl);
+        bannerPreviewObjectUrl = null;
+      }
+    }
+
     $('editBannerButton').addEventListener('click', () => {
       if (!isAdmin()) return;
-      bannerUrlInput.value = servicesData.bannerUrl || '';
+      resetBannerSelection();
       bannerError.textContent = '';
       bannerError.classList.remove('is-visible');
-      showBannerPreview(bannerUrlInput.value);
+      bannerCrop = normalizeBannerCrop(servicesData.bannerCrop);
+      showBannerPreview(servicesData.bannerUrl || '', bannerCrop);
       showDialog(bannerDialog);
     });
-    bannerUrlInput.addEventListener('input', () => {
-      clearTimeout(bannerPreviewTimer);
-      bannerPreviewTimer = setTimeout(() => showBannerPreview(bannerUrlInput.value), 350);
+
+    bannerFileInput.addEventListener('change', () => {
+      const file = bannerFileInput.files && bannerFileInput.files[0];
+      if (!file) return;
+      const allowedMime = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      const allowedExtension = /\.(jpe?g|png|webp|gif)$/i.test(file.name || '');
+      if (!allowedMime.includes(file.type) && !allowedExtension) {
+        bannerError.textContent = 'Formato no compatible. Sube JPG, PNG, WEBP o GIF.';
+        bannerError.classList.add('is-visible');
+        bannerFileInput.value = '';
+        return;
+      }
+      if (file.size > 20 * 1024 * 1024) {
+        bannerError.textContent = 'El archivo supera el máximo permitido de 20 MB.';
+        bannerError.classList.add('is-visible');
+        bannerFileInput.value = '';
+        return;
+      }
+      if (bannerPreviewObjectUrl) URL.revokeObjectURL(bannerPreviewObjectUrl);
+      selectedBannerFile = file;
+      bannerPreviewObjectUrl = URL.createObjectURL(file);
+      bannerError.textContent = '';
+      bannerError.classList.remove('is-visible');
+      bannerCrop = { zoom: 1, x: 50, y: 50 };
+      showBannerPreview(bannerPreviewObjectUrl, bannerCrop);
+    });
+
+    bannerZoomInput.addEventListener('input', () => {
+      bannerCrop.zoom = Number(bannerZoomInput.value) || 1;
+      updateBannerCropPreview();
+    });
+
+    $('resetBannerCropButton').addEventListener('click', () => {
+      bannerCrop = { zoom: 1, x: 50, y: 50 };
+      updateBannerCropPreview();
+    });
+
+    bannerPreview.addEventListener('pointerdown', event => {
+      if (bannerPreviewImage.hidden) return;
+      bannerDragPoint = { x: event.clientX, y: event.clientY };
+      bannerPreview.setPointerCapture(event.pointerId);
+    });
+    bannerPreview.addEventListener('pointermove', event => {
+      if (!bannerDragPoint) return;
+      const rect = bannerPreview.getBoundingClientRect();
+      const dx = event.clientX - bannerDragPoint.x;
+      const dy = event.clientY - bannerDragPoint.y;
+      bannerCrop.x = Math.max(0, Math.min(100, bannerCrop.x - (dx / Math.max(1, rect.width)) * 100));
+      bannerCrop.y = Math.max(0, Math.min(100, bannerCrop.y - (dy / Math.max(1, rect.height)) * 100));
+      bannerDragPoint = { x: event.clientX, y: event.clientY };
+      updateBannerCropPreview();
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
+      bannerPreview.addEventListener(type, () => { bannerDragPoint = null; });
     });
 
     bannerForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (!isAdmin() || !db) return;
-      const url = bannerUrlInput.value.trim();
-      if (!validBannerUrl(url)) {
-        bannerError.textContent = 'Pega un enlace directo válido que comience con http:// o https://.';
+      if (!selectedBannerFile && !servicesData.bannerUrl) {
+        bannerError.textContent = 'Primero selecciona una imagen o un GIF.';
         bannerError.classList.add('is-visible');
         return;
       }
@@ -588,12 +708,34 @@
       button.disabled = true;
       button.textContent = 'Guardando…';
       try {
-        await db.collection('configuracion').doc(SERVICES_DOC).set({ bannerUrl: url, bannerUpdatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        let bannerUrl = servicesData.bannerUrl || '';
+        let bannerStoragePath = servicesData.bannerStoragePath || '';
+        if (selectedBannerFile) {
+          if (!firebase.storage) throw new Error('Firebase Storage no está disponible. Activa Storage en tu proyecto Firebase.');
+          const safeName = selectedBannerFile.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-90) || 'banner';
+          const path = `home-banner/${Date.now()}-${safeName}`;
+          const contentType = selectedBannerFile.type || (safeName.toLowerCase().endsWith('.gif') ? 'image/gif' : 'image/jpeg');
+          const uploadTask = firebase.storage().ref().child(path).put(selectedBannerFile, { contentType });
+          const uploadSnapshot = await uploadTask;
+          bannerUrl = await uploadSnapshot.ref.getDownloadURL();
+          bannerStoragePath = uploadSnapshot.ref.fullPath;
+        }
+        const previousStoragePath = servicesData.bannerStoragePath || '';
+        await db.collection('configuracion').doc(SERVICES_DOC).set({
+          bannerUrl,
+          bannerStoragePath,
+          bannerCrop: normalizeBannerCrop(bannerCrop),
+          bannerUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        if (selectedBannerFile && previousStoragePath && previousStoragePath !== bannerStoragePath) {
+          try { await firebase.storage().ref().child(previousStoragePath).delete(); } catch (cleanupError) { console.warn('No se pudo eliminar la imagen anterior del almacenamiento:', cleanupError); }
+        }
         closeDialog(bannerDialog);
         showToast('Imagen principal actualizada.');
       } catch (err) {
         console.error('Error guardando la imagen principal:', err);
-        bannerError.textContent = err && err.code === 'permission-denied' ? 'Firestore no permite actualizar la imagen. Revisa las reglas.' : 'No se pudo guardar la imagen. Comprueba tu conexión.';
+        const message = err && err.code === 'storage/unauthorized' ? 'Firebase Storage no permite subir archivos. Revisa las reglas de Storage.' : (err && err.message && err.message.includes('Storage') ? err.message : 'No se pudo guardar la imagen. Comprueba Firebase Storage, sus reglas y tu conexión.');
+        bannerError.textContent = message;
         bannerError.classList.add('is-visible');
       } finally {
         button.disabled = false;
@@ -606,8 +748,11 @@
       const button = $('clearBannerButton');
       button.disabled = true;
       try {
-        await db.collection('configuracion').doc(SERVICES_DOC).set({ bannerUrl: '', bannerUpdatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-        bannerUrlInput.value = '';
+        await db.collection('configuracion').doc(SERVICES_DOC).set({ bannerUrl: '', bannerStoragePath: '', bannerCrop: { zoom: 1, x: 50, y: 50 }, bannerUpdatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        if (servicesData.bannerStoragePath && firebase.storage) {
+          try { await firebase.storage().ref().child(servicesData.bannerStoragePath).delete(); } catch (cleanupError) { console.warn('No se pudo eliminar el archivo del almacenamiento:', cleanupError); }
+        }
+        resetBannerSelection();
         showBannerPreview('');
         closeDialog(bannerDialog);
         showToast('Se quitó la imagen principal.');
@@ -616,6 +761,11 @@
         bannerError.textContent = err && err.code === 'permission-denied' ? 'Firestore no permite modificar la imagen. Revisa las reglas.' : 'No se pudo quitar la imagen. Comprueba tu conexión.';
         bannerError.classList.add('is-visible');
       } finally { button.disabled = false; }
+    });
+
+    bannerDialog.addEventListener('close', () => {
+      resetBannerSelection();
+      bannerDragPoint = null;
     });
 
     function parseServices(text) {
@@ -760,12 +910,12 @@
 
       servicesUnsubscribe = db.collection('configuracion').doc(SERVICES_DOC).onSnapshot(snapshot => {
         const data = snapshot.exists ? snapshot.data() || {} : {};
-        servicesData = { title: data.title || 'Servicios de cultos', text: data.text || '', updatedAt: data.updatedAt || null, bannerUrl: data.bannerUrl || '' };
+        servicesData = { title: data.title || 'Servicios de cultos', text: data.text || '', updatedAt: data.updatedAt || null, bannerUrl: data.bannerUrl || '', bannerStoragePath: data.bannerStoragePath || '', bannerCrop: normalizeBannerCrop(data.bannerCrop) };
         renderWelcomeBanner();
         renderServices();
       }, error => {
         console.error('Error leyendo horarios:', error);
-        servicesData = { title: 'Servicios de cultos', text: '', bannerUrl: '' };
+        servicesData = { title: 'Servicios de cultos', text: '', bannerUrl: '', bannerStoragePath: '', bannerCrop: { zoom: 1, x: 50, y: 50 } };
         renderWelcomeBanner();
         renderServices();
         $('servicesUpdated').textContent = 'No se pudieron cargar los horarios.';
