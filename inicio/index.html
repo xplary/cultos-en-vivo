@@ -243,12 +243,8 @@
 
       <section class="welcome-banner" aria-label="Imagen principal de bienvenida">
         <img class="welcome-banner-image" id="welcomeBannerImage" alt="Imagen de bienvenida de I.E.B. Cuerpo de Cristo" hidden>
-        <div class="welcome-banner-skeleton" id="welcomeBannerSkeleton" aria-hidden="true" hidden></div>
-        <div class="welcome-banner-placeholder" id="welcomeBannerPlaceholder">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M5 9h14M7 21h10M8.5 9V5.5h7V9M4 21h16" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 14h4v7h-4z" stroke="currentColor" stroke-width="1.2"/></svg>
-          <strong>Bienvenidos a I.E.B. Cuerpo de Cristo</strong>
-          <span>Un espacio para compartir nuestra fe y comunidad</span>
-        </div>
+        <div class="welcome-banner-skeleton" id="welcomeBannerSkeleton" aria-hidden="true"></div>
+        <div class="welcome-banner-placeholder" id="welcomeBannerPlaceholder" hidden></div>
         <button class="banner-edit-button admin-only" id="editBannerButton" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Cambiar imagen</button>
       </section>
 
@@ -829,8 +825,10 @@
       if (!source || !validBannerUrl(source)) {
         image.hidden = true;
         image.removeAttribute('src');
-        skeleton.hidden = true;
-        placeholder.hidden = false;
+        placeholder.hidden = true;
+        // Mantiene el esqueleto en el espacio de la imagen principal
+        // cuando todavía no hay un banner configurado.
+        skeleton.hidden = false;
         return;
       }
       applyBannerCrop(image, crop);
@@ -845,9 +843,9 @@
       };
       image.onerror = () => {
         if (version !== bannerRenderVersion) return;
-        skeleton.hidden = true;
         image.hidden = true;
-        placeholder.hidden = false;
+        placeholder.hidden = true;
+        skeleton.hidden = false;
       };
       image.src = source;
     }
@@ -869,10 +867,9 @@
       } catch (error) {
         console.error('No se pudo leer la imagen principal desde Firestore:', error);
         if (version === bannerRenderVersion) {
-          skeleton.hidden = true;
-          placeholder.hidden = false;
-          placeholder.querySelector('strong').textContent = 'No se pudo cargar la imagen principal';
-          placeholder.querySelector('span').textContent = 'Comprueba los permisos de lectura de Firestore.';
+          image.hidden = true;
+          placeholder.hidden = true;
+          skeleton.hidden = false;
         }
       }
     }
