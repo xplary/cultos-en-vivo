@@ -456,7 +456,6 @@
     .date-group-count,
     .prayer-card,
     .prayer-card::before,
-    .avatar,
     .today,
     .audio-player,
     .play-button,
@@ -468,6 +467,13 @@
     .delete-dialog,
     .dialog-button {
       border-radius: 0 !important;
+    }
+
+    /* Los avatares de los hermanos conservan su forma circular y su inicial. */
+    .avatar {
+      border-radius: 50% !important;
+      font-family: "Manrope", "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif !important;
+      text-align: center;
     }
 
     /* En móviles, el mismo selector de tema aparece en la esquina derecha
