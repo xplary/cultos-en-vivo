@@ -47,7 +47,12 @@
     .welcome-banner-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center;opacity:1}
     .welcome-banner-image.is-square{object-fit:contain;background:linear-gradient(135deg,rgba(22,12,19,.94),rgba(76,39,58,.92))}
     .welcome-banner-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:rgba(255,248,250,.9);background:radial-gradient(circle at 18% 20%,rgba(217,133,154,.28),transparent 35%),radial-gradient(circle at 85% 82%,rgba(155,111,142,.2),transparent 34%),linear-gradient(125deg,#392232,#1c1119)}
-    .welcome-banner-placeholder[hidden],.welcome-banner-image[hidden]{display:none}
+    .welcome-banner-skeleton{position:absolute;inset:0;z-index:2;overflow:hidden;background:linear-gradient(115deg,#241722 0%,#392535 42%,#2b1c29 100%)}
+    .welcome-banner-skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.10) 42%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.10) 58%,transparent 80%);animation:welcomeBannerShimmer 1.45s ease-in-out infinite}
+    @keyframes welcomeBannerShimmer{to{transform:translateX(100%)}}
+    .welcome-banner-skeleton[hidden],.welcome-banner-placeholder[hidden],.welcome-banner-image[hidden]{display:none}
+    html[data-theme="light"] .welcome-banner-skeleton{background:linear-gradient(115deg,#e4d1d9 0%,#f4e5eb 42%,#e8d7df 100%)}
+    html[data-theme="light"] .welcome-banner-skeleton::after{background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.22) 42%,rgba(255,255,255,.62) 50%,rgba(255,255,255,.22) 58%,transparent 80%)}
     .welcome-banner-placeholder svg{width:38px;height:38px;color:#e7b3c2;opacity:.9}
     .welcome-banner-placeholder strong{font:650 clamp(19px,2.4vw,27px)/1.2 "Space Grotesk","Manrope",sans-serif;letter-spacing:-.025em}
     .welcome-banner-placeholder span{font-size:10px;color:rgba(255,240,245,.72)}
@@ -238,6 +243,7 @@
 
       <section class="welcome-banner" aria-label="Imagen principal de bienvenida">
         <img class="welcome-banner-image" id="welcomeBannerImage" alt="Imagen de bienvenida de I.E.B. Cuerpo de Cristo" hidden>
+        <div class="welcome-banner-skeleton" id="welcomeBannerSkeleton" aria-hidden="true" hidden></div>
         <div class="welcome-banner-placeholder" id="welcomeBannerPlaceholder">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M5 9h14M7 21h10M8.5 9V5.5h7V9M4 21h16" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 14h4v7h-4z" stroke="currentColor" stroke-width="1.2"/></svg>
           <strong>Bienvenidos a I.E.B. Cuerpo de Cristo</strong>
@@ -819,20 +825,27 @@
       if (version !== bannerRenderVersion) return;
       const image = $('welcomeBannerImage');
       const placeholder = $('welcomeBannerPlaceholder');
+      const skeleton = $('welcomeBannerSkeleton');
       if (!source || !validBannerUrl(source)) {
         image.hidden = true;
         image.removeAttribute('src');
+        skeleton.hidden = true;
         placeholder.hidden = false;
         return;
       }
       applyBannerCrop(image, crop);
+      placeholder.hidden = true;
+      skeleton.hidden = false;
+      image.hidden = false;
       image.onload = () => {
         if (version !== bannerRenderVersion) return;
+        skeleton.hidden = true;
         image.hidden = false;
         placeholder.hidden = true;
       };
       image.onerror = () => {
         if (version !== bannerRenderVersion) return;
+        skeleton.hidden = true;
         image.hidden = true;
         placeholder.hidden = false;
       };
@@ -843,8 +856,11 @@
       const version = ++bannerRenderVersion;
       const image = $('welcomeBannerImage');
       const placeholder = $('welcomeBannerPlaceholder');
+      const skeleton = $('welcomeBannerSkeleton');
       image.hidden = true;
-      placeholder.hidden = false;
+      image.removeAttribute('src');
+      placeholder.hidden = true;
+      skeleton.hidden = false;
       const activeBanner = getActiveBannerRecord();
       applyBannerCrop(image, activeBanner.bannerCrop || { zoom: 1, x: 50, y: 50 });
       try {
@@ -853,6 +869,7 @@
       } catch (error) {
         console.error('No se pudo leer la imagen principal desde Firestore:', error);
         if (version === bannerRenderVersion) {
+          skeleton.hidden = true;
           placeholder.hidden = false;
           placeholder.querySelector('strong').textContent = 'No se pudo cargar la imagen principal';
           placeholder.querySelector('span').textContent = 'Comprueba los permisos de lectura de Firestore.';
