@@ -2050,6 +2050,107 @@
       .rail-page-btn { width: 27px; height: 27px; }
     }
 
+  
+
+    /* Vista destacada tipo Meet: pantalla compartida o participante fijado a gran tamaño. */
+    .workspace.participants-only .hermanos-list.meet-spotlight {
+      display: grid !important;
+      grid-auto-flow: row !important;
+      align-content: stretch !important;
+      justify-content: stretch !important;
+      align-items: stretch !important;
+      justify-items: stretch !important;
+      overflow: hidden !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .hermano-tile {
+      min-width: 0 !important;
+      min-height: 0 !important;
+      max-width: none !important;
+      max-height: none !important;
+      width: 100% !important;
+      height: 100% !important;
+      aspect-ratio: auto !important;
+      align-self: stretch !important;
+      justify-self: stretch !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .meet-featured-tile {
+      grid-column: 1 !important;
+      grid-row: 1 / -1 !important;
+      border-color: rgba(241,184,204,.42) !important;
+      box-shadow: 0 10px 34px rgba(0,0,0,.32) !important;
+      background: #050505 !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .meet-featured-tile video {
+      object-fit: contain !important;
+      object-position: center center !important;
+      background: #000 !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .meet-featured-tile:not(.screen-share-tile).cam-live video {
+      object-fit: contain !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .meet-secondary-tile {
+      grid-column: 2 !important;
+      width: 100% !important;
+      height: 100% !important;
+      aspect-ratio: auto !important;
+      min-height: 0 !important;
+      border-radius: 10px !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .meet-secondary-tile video {
+      object-fit: cover !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .meet-secondary-tile.screen-share-tile video {
+      object-fit: contain !important;
+    }
+
+    /* En móvil vertical: presentación grande arriba y miniaturas abajo. */
+    @media (max-width: 768px) and (orientation: portrait) {
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-portrait {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        grid-template-rows: minmax(0, 1fr) 88px !important;
+        gap: 8px !important;
+        overflow: hidden !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-portrait > .meet-featured-tile {
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+        width: 100% !important;
+        height: 100% !important;
+        border-radius: 12px !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-portrait > .meet-secondary-tile {
+        grid-row: 2 !important;
+        width: 100% !important;
+        height: 76px !important;
+        max-height: 76px !important;
+        align-self: center !important;
+        border-radius: 9px !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-portrait > .meet-featured-tile:not(.screen-share-tile) video {
+        object-fit: contain !important;
+      }
+    }
+
+    /* En móvil horizontal se conserva la composición principal + columna lateral. */
+    @media (max-width: 768px) and (orientation: landscape) {
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-landscape {
+        grid-template-columns: minmax(0, 1fr) minmax(112px, 25vw) !important;
+        grid-template-rows: repeat(var(--meet-side-rows, 2), minmax(0, 1fr)) !important;
+        gap: 7px !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-landscape > .meet-featured-tile {
+        grid-column: 1 !important;
+        grid-row: 1 / -1 !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-landscape > .meet-secondary-tile {
+        grid-column: 2 !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -3996,18 +4097,26 @@
       }
     }
 
-    function actualizarVistaSinAdmin(sinAdmin) {
+    function actualizarVistaSinAdmin(sinAdmin, render = true) {
       if (!workspace) return;
-      const modoGrid = !!(sinAdmin && inRoom);
+      // Una presentación compartida por un hermano o un fijado local toma el
+      // escenario principal aunque haya un admin conectado. Al terminar o
+      // desfijar, se restaura automáticamente el escenario del administrador.
+      const hayFijadoLocal = !!(pinnedParticipantId && participantsMap[pinnedParticipantId]);
+      const hayPantallaHermano = Object.entries(participantsMap || {}).some(([uid, data]) =>
+        !!(data && data.screenSharing && uid !== stageAdminHostId)
+      );
+      const vistaDestacadaHermano = hayFijadoLocal || hayPantallaHermano;
+      const modoGrid = !!(inRoom && (sinAdmin || vistaDestacadaHermano));
       workspace.classList.toggle('participants-only', modoGrid);
       if (modoGrid) {
         stageWaitOverlay.classList.add('hidden');
-        actualizarEstadoConexionUI(true, 'Sala activa');
+        actualizarEstadoConexionUI(true, vistaDestacadaHermano && !sinAdmin ? 'Vista destacada' : 'Sala activa');
       } else if (inRoom && !stageVideo.srcObject) {
         stageWaitOverlay.classList.remove('hidden');
         stageWaitMsg.textContent = 'Conectando con la pantalla y cámara principal...';
       }
-      if (inRoom) renderizarCuadraditosHermanos();
+      if (render && inRoom) renderizarCuadraditosHermanos();
     }
 
     // --- ESCENARIO PRINCIPAL: RECEPCIÓN DEL STREAM DE admin/index.html (ÁRBOL P2P) ---
@@ -4898,6 +5007,9 @@
         });
 
         participantsMap = activos;
+        // La pantalla compartida de un hermano pasa al escenario principal en
+        // todos los clientes; el cambio de modo es local y no interrumpe el SFU.
+        actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], false);
         // Algunos navegadores pueden entregar ontrack antes de crear el tile o
         // no notificarlo a tiempo cuando el transceptor se creó sin pista.
         // Reconciliamos desde los receivers del RTCPeerConnection en cada
@@ -5329,6 +5441,186 @@
       aplicarCuadriculaMeetLocal();
     }
 
+    // Vista destacada local: la presentación o el hermano fijado ocupan el
+    // área principal. Las demás cámaras quedan en una columna o fila de miniaturas.
+    // Esta composición solo mueve elementos visuales en ESTE navegador.
+    function aplicarVistaDestacadaMeet(entries, mobile) {
+      if (!hermanosList) return false;
+
+      const compartePantalla = (uid, data) => !!(
+        data && (data.screenSharing ||
+        (uid === mySalaId && localScreenTrack && localScreenTrack.readyState === 'live'))
+      );
+      const tienePistaPantalla = (uid) => {
+        const track = uid === mySalaId
+          ? localScreenTrack
+          : (cfSalaRemoteTracks[uid] && cfSalaRemoteTracks[uid].screen);
+        return !!(track && track.readyState === 'live');
+      };
+
+      let featured = null;
+      if (pinnedParticipantId && participantsMap[pinnedParticipantId]) {
+        featured = { type: 'participant', uid: pinnedParticipantId };
+      } else {
+        const screenOwners = entries
+          .filter(([uid, data]) => compartePantalla(uid, data))
+          .sort((a, b) => {
+            const trackA = tienePistaPantalla(a[0]) ? 1 : 0;
+            const trackB = tienePistaPantalla(b[0]) ? 1 : 0;
+            if (trackA !== trackB) return trackB - trackA;
+            const joinedA = Number(a[1].joinedAt || a[1].lastSeen || 0);
+            const joinedB = Number(b[1].joinedAt || b[1].lastSeen || 0);
+            return joinedB - joinedA;
+          });
+        if (screenOwners.length) featured = { type: 'screen', uid: screenOwners[0][0] };
+      }
+
+      // Sin presentación o fijado, conservar la cuadrícula automática existente.
+      if (!featured) {
+        hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape');
+        return false;
+      }
+
+      const featuredObj = featured.type === 'screen'
+        ? screenShareTileElements[featured.uid]
+        : tileElements[featured.uid];
+      if (!featuredObj || !featuredObj.tile) {
+        hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape');
+        return false;
+      }
+
+      const sideItems = [];
+      entries.forEach(([uid, data]) => {
+        if (!(featured.type === 'participant' && uid === featured.uid)) {
+          sideItems.push({ type: 'participant', uid });
+        }
+        if (compartePantalla(uid, data) && !(featured.type === 'screen' && uid === featured.uid)) {
+          sideItems.push({ type: 'screen', uid });
+        }
+      });
+      if (!sideItems.length) {
+        hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape');
+        return false;
+      }
+
+      const mobileLandscape = !!(mobile && window.matchMedia && window.matchMedia('(orientation: landscape)').matches);
+      const mobilePortrait = !!(mobile && !mobileLandscape);
+      const gap = mobilePortrait ? 8 : (mobile ? 7 : 12);
+      const availableWidth = Math.max(1, hermanosList.clientWidth || window.innerWidth);
+      const availableHeight = Math.max(1, hermanosList.clientHeight || Math.round(window.innerHeight * 0.65));
+      let sideCapacity = 1;
+      let sideWidth = 0;
+      let sideThumbHeight = 76;
+
+      if (mobilePortrait) {
+        // Tres miniaturas como máximo en la franja inferior; las restantes
+        // se consultan con la paginación sin desconectar audio ni vídeo.
+        sideCapacity = Math.max(2, Math.min(3, Math.floor((availableWidth + gap) / (112 + gap))));
+        sideThumbHeight = 76;
+      } else if (mobileLandscape) {
+        sideWidth = Math.max(112, Math.min(190, availableWidth * 0.25));
+        sideThumbHeight = sideWidth * 9 / 16;
+        sideCapacity = Math.max(1, Math.min(4, Math.floor((availableHeight + gap) / (sideThumbHeight + gap))));
+      } else {
+        sideWidth = Math.max(205, Math.min(340, availableWidth * 0.26));
+        sideThumbHeight = sideWidth * 9 / 16;
+        sideCapacity = Math.max(1, Math.min(6, Math.floor((availableHeight + gap) / (sideThumbHeight + gap))));
+      }
+
+      const pageCount = Math.max(1, Math.ceil(sideItems.length / sideCapacity));
+      participantPageIndex = Math.max(0, Math.min(participantPageIndex, pageCount - 1));
+      const start = participantPageIndex * sideCapacity;
+      const visibleSideItems = sideItems.slice(start, start + sideCapacity);
+      const visibleItems = [featured, ...visibleSideItems];
+      const visibleParticipants = new Set(visibleItems.filter((item) => item.type === 'participant').map((item) => item.uid));
+      const visibleScreens = new Set(visibleItems.filter((item) => item.type === 'screen').map((item) => item.uid));
+
+      hermanosList.classList.add('meet-spotlight');
+      hermanosList.classList.toggle('meet-spotlight-mobile-portrait', mobilePortrait);
+      hermanosList.classList.toggle('meet-spotlight-mobile-landscape', mobileLandscape);
+      hermanosList.classList.remove('single-participant');
+      hermanosList.style.setProperty('display', 'grid', 'important');
+      hermanosList.style.setProperty('gap', gap + 'px', 'important');
+      hermanosList.style.setProperty('grid-auto-flow', 'row', 'important');
+
+      if (mobilePortrait) {
+        hermanosList.style.setProperty('grid-template-columns', 'repeat(' + sideCapacity + ', minmax(0, 1fr))', 'important');
+        hermanosList.style.setProperty('grid-template-rows', 'minmax(0, 1fr) 88px', 'important');
+        hermanosList.style.setProperty('--meet-side-rows', String(sideCapacity));
+      } else {
+        const colSpec = 'minmax(0, 1fr) ' + Math.round(sideWidth) + 'px';
+        hermanosList.style.setProperty('grid-template-columns', colSpec, 'important');
+        hermanosList.style.setProperty('grid-template-rows', 'repeat(' + Math.max(1, visibleSideItems.length) + ', minmax(0, 1fr))', 'important');
+        hermanosList.style.setProperty('--meet-side-rows', String(Math.max(1, visibleSideItems.length)));
+      }
+      hermanosList.style.setProperty('grid-auto-rows', 'minmax(0, 1fr)', 'important');
+      hermanosList.style.setProperty('justify-content', 'stretch', 'important');
+      hermanosList.style.setProperty('align-content', 'stretch', 'important');
+      hermanosList.style.setProperty('align-items', 'stretch', 'important');
+      hermanosList.style.setProperty('justify-items', 'stretch', 'important');
+
+      if (railPageControls) {
+        railPageControls.hidden = pageCount <= 1;
+        if (railPageLabel) railPageLabel.textContent = (participantPageIndex + 1) + ' / ' + pageCount;
+        if (railPagePrevBtn) railPagePrevBtn.disabled = participantPageIndex <= 0;
+        if (railPageNextBtn) railPageNextBtn.disabled = participantPageIndex >= pageCount - 1;
+      }
+
+      const allTiles = [];
+      Object.entries(tileElements).forEach(([uid, obj]) => allTiles.push({ type: 'participant', uid, obj }));
+      Object.entries(screenShareTileElements).forEach(([uid, obj]) => allTiles.push({ type: 'screen', uid, obj }));
+      allTiles.forEach(({ type, uid, obj }) => {
+        if (!obj || !obj.tile) return;
+        const visible = type === 'participant' ? visibleParticipants.has(uid) : visibleScreens.has(uid);
+        const isFeatured = visible && type === featured.type && uid === featured.uid;
+        const tile = obj.tile;
+        tile.classList.toggle('layout-hidden', !visible);
+        tile.classList.toggle('meet-featured-tile', isFeatured);
+        tile.classList.toggle('meet-secondary-tile', visible && !isFeatured);
+        tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
+        if (visible) tile.removeAttribute('aria-hidden');
+        else tile.setAttribute('aria-hidden', 'true');
+        ['grid-column', 'grid-row', 'width', 'height', 'aspect-ratio', 'justify-self', 'align-self'].forEach((property) => tile.style.removeProperty(property));
+        if (obj.pinButton) {
+          const pinned = pinnedParticipantId === uid;
+          obj.pinButton.classList.toggle('active', pinned);
+          obj.pinButton.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+          obj.pinButton.title = pinned ? 'Dejar de fijar' : (type === 'screen' ? 'Fijar presentación solo para mí' : 'Fijar solo para mí');
+          obj.pinButton.setAttribute('aria-label', pinned ? 'Dejar de fijar participante' : (type === 'screen' ? 'Fijar presentación solo para mí' : 'Fijar participante solo para mí'));
+        }
+      });
+
+      const featuredTile = featuredObj.tile;
+      featuredTile.classList.remove('layout-hidden');
+      featuredTile.style.setProperty('grid-column', mobilePortrait ? '1 / -1' : '1', 'important');
+      featuredTile.style.setProperty('grid-row', mobilePortrait ? '1' : '1 / -1', 'important');
+      featuredTile.style.setProperty('width', '100%', 'important');
+      featuredTile.style.setProperty('height', '100%', 'important');
+      featuredTile.style.setProperty('aspect-ratio', 'auto', 'important');
+
+      visibleSideItems.forEach((item, index) => {
+        const obj = item.type === 'screen' ? screenShareTileElements[item.uid] : tileElements[item.uid];
+        if (!obj || !obj.tile) return;
+        const tile = obj.tile;
+        tile.classList.remove('layout-hidden');
+        if (mobilePortrait) {
+          tile.style.setProperty('grid-column', String(index + 1), 'important');
+          tile.style.setProperty('grid-row', '2', 'important');
+          tile.style.setProperty('height', '76px', 'important');
+          tile.style.setProperty('width', '100%', 'important');
+        } else {
+          tile.style.setProperty('grid-column', '2', 'important');
+          tile.style.setProperty('grid-row', String(index + 1), 'important');
+          tile.style.setProperty('height', Math.round(sideThumbHeight) + 'px', 'important');
+          tile.style.setProperty('width', '100%', 'important');
+        }
+        tile.style.setProperty('aspect-ratio', 'auto', 'important');
+        tile.style.setProperty('align-self', 'center', 'important');
+      });
+
+      return true;
+    }
+
     // Ordena y limita únicamente lo que se dibuja en ESTA pantalla. Todos los
     // participantes siguen conectados y sus pistas de audio permanecen activas.
     function aplicarCuadriculaMeetLocal() {
@@ -5336,6 +5628,7 @@
       const modoParticipantes = !!(workspace && workspace.classList.contains('participants-only'));
 
       if (!modoParticipantes) {
+        hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape');
         Object.values(tileElements).forEach((obj) => {
           if (!obj || !obj.tile) return;
           obj.tile.classList.remove('layout-hidden', 'is-pinned');
@@ -5377,6 +5670,8 @@
       });
 
       const mobile = window.matchMedia ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768;
+      if (aplicarVistaDestacadaMeet(entries, mobile)) return;
+      hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape');
       const gap = mobile ? 9 : 14;
       const minTileWidth = mobile ? 145 : 220;
       const minTileHeight = minTileWidth * 9 / 16;
@@ -5427,6 +5722,9 @@
 
       const visibleItems = currentPage.items;
       const visibleParticipants = new Set(currentPage.participantIds);
+      [...Object.values(tileElements), ...Object.values(screenShareTileElements)].forEach((obj) => {
+        if (obj && obj.tile) obj.tile.classList.remove('meet-featured-tile', 'meet-secondary-tile');
+      });
       const visibleScreens = new Set(visibleItems.filter((item) => item.type === 'screen').map((item) => item.uid));
 
       if (railPageControls) {
@@ -5526,6 +5824,7 @@
       if (!uid || !participantsMap[uid]) return;
       pinnedParticipantId = pinnedParticipantId === uid ? null : uid;
       participantPageIndex = 0;
+      actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], false);
       renderizarCuadraditosHermanosLegacy();
       if (pinnedParticipantId) mostrarToast('Participante fijado solo para ti');
       else mostrarToast('Se quitó el participante fijado');
