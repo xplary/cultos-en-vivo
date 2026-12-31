@@ -1976,6 +1976,80 @@
       .screen-share-tile { grid-column: auto; }
     }
 
+  
+
+    /* Vista automática tipo Meet: cuadrícula centrada, páginas locales y fijado personal. */
+    .rail-heading-group { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .rail-page-controls { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; }
+    .rail-page-controls[hidden] { display: none !important; }
+    .rail-page-label { min-width: 34px; text-align: center; color: rgba(255,255,255,.72); font-size: 10px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rail-page-btn { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; padding: 0; border: 1px solid rgba(255,255,255,.15); border-radius: 50%; color: #f5e9ee; background: rgba(255,255,255,.08); cursor: pointer; }
+    .rail-page-btn:disabled { opacity: .32; cursor: default; }
+    .rail-page-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .workspace.participants-only .hermanos-list {
+      display: grid !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      padding: 0 2px 2px !important;
+      overflow: hidden !important;
+      align-content: center !important;
+      justify-content: center !important;
+      align-items: stretch !important;
+      justify-items: stretch !important;
+      grid-auto-flow: row !important;
+    }
+    .workspace.participants-only .hermano-tile {
+      box-sizing: border-box !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      max-width: none !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      width: 100%;
+      height: 100%;
+    }
+    .workspace.participants-only .hermano-tile.layout-hidden {
+      display: none !important;
+    }
+    .workspace.participants-only .screen-share-tile {
+      grid-column: auto !important;
+      aspect-ratio: auto !important;
+    }
+    .tile-pin-btn {
+      position: absolute;
+      top: 9px;
+      left: 9px;
+      z-index: 7;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      color: #fff;
+      background: rgba(20,14,20,.62);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s ease, background .15s ease, transform .15s ease;
+    }
+    .tile-pin-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .workspace.participants-only .hermano-tile:hover .tile-pin-btn,
+    .workspace.participants-only .tile-pin-btn:focus-visible,
+    .workspace.participants-only .tile-pin-btn.active { opacity: 1; pointer-events: auto; }
+    .workspace.participants-only .tile-pin-btn.active { color: #fff; background: #8a1632; border-color: rgba(255,255,255,.65); }
+    .workspace.participants-only .hermano-tile.is-pinned { border: 2px solid #f1b8cc !important; box-shadow: 0 0 0 2px rgba(241,184,204,.16), 0 0 22px rgba(241,184,204,.2) !important; }
+    .workspace.participants-only .screen-share-tile .tile-pin-btn { opacity: 1; pointer-events: auto; }
+    @media (hover: none), (max-width: 768px) {
+      .workspace.participants-only .tile-pin-btn { opacity: .88; pointer-events: auto; width: 27px; height: 27px; }
+      .workspace.participants-only .tile-pin-btn svg { width: 14px; height: 14px; }
+      .workspace.participants-only .rail-header { gap: 8px; }
+      .rail-page-btn { width: 27px; height: 27px; }
+    }
+
   </style>
 </head>
 <body>
@@ -2160,8 +2234,19 @@
     <!-- Cuadraditos de los hermanos (abajo en celular, derecha en PC) -->
     <aside id="hermanosRail" class="hermanos-rail" aria-label="Hermanos conectados">
       <div class="rail-header">
-        <span class="rail-title">Hermanos</span>
-        <span id="railCount" class="rail-count">0</span>
+        <div class="rail-heading-group">
+          <span class="rail-title">Hermanos</span>
+          <span id="railCount" class="rail-count">0</span>
+        </div>
+        <div id="railPageControls" class="rail-page-controls" hidden aria-label="Páginas de participantes">
+          <button type="button" id="railPagePrev" class="rail-page-btn" aria-label="Ver hermanos anteriores" title="Anteriores">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+          </button>
+          <span id="railPageLabel" class="rail-page-label">1 / 1</span>
+          <button type="button" id="railPageNext" class="rail-page-btn" aria-label="Ver más hermanos" title="Siguientes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+          </button>
+        </div>
       </div>
       <div id="hermanosList" class="hermanos-list"></div>
     </aside>
@@ -2314,6 +2399,10 @@
     const railCount = document.getElementById('railCount');
     const headerCountText = document.getElementById('headerCountText');
     const railToggleBtn = document.getElementById('railToggleBtn');
+    const railPageControls = document.getElementById('railPageControls');
+    const railPagePrevBtn = document.getElementById('railPagePrev');
+    const railPageNextBtn = document.getElementById('railPageNext');
+    const railPageLabel = document.getElementById('railPageLabel');
     const toastEl = document.getElementById('toast');
 
     // Estado general
@@ -2396,6 +2485,10 @@
     const tileElements = {};
     const screenShareTileElements = {};
     let participantsRenderFrame = 0;
+    // El fijado y la paginación son locales: nunca se escriben en Firebase.
+    let pinnedParticipantId = null;
+    let participantPageIndex = 0;
+    let participantLayoutFrame = 0;
     let salaVADAudioContext = null;
     let salaVADTimer = null;
     const salaSeenReactionIds = Object.create(null);
@@ -3465,6 +3558,9 @@
       }
 
       participantsMap = {};
+      pinnedParticipantId = null;
+      participantPageIndex = 0;
+      if (railPageControls) railPageControls.hidden = true;
       stageNodesMap = {};
       if (participantsRenderFrame) {
         cancelAnimationFrame(participantsRenderFrame);
@@ -4859,10 +4955,23 @@
       const micBadge = document.createElement('span');
       micBadge.className = 'hermano-mic-badge off';
 
+      const pinButton = document.createElement('button');
+      pinButton.type = 'button';
+      pinButton.className = 'tile-pin-btn';
+      pinButton.setAttribute('aria-label', 'Fijar participante solo para mí');
+      pinButton.title = 'Fijar solo para mí';
+      pinButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 5 3 3v2h-5v7l-1 1-1-1v-7H5v-2l3-3-1-5Z"></path></svg>';
+      pinButton.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        alternarFijarParticipante(uid);
+      });
+
       tile.appendChild(video);
       tile.appendChild(avatar);
       tile.appendChild(nameEl);
       tile.appendChild(micBadge);
+      tile.appendChild(pinButton);
 
       let audioEl = null;
       if (!isSelf) {
@@ -4874,7 +4983,7 @@
         tile.appendChild(audioEl);
       }
 
-      const obj = { tile, video, avatar, nameEl, micBadge, audioEl };
+      const obj = { tile, video, avatar, nameEl, micBadge, pinButton, audioEl };
       tileElements[uid] = obj;
       return obj;
     }
@@ -5081,10 +5190,23 @@
         badge.className = 'screen-share-badge';
         badge.textContent = 'COMPARTIENDO PANTALLA';
 
+        const pinButton = document.createElement('button');
+        pinButton.type = 'button';
+        pinButton.className = 'tile-pin-btn screen-pin-btn';
+        pinButton.setAttribute('aria-label', 'Fijar presentación solo para mí');
+        pinButton.title = 'Fijar presentación solo para mí';
+        pinButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 5 3 3v2h-5v7l-1 1-1-1v-7H5v-2l3-3-1-5Z"></path></svg>';
+        pinButton.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          alternarFijarParticipante(uid);
+        });
+
         tile.appendChild(video);
         tile.appendChild(label);
         tile.appendChild(badge);
-        obj = screenShareTileElements[uid] = { tile, video, label, badge, track: null };
+        tile.appendChild(pinButton);
+        obj = screenShareTileElements[uid] = { tile, video, label, badge, pinButton, track: null };
       }
       obj.label.textContent = 'Pantalla · ' + (isSelf ? 'Tú' : (nombre || 'Hermano'));
       if (obj.tile.parentElement !== hermanosList) hermanosList.appendChild(obj.tile);
@@ -5204,6 +5326,232 @@
           }
         }
       });
+      aplicarCuadriculaMeetLocal();
+    }
+
+    // Ordena y limita únicamente lo que se dibuja en ESTA pantalla. Todos los
+    // participantes siguen conectados y sus pistas de audio permanecen activas.
+    function aplicarCuadriculaMeetLocal() {
+      if (!hermanosList) return;
+      const modoParticipantes = !!(workspace && workspace.classList.contains('participants-only'));
+
+      if (!modoParticipantes) {
+        Object.values(tileElements).forEach((obj) => {
+          if (!obj || !obj.tile) return;
+          obj.tile.classList.remove('layout-hidden', 'is-pinned');
+          obj.tile.removeAttribute('aria-hidden');
+          ['grid-column', 'grid-row', 'width', 'height', 'aspect-ratio', 'justify-self', 'align-self'].forEach((property) => obj.tile.style.removeProperty(property));
+          if (obj.pinButton) {
+            obj.pinButton.classList.remove('active');
+            obj.pinButton.setAttribute('aria-pressed', 'false');
+          }
+        });
+        Object.values(screenShareTileElements).forEach((obj) => {
+          if (!obj || !obj.tile) return;
+          obj.tile.classList.remove('layout-hidden', 'is-pinned');
+          obj.tile.removeAttribute('aria-hidden');
+          ['grid-column', 'grid-row', 'width', 'height', 'aspect-ratio', 'justify-self', 'align-self'].forEach((property) => obj.tile.style.removeProperty(property));
+          if (obj.pinButton) {
+            obj.pinButton.classList.remove('active');
+            obj.pinButton.setAttribute('aria-pressed', 'false');
+          }
+        });
+        if (railPageControls) railPageControls.hidden = true;
+        hermanosList.style.display = '';
+        ['grid-template-columns', 'grid-template-rows', 'grid-auto-rows', 'grid-auto-flow', 'justify-content', 'align-content', 'align-items', 'justify-items', 'gap'].forEach((property) => hermanosList.style.removeProperty(property));
+        return;
+      }
+
+      const entries = Object.entries(participantsMap || {}).filter(([uid, data]) => !!data && (uid === mySalaId || !data.kicked));
+      if (pinnedParticipantId && !participantsMap[pinnedParticipantId]) pinnedParticipantId = null;
+
+      entries.sort((a, b) => {
+        if (a[0] === pinnedParticipantId) return -1;
+        if (b[0] === pinnedParticipantId) return 1;
+        const camA = a[0] === mySalaId ? myCamOn : !!a[1].camOn;
+        const camB = b[0] === mySalaId ? myCamOn : !!b[1].camOn;
+        if (camA !== camB) return camA ? -1 : 1;
+        const joinedA = Number(a[1].joinedAt || a[1].lastSeen || 0);
+        const joinedB = Number(b[1].joinedAt || b[1].lastSeen || 0);
+        return joinedB - joinedA || a[0].localeCompare(b[0]);
+      });
+
+      const mobile = window.matchMedia ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768;
+      const gap = mobile ? 9 : 14;
+      const minTileWidth = mobile ? 145 : 220;
+      const minTileHeight = minTileWidth * 9 / 16;
+      const availableWidth = Math.max(1, hermanosList.clientWidth || window.innerWidth);
+      const availableHeight = Math.max(1, hermanosList.clientHeight || Math.round(window.innerHeight * 0.65));
+      const maxColsBySpace = Math.max(1, Math.floor((availableWidth + gap) / (minTileWidth + gap)));
+      const maxRowsBySpace = Math.max(1, Math.floor((availableHeight + gap) / (minTileHeight + gap)));
+      const maxCols = Math.max(1, Math.min(mobile ? 2 : 4, maxColsBySpace));
+      const maxRows = Math.max(1, Math.min(mobile ? 4 : 3, maxRowsBySpace));
+      const maxVisibleTiles = Math.max(1, Math.min(mobile ? 8 : 12, maxCols * maxRows));
+
+      // Cada presentación ocupa una tarjeta adicional, junto a su participante.
+      // Así no se fuerza una tarjeta a ocupar dos columnas ni se rompe la cuadrícula.
+      const pages = [];
+      let page = { items: [], participantIds: [] };
+      const pushPage = () => {
+        if (page.items.length) pages.push(page);
+        page = { items: [], participantIds: [] };
+      };
+      entries.forEach(([uid, data]) => {
+        const hasScreen = !!(data.screenSharing || (uid === mySalaId && localScreenTrack && localScreenTrack.readyState === 'live'));
+        const itemCost = hasScreen && maxVisibleTiles > 1 ? 2 : 1;
+        if (page.items.length && page.items.length + itemCost > maxVisibleTiles) pushPage();
+        page.items.push({ type: 'participant', uid });
+        page.participantIds.push(uid);
+        if (hasScreen && maxVisibleTiles > 1) page.items.push({ type: 'screen', uid });
+      });
+      pushPage();
+      if (!pages.length) pages.push({ items: [], participantIds: [] });
+
+      participantPageIndex = Math.max(0, Math.min(participantPageIndex, pages.length - 1));
+      const currentPage = pages[participantPageIndex];
+
+      // El participante fijado permanece visible también al pasar de página;
+      // la selección solo afecta a esta pestaña y nunca se propaga por Firebase.
+      if (pinnedParticipantId && participantsMap[pinnedParticipantId]) {
+        const pinnedData = participantsMap[pinnedParticipantId];
+        const pinnedHasScreen = !!(pinnedData.screenSharing || (pinnedParticipantId === mySalaId && localScreenTrack && localScreenTrack.readyState === 'live'));
+        const pinnedItems = [{ type: 'participant', uid: pinnedParticipantId }];
+        if (pinnedHasScreen && maxVisibleTiles > 1) pinnedItems.push({ type: 'screen', uid: pinnedParticipantId });
+        const pinnedSlots = pinnedItems.length;
+        const otherItems = currentPage.items.filter((item) => item.uid !== pinnedParticipantId);
+        currentPage.items = pinnedItems.concat(otherItems.slice(0, Math.max(0, maxVisibleTiles - pinnedSlots)));
+        currentPage.participantIds = [pinnedParticipantId].concat(
+          currentPage.items.filter((item) => item.type === 'participant' && item.uid !== pinnedParticipantId).map((item) => item.uid)
+        );
+      }
+
+      const visibleItems = currentPage.items;
+      const visibleParticipants = new Set(currentPage.participantIds);
+      const visibleScreens = new Set(visibleItems.filter((item) => item.type === 'screen').map((item) => item.uid));
+
+      if (railPageControls) {
+        railPageControls.hidden = pages.length <= 1;
+        if (railPageLabel) railPageLabel.textContent = (participantPageIndex + 1) + ' / ' + pages.length;
+        if (railPagePrevBtn) railPagePrevBtn.disabled = participantPageIndex <= 0;
+        if (railPageNextBtn) railPageNextBtn.disabled = participantPageIndex >= pages.length - 1;
+      }
+
+      const visualCount = Math.max(1, visibleItems.length);
+      let cols;
+      if (mobile) cols = visualCount <= 1 ? 1 : 2;
+      else if (visualCount <= 1) cols = 1;
+      else if (visualCount <= 2) cols = 2;
+      else if (visualCount <= 4) cols = 2;
+      else if (visualCount <= 6) cols = 3;
+      else if (visualCount <= 9) cols = 3;
+      else cols = 4;
+      cols = Math.max(1, Math.min(cols, maxCols));
+      const rows = Math.max(1, Math.ceil(visualCount / cols));
+      const tileHeight = Math.max(56, Math.min(
+        (availableHeight - gap * (rows - 1)) / rows,
+        (availableWidth - gap * (cols - 1)) / (cols * 16 / 9)
+      ));
+      const tileWidth = tileHeight * 16 / 9;
+
+      hermanosList.style.display = 'grid';
+      hermanosList.style.setProperty('grid-template-columns', Array(cols).fill(tileWidth.toFixed(2) + 'px').join(' '), 'important');
+      hermanosList.style.setProperty('grid-template-rows', Array(rows).fill(tileHeight.toFixed(2) + 'px').join(' '), 'important');
+      hermanosList.style.setProperty('grid-auto-rows', 'unset', 'important');
+      hermanosList.style.setProperty('grid-auto-flow', 'row', 'important');
+      hermanosList.style.setProperty('justify-content', 'center', 'important');
+      hermanosList.style.setProperty('align-content', 'center', 'important');
+      hermanosList.style.setProperty('align-items', 'stretch', 'important');
+      hermanosList.style.setProperty('justify-items', 'stretch', 'important');
+      hermanosList.style.setProperty('gap', gap + 'px', 'important');
+      hermanosList.classList.toggle('single-participant', visibleItems.length === 1 && entries.length === 1);
+
+      Object.entries(tileElements).forEach(([uid, obj]) => {
+        if (!obj || !obj.tile) return;
+        const visible = visibleParticipants.has(uid);
+        obj.tile.classList.toggle('layout-hidden', !visible);
+        obj.tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
+        if (visible) obj.tile.removeAttribute('aria-hidden');
+        else obj.tile.setAttribute('aria-hidden', 'true');
+        if (obj.pinButton) {
+          const pinned = pinnedParticipantId === uid;
+          obj.pinButton.classList.toggle('active', pinned);
+          obj.pinButton.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+          obj.pinButton.title = pinned ? 'Dejar de fijar' : 'Fijar solo para mí';
+          obj.pinButton.setAttribute('aria-label', pinned ? 'Dejar de fijar participante' : 'Fijar participante solo para mí');
+        }
+      });
+      Object.entries(screenShareTileElements).forEach(([uid, obj]) => {
+        if (!obj || !obj.tile) return;
+        const visible = visibleScreens.has(uid);
+        obj.tile.classList.toggle('layout-hidden', !visible);
+        obj.tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
+        if (visible) obj.tile.removeAttribute('aria-hidden');
+        else obj.tile.setAttribute('aria-hidden', 'true');
+        if (obj.pinButton) {
+          const pinned = pinnedParticipantId === uid;
+          obj.pinButton.classList.toggle('active', pinned);
+          obj.pinButton.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+          obj.pinButton.title = pinned ? 'Dejar de fijar' : 'Fijar presentación solo para mí';
+        }
+      });
+
+      visibleItems.forEach((item, index) => {
+        const obj = item.type === 'screen' ? screenShareTileElements[item.uid] : tileElements[item.uid];
+        if (!obj || !obj.tile) return;
+        const tile = obj.tile;
+        tile.classList.remove('layout-hidden');
+        tile.style.setProperty('grid-row', String(Math.floor(index / cols) + 1), 'important');
+        tile.style.setProperty('grid-column', String((index % cols) + 1), 'important');
+        tile.style.setProperty('width', '100%', 'important');
+        tile.style.setProperty('height', '100%', 'important');
+        tile.style.setProperty('aspect-ratio', 'auto', 'important');
+        tile.style.justifySelf = 'stretch';
+        tile.style.alignSelf = 'stretch';
+      });
+
+      // Centra una última tarjeta solitaria (por ejemplo, 3 participantes en 2x2).
+      const remainder = visibleItems.length % cols;
+      if (rows > 1 && remainder === 1 && visibleItems.length > 1) {
+        const lastItem = visibleItems[visibleItems.length - 1];
+        const lastObj = lastItem.type === 'screen' ? screenShareTileElements[lastItem.uid] : tileElements[lastItem.uid];
+        if (lastObj && lastObj.tile) {
+          lastObj.tile.style.setProperty('grid-column', '1 / -1', 'important');
+          lastObj.tile.style.setProperty('width', tileWidth.toFixed(2) + 'px', 'important');
+          lastObj.tile.style.justifySelf = 'center';
+        }
+      }
+    }
+
+    function alternarFijarParticipante(uid) {
+      if (!uid || !participantsMap[uid]) return;
+      pinnedParticipantId = pinnedParticipantId === uid ? null : uid;
+      participantPageIndex = 0;
+      renderizarCuadraditosHermanosLegacy();
+      if (pinnedParticipantId) mostrarToast('Participante fijado solo para ti');
+      else mostrarToast('Se quitó el participante fijado');
+    }
+
+    function cambiarPaginaParticipantes(delta) {
+      participantPageIndex = Math.max(0, participantPageIndex + delta);
+      renderizarCuadraditosHermanosLegacy();
+    }
+
+    if (railPagePrevBtn) railPagePrevBtn.addEventListener('click', () => cambiarPaginaParticipantes(-1));
+    if (railPageNextBtn) railPageNextBtn.addEventListener('click', () => cambiarPaginaParticipantes(1));
+
+    // Recalcular el tamaño de las tarjetas al redimensionar u orientar el dispositivo.
+    function programarRecalculoCuadriculaMeet() {
+      if (participantLayoutFrame) cancelAnimationFrame(participantLayoutFrame);
+      participantLayoutFrame = requestAnimationFrame(() => {
+        participantLayoutFrame = 0;
+        if (inRoom) aplicarCuadriculaMeetLocal();
+      });
+    }
+    window.addEventListener('resize', programarRecalculoCuadriculaMeet, { passive: true });
+    window.addEventListener('orientationchange', programarRecalculoCuadriculaMeet, { passive: true });
+    if (window.ResizeObserver && hermanosList) {
+      const hermanosGridResizeObserver = new ResizeObserver(programarRecalculoCuadriculaMeet);
+      hermanosGridResizeObserver.observe(hermanosList);
     }
 
     // --- CONEXIONES P2P LIGERAS ENTRE HERMANOS ---
