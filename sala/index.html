@@ -2014,6 +2014,15 @@
     .workspace.participants-only .hermano-tile.layout-hidden {
       display: none !important;
     }
+    /* Fija el tamaño de cada tarjeta a su celda calculada por JS.
+       Previene desbordes de aspect-ratio y evita que las filas se monten. */
+    .workspace.participants-only .hermanos-list > .hermano-tile {
+      box-sizing: border-box !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+    }
     .workspace.participants-only .screen-share-tile {
       grid-column: auto !important;
       aspect-ratio: auto !important;
@@ -5653,8 +5662,10 @@
       const mobileLandscape = !!(mobile && window.matchMedia && window.matchMedia('(orientation: landscape)').matches);
       const mobilePortrait = !!(mobile && !mobileLandscape);
       const gap = mobile ? 8 : 12;
-      const availableWidth = Math.max(1, hermanosList.clientWidth || window.innerWidth);
-      const availableHeight = Math.max(1, hermanosList.clientHeight || Math.round(window.innerHeight * 0.68));
+      // Usa el tamaño real del área de participantes. Evita calcular tarjetas
+      // gigantes cuando el navegador todavía no ha terminado de medir el rail.
+      const availableWidth = Math.max(280, hermanosList.clientWidth || (window.innerWidth - 40));
+      const availableHeight = Math.max(220, hermanosList.clientHeight || (window.innerHeight - 150));
       const featuredAspect = featured.type === 'screen'
         ? obtenerProporcion(featuredObj, 16 / 9)
         : proporcionCamaraParticipante(featured.uid, featuredObj);
@@ -5682,11 +5693,9 @@
         mobileRows = Math.max(1, Math.min(4, Math.floor((remainingHeight + gap) / (mobileThumbHeight + gap))));
         sideCapacity = mobileColumns * mobileRows;
       } else {
-        // El escenario compartido se reduce a una tarjeta apaisada real.
-        // Se reserva el lado derecho para dos columnas de participantes.
-        // La presentación ocupa el 80% del ancho útil en escritorio.
-        // Al fijar a un hermano, se reserva una columna propia para él y
-        // dos columnas adicionales para el resto de participantes.
+        // Cuadrícula de escritorio estable: 80% para la presentación y dos
+        // columnas laterales. Si hay fijado, se reserva una columna propia.
+        // Todas las dimensiones se calculan dentro del área real del rail.
         desktopFractions = hasPinnedBesideScreen
           ? [6.0, 2.0, 1.0, 1.0]
           : [8.0, 1.0, 1.0];
@@ -5694,18 +5703,20 @@
         const usableWidth = Math.max(1, availableWidth - gap * (desktopFractions.length - 1));
         desktopColumnWidths = desktopFractions.map((value) => usableWidth * value / fractionTotal);
         const sideColumnIndex = hasPinnedBesideScreen ? 2 : 1;
-        const sideCellWidth = desktopColumnWidths[sideColumnIndex];
-        // Calcula la capacidad usando la tarjeta secundaria más alta. Así las
-        // cámaras móviles en vertical nunca desbordan ni se montan en otras filas.
-        const sideAspects = sideItems.map((item) => {
-          const obj = obtenerObjeto(item);
-          return item.type === 'screen'
-            ? obtenerProporcion(obj, 16 / 9)
-            : proporcionCamaraParticipante(item.uid, obj);
-        });
+        const sideCellWidth = Math.max(1, desktopColumnWidths[sideColumnIndex]);
+        const sideAspects = sideItems
+          .filter((item) => !(hasPinnedBesideScreen && item.type === 'participant' && item.uid === pinnedParticipantId))
+          .map((item) => {
+            const obj = obtenerObjeto(item);
+            return item.type === 'screen'
+              ? obtenerProporcion(obj, 16 / 9)
+              : proporcionCamaraParticipante(item.uid, obj);
+          });
         const minSideAspect = sideAspects.length ? Math.min(...sideAspects) : 16 / 9;
         const sideCellHeight = sideCellWidth / Math.max(0.45, minSideAspect);
-        desktopRows = Math.max(1, Math.min(7, Math.floor((availableHeight + gap) / (sideCellHeight + gap))));
+        // No se crea más filas de las que caben realmente. Los restantes
+        // participantes pasan a la paginación, no quedan ocultos ni montados.
+        desktopRows = Math.max(1, Math.min(6, Math.floor((availableHeight + gap) / (sideCellHeight + gap))));
         sideCapacity = hasPinnedBesideScreen ? 1 + desktopRows * 2 : desktopRows * 2;
       }
 
@@ -5751,13 +5762,17 @@
         hermanosList.style.setProperty('overflow-y', 'auto', 'important');
         hermanosList.style.setProperty('overflow-x', 'hidden', 'important');
       } else {
-        const fractions = desktopFractions.map((value) => value + 'fr').join(' ');
-        const rowCount = hasPinnedBesideScreen
-          ? Math.max(1, Math.ceil(Math.max(0, visibleSideItems.length - 1) / 2))
-          : Math.max(1, Math.ceil(visibleSideItems.length / 2));
+        const fractions = desktopFractions.map((value) => 'minmax(0, ' + value + 'fr)').join(' ');
+        const nonPinnedVisibleCount = hasPinnedBesideScreen
+          ? visibleSideItems.filter((item) => !(item.type === 'participant' && item.uid === pinnedParticipantId)).length
+          : visibleSideItems.length;
+        const rowCount = Math.max(1, Math.ceil(nonPinnedVisibleCount / 2));
         hermanosList.style.setProperty('grid-template-columns', fractions, 'important');
         hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rowCount + ', minmax(0, 1fr))', 'important');
+        hermanosList.style.setProperty('grid-auto-rows', 'minmax(0, 1fr)', 'important');
         hermanosList.style.setProperty('align-content', 'stretch', 'important');
+        hermanosList.style.setProperty('align-items', 'stretch', 'important');
+        hermanosList.style.setProperty('justify-items', 'stretch', 'important');
         hermanosList.style.setProperty('overflow', 'hidden', 'important');
       }
 
@@ -5801,21 +5816,28 @@
       });
 
       const featuredTile = featuredObj.tile;
-      const featuredWidth = mobile
-        ? mobileFeatureWidth
-        : Math.min(desktopColumnWidths[0] - gap, availableHeight * featuredAspect);
-      const featuredHeight = featuredWidth / featuredAspect;
       featuredTile.classList.remove('layout-hidden');
       featuredTile.style.setProperty('grid-column', mobile ? '1 / -1' : '1', 'important');
-      featuredTile.style.setProperty('grid-row', '1', 'important');
-      if (!mobile) featuredTile.style.setProperty('grid-row', '1 / -1', 'important');
-      featuredTile.style.setProperty('width', Math.max(1, featuredWidth).toFixed(1) + 'px', 'important');
-      featuredTile.style.setProperty('height', Math.max(1, featuredHeight).toFixed(1) + 'px', 'important');
-      featuredTile.style.setProperty('max-width', '100%', 'important');
-      featuredTile.style.setProperty('max-height', '100%', 'important');
-      featuredTile.style.setProperty('aspect-ratio', featuredAspect.toFixed(4), 'important');
-      featuredTile.style.setProperty('align-self', 'center', 'important');
-      featuredTile.style.setProperty('justify-self', 'center', 'important');
+      featuredTile.style.setProperty('grid-row', mobile ? '1' : '1 / -1', 'important');
+      if (mobile) {
+        const featuredWidth = mobileFeatureWidth;
+        const featuredHeight = featuredWidth / featuredAspect;
+        featuredTile.style.setProperty('width', Math.max(1, featuredWidth).toFixed(1) + 'px', 'important');
+        featuredTile.style.setProperty('height', Math.max(1, featuredHeight).toFixed(1) + 'px', 'important');
+        featuredTile.style.setProperty('aspect-ratio', featuredAspect.toFixed(4), 'important');
+        featuredTile.style.setProperty('align-self', 'center', 'important');
+        featuredTile.style.setProperty('justify-self', 'center', 'important');
+      } else {
+        // El escenario principal llena exactamente su columna y las filas
+        // disponibles. No se fuerza un ancho/alto calculado fuera de la celda.
+        featuredTile.style.setProperty('width', '100%', 'important');
+        featuredTile.style.setProperty('height', '100%', 'important');
+        featuredTile.style.setProperty('max-width', '100%', 'important');
+        featuredTile.style.setProperty('max-height', '100%', 'important');
+        featuredTile.style.setProperty('aspect-ratio', 'auto', 'important');
+        featuredTile.style.setProperty('align-self', 'stretch', 'important');
+        featuredTile.style.setProperty('justify-self', 'stretch', 'important');
+      }
 
       let otherIndex = 0;
       visibleSideItems.forEach((item) => {
@@ -5840,11 +5862,11 @@
           tile.style.setProperty('max-height', 'none', 'important');
           tile.style.setProperty('align-self', 'center', 'important');
         } else if (isPinnedSide) {
-          // El fijado queda junto a la presentación, en su propio marco 16:9;
-          // no ocupa todo el alto ni se convierte en otra pantalla compartida.
-          const pinColumnWidth = desktopColumnWidths[1] - gap;
+          // El fijado ocupa una celda independiente junto a la presentación.
+          // Su tamaño se limita al ancho/alto de esa columna y no desplaza el share.
+          const pinColumnWidth = Math.max(1, desktopColumnWidths[1]);
           const pinWidth = Math.min(pinColumnWidth, availableHeight * aspect);
-          const pinHeight = pinWidth / aspect;
+          const pinHeight = Math.min(availableHeight, pinWidth / aspect);
           tile.style.setProperty('grid-column', '2', 'important');
           tile.style.setProperty('grid-row', '1 / -1', 'important');
           tile.style.setProperty('width', Math.max(1, pinWidth).toFixed(1) + 'px', 'important');
@@ -5857,12 +5879,18 @@
           const baseColumn = hasPinnedBesideScreen ? 3 : 2;
           const col = baseColumn + (relativeIndex % 2);
           const row = Math.floor(relativeIndex / 2) + 1;
+          const cellWidth = Math.max(1, desktopColumnWidths[col - 1]);
+          const rowCount = Math.max(1, Math.ceil((visibleSideItems.length - (hasPinnedBesideScreen ? 1 : 0)) / 2));
+          const cellHeight = Math.max(1, (availableHeight - gap * (rowCount - 1)) / rowCount);
+          const fitWidth = Math.min(cellWidth, cellHeight * aspect);
+          const fitHeight = Math.min(cellHeight, fitWidth / aspect);
           tile.style.setProperty('grid-column', String(col), 'important');
           tile.style.setProperty('grid-row', String(row), 'important');
-          tile.style.setProperty('width', '100%', 'important');
-          tile.style.setProperty('height', 'auto', 'important');
-          tile.style.setProperty('aspect-ratio', '16 / 9', 'important');
+          tile.style.setProperty('width', Math.max(1, fitWidth).toFixed(1) + 'px', 'important');
+          tile.style.setProperty('height', Math.max(1, fitHeight).toFixed(1) + 'px', 'important');
+          tile.style.setProperty('aspect-ratio', aspect.toFixed(4), 'important');
           tile.style.setProperty('align-self', 'center', 'important');
+          tile.style.setProperty('justify-self', 'center', 'important');
         }
       });
 
@@ -5924,16 +5952,10 @@
       if (aplicarVistaDestacadaMeet(entries, mobile)) return;
       hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape', 'meet-spotlight-mobile-stack', 'meet-spotlight-has-pinned');
       const gap = mobile ? 12 : 14;
-      const minTileWidth = mobile ? 145 : 220;
-      // En móviles todas las tarjetas son verticales; en escritorio se reserva
-      // espacio suficiente si hay participantes conectados desde un teléfono.
-      const hasMobileCamera = mobile || entries.some(([uid, data]) =>
-        uid === mySalaId ? !!isMobileDevice : !!data.isMobileDevice
-      );
-      const minTileAspect = hasMobileCamera ? 4 / 5 : 16 / 9;
-      const minTileHeight = minTileWidth / minTileAspect;
-      const availableWidth = Math.max(1, hermanosList.clientWidth || window.innerWidth);
-      const availableHeight = Math.max(1, hermanosList.clientHeight || Math.round(window.innerHeight * 0.65));
+      const minTileWidth = mobile ? 108 : 170;
+      const minTileHeight = mobile ? 132 : 96;
+      const availableWidth = Math.max(280, hermanosList.clientWidth || (window.innerWidth - 40));
+      const availableHeight = Math.max(220, hermanosList.clientHeight || (window.innerHeight - 150));
       const maxColsBySpace = Math.max(1, Math.floor((availableWidth + gap) / (minTileWidth + gap)));
       const maxRowsBySpace = Math.max(1, Math.floor((availableHeight + gap) / (minTileHeight + gap)));
       const maxCols = Math.max(1, Math.min(mobile ? 2 : 4, maxColsBySpace));
@@ -5992,27 +6014,65 @@
       }
 
       const visualCount = Math.max(1, visibleItems.length);
-      let cols;
-      if (mobile) cols = visualCount <= 1 ? 1 : 2;
-      else if (visualCount <= 1) cols = 1;
-      else if (visualCount <= 2) cols = 2;
-      else if (visualCount <= 4) cols = 2;
-      else if (visualCount <= 6) cols = 3;
-      else if (visualCount <= 9) cols = 3;
-      else cols = 4;
-      cols = Math.max(1, Math.min(cols, maxCols));
-      const rows = Math.max(1, Math.ceil(visualCount / cols));
-      const tileWidth = Math.max(1, (availableWidth - gap * (cols - 1)) / cols);
-      const defaultAspect = mobile ? 4 / 5 : 16 / 9;
+      const aspectoVisual = (item) => {
+        if (item.type === 'participant') {
+          if (mobile || participanteEsMovil(item.uid)) return 4 / 5;
+          const obj = tileElements[item.uid];
+          const video = obj && obj.video;
+          return video && video.videoWidth > 0 && video.videoHeight > 0
+            ? Math.max(0.65, Math.min(2.4, video.videoWidth / video.videoHeight))
+            : 16 / 9;
+        }
+        const obj = screenShareTileElements[item.uid];
+        const video = obj && obj.video;
+        return video && video.videoWidth > 0 && video.videoHeight > 0
+          ? Math.max(0.65, Math.min(2.4, video.videoWidth / video.videoHeight))
+          : 16 / 9;
+      };
+
+      // Selecciona el número de columnas que mejor aprovecha el área real.
+      // Cada tarjeta se mide dentro de su celda; nunca se calcula un tamaño
+      // mayor al espacio disponible (causa anterior de superposición/cortes).
+      let bestLayout = null;
+      for (let candidateCols = 1; candidateCols <= Math.min(maxCols, visualCount); candidateCols++) {
+        const candidateRows = Math.max(1, Math.ceil(visualCount / candidateCols));
+        if (candidateRows > maxRows) continue;
+        const cellWidth = Math.max(1, (availableWidth - gap * (candidateCols - 1)) / candidateCols);
+        const cellHeight = Math.max(1, (availableHeight - gap * (candidateRows - 1)) / candidateRows);
+        let score = 0;
+        const fitted = visibleItems.map((item) => {
+          const aspect = aspectoVisual(item);
+          const width = Math.min(cellWidth, cellHeight * aspect);
+          const height = Math.min(cellHeight, width / aspect);
+          score += width * height;
+          return { width, height, aspect };
+        });
+        if (!bestLayout || score > bestLayout.score) {
+          bestLayout = { cols: candidateCols, rows: candidateRows, cellWidth, cellHeight, fitted, score };
+        }
+      }
+      if (!bestLayout) {
+        const colsFallback = Math.max(1, Math.min(maxCols, visualCount));
+        const rowsFallback = Math.max(1, Math.ceil(visualCount / colsFallback));
+        bestLayout = {
+          cols: colsFallback,
+          rows: rowsFallback,
+          cellWidth: availableWidth / colsFallback,
+          cellHeight: availableHeight / rowsFallback,
+          fitted: visibleItems.map((item) => ({ aspect: aspectoVisual(item), width: 1, height: 1 }))
+        };
+      }
+      const cols = bestLayout.cols;
+      const rows = bestLayout.rows;
 
       hermanosList.style.display = 'grid';
       hermanosList.style.setProperty('grid-template-columns', 'repeat(' + cols + ', minmax(0, 1fr))', 'important');
-      hermanosList.style.setProperty('grid-template-rows', 'auto', 'important');
-      hermanosList.style.setProperty('grid-auto-rows', 'auto', 'important');
+      hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rows + ', minmax(0, 1fr))', 'important');
+      hermanosList.style.setProperty('grid-auto-rows', 'minmax(0, 1fr)', 'important');
       hermanosList.style.setProperty('grid-auto-flow', 'row', 'important');
       hermanosList.style.setProperty('justify-content', 'stretch', 'important');
-      hermanosList.style.setProperty('align-content', 'start', 'important');
-      hermanosList.style.setProperty('align-items', 'start', 'important');
+      hermanosList.style.setProperty('align-content', 'stretch', 'important');
+      hermanosList.style.setProperty('align-items', 'stretch', 'important');
       hermanosList.style.setProperty('justify-items', 'stretch', 'important');
       hermanosList.style.setProperty('gap', gap + 'px', 'important');
       hermanosList.classList.toggle('single-participant', visibleItems.length === 1 && entries.length === 1);
@@ -6053,21 +6113,20 @@
         if (!obj || !obj.tile) return;
         const tile = obj.tile;
         const portraitCamera = item.type === 'participant' && (mobile || participanteEsMovil(item.uid));
-        const video = obj.video;
-        const nativeAspect = video && video.videoWidth > 0 && video.videoHeight > 0
-          ? Math.max(0.45, Math.min(3.2, video.videoWidth / video.videoHeight))
-          : defaultAspect;
-        const aspect = item.type === 'screen' ? nativeAspect : (portraitCamera ? 4 / 5 : nativeAspect);
+        const fitted = bestLayout.fitted[index] || { width: bestLayout.cellWidth, height: bestLayout.cellHeight, aspect: 16 / 9 };
         tile.classList.remove('layout-hidden');
         tile.classList.toggle('camera-portrait-tile', portraitCamera);
         tile.style.setProperty('grid-row', String(Math.floor(index / cols) + 1), 'important');
         tile.style.setProperty('grid-column', String((index % cols) + 1), 'important');
-        tile.style.setProperty('width', '100%', 'important');
-        tile.style.setProperty('height', 'auto', 'important');
+        tile.style.setProperty('width', Math.max(1, fitted.width).toFixed(1) + 'px', 'important');
+        tile.style.setProperty('height', Math.max(1, fitted.height).toFixed(1) + 'px', 'important');
+        tile.style.setProperty('min-width', '0', 'important');
         tile.style.setProperty('min-height', '0', 'important');
-        tile.style.setProperty('aspect-ratio', aspect.toFixed(4), 'important');
-        tile.style.justifySelf = 'stretch';
-        tile.style.alignSelf = 'start';
+        tile.style.setProperty('max-width', '100%', 'important');
+        tile.style.setProperty('max-height', '100%', 'important');
+        tile.style.setProperty('aspect-ratio', fitted.aspect.toFixed(4), 'important');
+        tile.style.setProperty('justify-self', 'center', 'important');
+        tile.style.setProperty('align-self', 'center', 'important');
       });
     }
 
