@@ -500,6 +500,18 @@
       }
     }
 
+    /* En celulares se desactivan las animaciones y transiciones;
+       en escritorio se conserva el comportamiento original. */
+    @media (max-width:760px) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
   </style>
 </head>
 <body>
