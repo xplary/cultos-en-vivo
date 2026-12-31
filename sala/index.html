@@ -8096,25 +8096,11 @@
         if (event.track) pc.__sfuReceivedTracks.set(key, event.track);
         const owner = cfSalaMidOwners[key];
         if (owner && event.track) {
+          // No iniciar otra suscripción desde el evento 'ended'. Ese evento
+          // puede coincidir con un cambio de fuente del publicador; la lista
+          // autoritativa de Firebase decide cuándo una publicación desaparece
+          // o cuándo debe añadirse una sesión nueva.
           realtimeSfuSalaAttachTrack(owner.uid, owner.kind, event.track);
-          // Si Cloudflare marca ended una pista remota, limpiar solo ese medio.
-          event.track.addEventListener('ended', () => {
-            const currentOwner = cfSalaMidOwners[key];
-            if (!currentOwner || currentOwner.uid !== owner.uid || currentOwner.trackName !== owner.trackName) return;
-            const publicationKey = realtimeSfuSalaPublicationKey(currentOwner);
-            cfSalaSubscribedPublications.delete(publicationKey);
-            delete cfSalaMidOwners[key];
-            realtimeSfuSalaRetirarTrackRemoto(owner.uid, owner.trackName);
-            cfSalaSubscriberKey = Array.from(cfSalaSubscribedPublications.keys()).sort().join('|');
-            // Si Firebase aún anuncia la publicación, intenta volver a suscribirla;
-            // si el hermano ya salió/apagó el medio, la lista actual la descartará.
-            if (inRoom) {
-              cfSalaSubscriberDesiredKey = null;
-              setTimeout(() => {
-                if (inRoom) conectarLiveKitHermano().catch(() => {});
-              }, 350);
-            }
-          }, { once: true });
         }
       };
       cfSalaSubscriberPc = pc;
@@ -8234,6 +8220,51 @@
       return failures;
     }
 
+    async function realtimeSfuSalaCerrarMIDRemoto(sessionId, mid, publication) {
+      if (!sessionId || mid == null) return false;
+      try {
+        // Cloudflare permite dejar de reenviar una pista receptora con force:true
+        // sin renegociar SDP. Se cierra solo el MID de esta publicación.
+        const response = await realtimeSfuRequest(
+          '/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/close',
+          'PUT',
+          { tracks: [{ mid: String(mid) }], force: true }
+        );
+        const results = realtimeSfuCheckTrackResults(response, 1, false);
+        const result = results[0];
+        const errorCode = String(result && result.errorCode || '').toLowerCase();
+        // close_track_error también significa que ese MID ya no existe o ya
+        // estaba cerrado: para la conciliación equivale a cierre completado.
+        const alreadyClosed = errorCode === 'close_track_error';
+        const failed = !!(result && (result.errorCode || result.errorDescription) && !alreadyClosed);
+        realtimeSfuTrace('Remote subscription force-closed', {
+          uid: publication && publication.uid,
+          trackName: publication && publication.trackName,
+          mid: String(mid),
+          success: !failed,
+          alreadyClosed,
+          errorCode: result && result.errorCode || null,
+          error: result && result.errorDescription || null
+        });
+        if (failed) {
+          console.warn('Cloudflare SFU no confirmó el cierre del MID remoto:', result);
+        }
+        return !failed;
+      } catch (error) {
+        // Una salida de participante no debe reiniciar el receptor completo
+        // porque falle la limpieza de un MID. Cloudflare elimina publicaciones
+        // sin RTP tras su periodo de inactividad.
+        console.warn('No se pudo cerrar una suscripción remota individual:', error);
+        realtimeSfuTrace('Remote subscription force-close failed', {
+          uid: publication && publication.uid,
+          trackName: publication && publication.trackName,
+          mid: String(mid),
+          message: String(error && error.message || error)
+        });
+        return false;
+      }
+    }
+
     async function realtimeSfuSalaReconciliarSuscriptor() {
       if (!inRoom) return;
       const descriptors = realtimeSfuSalaRemoteList();
@@ -8241,14 +8272,28 @@
       let pc = cfSalaSubscriberPc;
       let sessionId = cfSalaSubscriberSessionId;
       const state = pc && pc.connectionState;
-      let rebuild = !pc || !sessionId || state === 'closed' || state === 'failed' || state === 'disconnected';
+      let rebuild = !pc || !sessionId || state === 'closed' || state === 'failed';
 
-      // Si un hermano sale o reemplaza su sesión SFU, elimina solo sus MIDs
-      // y pistas. No reconstruyas el receptor completo: eso interrumpe las
-      // pantallas y cámaras de todos los participantes que siguen conectados.
+      // 'disconnected' puede ser transitorio mientras ICE busca otra ruta.
+      // El vigilante de conexión espera la gracia configurada antes de reparar;
+      // no se destruye el receptor porque un hermano haya salido.
+      if (pc && state === 'disconnected') {
+        realtimeSfuTrace('Subscriber reconciliation deferred while ICE is disconnected');
+        return;
+      }
+
+      // Cuando una publicación desaparece, cierra únicamente su MID remoto
+      // mediante tracks/close force:true y conserva las demás pistas activas.
       if (!rebuild) {
         for (const [key, publication] of Array.from(cfSalaSubscribedPublications.entries())) {
           if (desired.has(key)) continue;
+          const closeConfirmed = await realtimeSfuSalaCerrarMIDRemoto(sessionId, publication.mid, publication);
+          if (!closeConfirmed) {
+            // Cloudflare recomienda conservar las operaciones fallidas para
+            // reintentarlas; no se borra el MID ni se reinicia el receptor global.
+            realtimeSfuSalaProgramarReintentoRecepcion(false);
+            continue;
+          }
           cfSalaSubscribedPublications.delete(key);
           const mid = String(publication.mid);
           if (cfSalaMidOwners[mid] &&
@@ -8270,8 +8315,7 @@
         // permanece solo en la sala. Si se fueron todos los demás, renovar las
         // asignaciones antiguas y dejar una sesión receptora nueva en espera.
         const needsFreshIdleReceiver = !!(
-          cfSalaSubscribedPublications.size || !pc || !sessionId ||
-          state === 'closed' || state === 'failed' || state === 'disconnected'
+          !pc || !sessionId || state === 'closed' || state === 'failed'
         );
         if (needsFreshIdleReceiver) {
           if (pc || cfSalaSubscribedPublications.size) await realtimeSfuSalaCloseSubscriber();
