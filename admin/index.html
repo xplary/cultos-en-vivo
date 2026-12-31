@@ -1662,6 +1662,10 @@
           <button type="button" id="salaSwitchCam" class="sala-switch" onclick="togglePermisoGlobalSala('cam')" aria-label="Permitir cámara"></button>
         </div>
         <div class="sala-perm-row">
+          <span>Permitir compartir pantalla a hermanos</span>
+          <button type="button" id="salaSwitchScreenShare" class="sala-switch" onclick="togglePermisoGlobalSala('screen')" aria-label="Permitir compartir pantalla"></button>
+        </div>
+        <div class="sala-perm-row">
           <span>Escuchar audio de hermanos</span>
           <button type="button" id="salaSwitchHear" class="sala-switch on" onclick="toggleEscucharAudioSala()" aria-label="Escuchar audio de hermanos"></button>
         </div>
@@ -5086,7 +5090,7 @@
 
     // --- GESTIÓN DE SALA DE HERMANOS (/sala/index.html) + ESCENARIO EN VIVO SIN NECESIDAD DE LIVE ---
     let salaGestionIniciada = false;
-    let salaConfigState = { open: false, allowMic: true, allowCam: true, createdBy: null, sessionId: null };
+    let salaConfigState = { open: false, allowMic: true, allowCam: true, allowScreenShare: false, createdBy: null, sessionId: null };
     let salaParticipantsMap = {};
     let isSalaBroadcaster = false;
     let salaStageHeartbeatTimer = null;
@@ -6049,11 +6053,12 @@
             open: !!val.open,
             allowMic: val.allowMic !== undefined ? !!val.allowMic : true,
             allowCam: val.allowCam !== undefined ? !!val.allowCam : true,
+            allowScreenShare: val.allowScreenShare !== undefined ? !!val.allowScreenShare : false,
             createdBy: val.createdBy || null,
             sessionId: val.sessionId || null
           };
         } else {
-          salaConfigState = { open: false, allowMic: true, allowCam: true, createdBy: null, sessionId: null };
+          salaConfigState = { open: false, allowMic: true, allowCam: true, allowScreenShare: false, createdBy: null, sessionId: null };
         }
         evaluarHostStageSala();
         renderizarPanelSala();
@@ -6129,6 +6134,7 @@
             open: true,
             allowMic: !!salaConfigState.allowMic,
             allowCam: !!salaConfigState.allowCam,
+            allowScreenShare: !!salaConfigState.allowScreenShare,
             createdBy: myAdminId,
             sessionId
           };
@@ -6137,6 +6143,7 @@
             open: true,
             allowMic: !!salaConfigState.allowMic,
             allowCam: !!salaConfigState.allowCam,
+            allowScreenShare: !!salaConfigState.allowScreenShare,
             createdBy: myAdminId,
             sessionId,
             createdByName: myDisplayName || 'Admin',
@@ -6193,7 +6200,9 @@
 
     async function togglePermisoGlobalSala(tipo) {
       if (!db) return;
-      const campo = tipo === 'mic' ? 'allowMic' : 'allowCam';
+      const campo = tipo === 'mic'
+        ? 'allowMic'
+        : (tipo === 'cam' ? 'allowCam' : 'allowScreenShare');
       const nuevoValor = !salaConfigState[campo];
       salaConfigState[campo] = nuevoValor;
       renderizarPanelSala();
@@ -6202,9 +6211,13 @@
         const updates = {};
         updates['sala/config/' + campo] = nuevoValor;
         updates['sala/config/updatedAt'] = ahoraServidor();
-        Object.keys(salaParticipantsMap).forEach((uid) => {
-          updates['sala/participants/' + uid + '/' + campo] = null;
-        });
+        // Los permisos de micrófono y cámara también admiten overrides individuales.
+        // Compartir pantalla se controla únicamente desde el permiso global.
+        if (tipo !== 'screen') {
+          Object.keys(salaParticipantsMap).forEach((uid) => {
+            updates['sala/participants/' + uid + '/' + campo] = null;
+          });
+        }
         await db.ref().update(updates);
       } catch (err) {
         console.error('Error actualizando permiso de sala:', err);
@@ -6320,9 +6333,11 @@
 
       const swMic = document.getElementById('salaSwitchMic');
       const swCam = document.getElementById('salaSwitchCam');
+      const swScreenShare = document.getElementById('salaSwitchScreenShare');
       const swHear = document.getElementById('salaSwitchHear');
       if (swMic) swMic.classList.toggle('on', !!salaConfigState.allowMic);
       if (swCam) swCam.classList.toggle('on', !!salaConfigState.allowCam);
+      if (swScreenShare) swScreenShare.classList.toggle('on', !!salaConfigState.allowScreenShare);
       if (swHear) swHear.classList.toggle('on', !!salaAudioEnabled);
       renderizarCuadraditosAdminSala();
 
@@ -6366,6 +6381,7 @@
         const estados = [];
         estados.push(data.micOn ? 'Mic activo' : 'Mic silenciado');
         estados.push(data.camOn ? 'Cámara activa' : 'Cámara apagada');
+        if (data.screenSharing) estados.push('Compartiendo pantalla');
         stateEl.textContent = estados.join(' · ');
 
         meta.appendChild(nameEl);
