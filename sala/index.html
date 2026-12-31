@@ -2153,6 +2153,67 @@
       }
     }
 
+
+
+    /* Ajustes finales de encuadre y composición: cámaras completas y pantalla sin franjas. */
+    .workspace.participants-only .hermanos-list.meet-spotlight {
+      min-width: 0 !important;
+      min-height: 0 !important;
+      align-items: center !important;
+      justify-items: stretch !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .hermano-tile:not(.screen-share-tile) video {
+      object-fit: contain !important;
+      object-position: center center !important;
+      background: #000 !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .screen-share-tile video {
+      object-fit: fill !important;
+      object-position: center center !important;
+      background: transparent !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .screen-share-tile {
+      overflow: hidden !important;
+      background: #050505 !important;
+    }
+    .workspace.participants-only .hermanos-list.meet-spotlight > .meet-pinned-side-tile {
+      aspect-ratio: 16 / 9 !important;
+      align-self: center !important;
+      justify-self: center !important;
+      overflow: hidden !important;
+    }
+    @media (max-width: 768px) {
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-stack {
+        grid-auto-rows: auto !important;
+        align-content: start !important;
+        justify-content: stretch !important;
+        align-items: start !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        padding-bottom: 92px !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-stack > .meet-featured-tile {
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+        justify-self: center !important;
+        align-self: center !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-stack > .meet-secondary-tile {
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 16 / 9 !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        align-self: center !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-stack > .screen-share-tile video {
+        object-fit: fill !important;
+      }
+      .workspace.participants-only .hermanos-list.meet-spotlight.meet-spotlight-mobile-stack > .hermano-tile:not(.screen-share-tile) video {
+        object-fit: contain !important;
+        background: #000 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -5295,6 +5356,14 @@
         video.setAttribute('autoplay', '');
         video.setAttribute('playsinline', '');
         video.setAttribute('muted', '');
+        // Recalcular el marco destacado cuando el navegador conoce la
+        // resolución real de la pantalla compartida (evita barras negras).
+        const actualizarProporcionPantalla = () => {
+          if (!inRoom || !workspace || !workspace.classList.contains('participants-only')) return;
+          requestAnimationFrame(() => aplicarCuadriculaMeetLocal());
+        };
+        video.addEventListener('loadedmetadata', actualizarProporcionPantalla);
+        video.addEventListener('resize', actualizarProporcionPantalla);
 
         const label = document.createElement('span');
         label.className = 'screen-share-name';
@@ -5443,9 +5512,9 @@
       aplicarCuadriculaMeetLocal();
     }
 
-    // Vista destacada local: la presentación o el hermano fijado ocupan el
-    // área principal. Las demás cámaras quedan en una columna o fila de miniaturas.
-    // Esta composición solo mueve elementos visuales en ESTE navegador.
+    // Vista destacada local, inspirada en el diseño dinámico de Meet.
+    // La presentación conserva un marco con la proporción real de su pista;
+    // las cámaras de los hermanos siempre se muestran completas, sin recortes.
     function aplicarVistaDestacadaMeet(entries, mobile) {
       if (!hermanosList) return false;
 
@@ -5453,23 +5522,30 @@
         data && (data.screenSharing ||
         (uid === mySalaId && localScreenTrack && localScreenTrack.readyState === 'live'))
       );
+      const obtenerPistaPantalla = (uid) => uid === mySalaId
+        ? localScreenTrack
+        : (cfSalaRemoteTracks[uid] && cfSalaRemoteTracks[uid].screen);
       const tienePistaPantalla = (uid) => {
-        const track = uid === mySalaId
-          ? localScreenTrack
-          : (cfSalaRemoteTracks[uid] && cfSalaRemoteTracks[uid].screen);
+        const track = obtenerPistaPantalla(uid);
         return !!(track && track.readyState === 'live');
       };
+      const obtenerObjeto = (item) => item.type === 'screen'
+        ? screenShareTileElements[item.uid]
+        : tileElements[item.uid];
+      const obtenerProporcion = (obj, fallback = 16 / 9) => {
+        const video = obj && obj.video;
+        if (video && video.videoWidth > 0 && video.videoHeight > 0) {
+          return Math.max(0.45, Math.min(3.2, video.videoWidth / video.videoHeight));
+        }
+        return fallback;
+      };
 
-      // Si hay una pantalla compartida, esta conserva SIEMPRE el escenario
-      // principal. Fijar a un hermano solo lo coloca en la zona destacada lateral.
       const screenOwners = entries
         .filter(([uid, data]) => compartePantalla(uid, data))
         .sort((a, b) => {
           const trackA = tienePistaPantalla(a[0]) ? 1 : 0;
           const trackB = tienePistaPantalla(b[0]) ? 1 : 0;
           if (trackA !== trackB) return trackB - trackA;
-          if (a[0] === pinnedParticipantId) return -1;
-          if (b[0] === pinnedParticipantId) return 1;
           const joinedA = Number(a[1].joinedAt || a[1].lastSeen || 0);
           const joinedB = Number(b[1].joinedAt || b[1].lastSeen || 0);
           return joinedB - joinedA;
@@ -5487,6 +5563,7 @@
           'meet-spotlight',
           'meet-spotlight-mobile-portrait',
           'meet-spotlight-mobile-landscape',
+          'meet-spotlight-mobile-stack',
           'meet-spotlight-has-pinned'
         );
       };
@@ -5496,21 +5573,19 @@
         return false;
       }
 
-      const featuredObj = featured.type === 'screen'
-        ? screenShareTileElements[featured.uid]
-        : tileElements[featured.uid];
+      const featuredObj = obtenerObjeto(featured);
       if (!featuredObj || !featuredObj.tile) {
         quitarVistaDestacada();
         return false;
       }
 
+      // Cuando se comparte pantalla, esa presentación no se mueve al fijar
+      // a otra persona. El hermano fijado obtiene una tarjeta propia al lado.
       const hasPinnedBesideScreen = featured.type === 'screen' &&
         !!(pinnedParticipantId && participantsMap[pinnedParticipantId]);
 
       const sideItems = [];
       entries.forEach(([uid, data]) => {
-        // La cámara de quien comparte permanece disponible como miniatura;
-        // también permite fijarlo sin quitar la presentación principal.
         if (!(featured.type === 'participant' && uid === featured.uid)) {
           sideItems.push({ type: 'participant', uid });
         }
@@ -5518,56 +5593,66 @@
           sideItems.push({ type: 'screen', uid });
         }
       });
-
       if (!sideItems.length) {
         quitarVistaDestacada();
         return false;
       }
 
-      // El fijado siempre permanece en la primera miniatura, incluso al cambiar
-      // de página. Es local a este navegador y no modifica el estado compartido.
-      if (hasPinnedBesideScreen) {
+      // El participante fijado va primero en la zona secundaria, pero nunca
+      // sustituye ni desplaza la presentación principal.
+      if (pinnedParticipantId) {
         sideItems.sort((a, b) => {
-          const aPinned = a.type === 'participant' && a.uid === pinnedParticipantId;
-          const bPinned = b.type === 'participant' && b.uid === pinnedParticipantId;
-          return aPinned === bPinned ? 0 : (aPinned ? -1 : 1);
+          const ap = a.type === 'participant' && a.uid === pinnedParticipantId;
+          const bp = b.type === 'participant' && b.uid === pinnedParticipantId;
+          return ap === bp ? 0 : (ap ? -1 : 1);
         });
       }
 
       const mobileLandscape = !!(mobile && window.matchMedia && window.matchMedia('(orientation: landscape)').matches);
       const mobilePortrait = !!(mobile && !mobileLandscape);
-      const gap = mobilePortrait ? 8 : (mobile ? 7 : 11);
+      const gap = mobile ? 8 : 12;
       const availableWidth = Math.max(1, hermanosList.clientWidth || window.innerWidth);
-      const availableHeight = Math.max(1, hermanosList.clientHeight || Math.round(window.innerHeight * 0.65));
+      const availableHeight = Math.max(1, hermanosList.clientHeight || Math.round(window.innerHeight * 0.68));
+      const featuredAspect = obtenerProporcion(featuredObj, 16 / 9);
 
       let sideCapacity = 1;
-      let sideWidth = 0;
-      let sideThumbHeight = 76;
-      let sideRows = 1;
+      let desktopRows = 1;
+      let desktopFractions = null;
+      let desktopColumnWidths = null;
+      let mobileColumns = mobileLandscape ? 3 : 2;
+      let mobileFeatureWidth = 0;
+      let mobileFeatureHeight = 0;
+      let mobileThumbHeight = 0;
+      let mobileRows = 1;
 
-      if (mobilePortrait) {
-        // Presentación arriba y una fila de miniaturas debajo. En teléfonos
-        // anchos caben cuatro miniaturas; el resto se consulta con paginación.
-        sideCapacity = Math.max(2, Math.min(4, Math.floor((availableWidth + gap) / (82 + gap))));
-        sideThumbHeight = 74;
-      } else if (mobileLandscape) {
-        sideWidth = Math.max(104, Math.min(156, availableWidth * 0.24));
-        sideThumbHeight = sideWidth * 9 / 16;
-        sideRows = Math.max(1, Math.min(5, Math.floor((availableHeight + gap) / (sideThumbHeight + gap))));
-        sideCapacity = sideRows;
+      if (mobile) {
+        // En cualquier orientación móvil: presentación arriba, cámaras abajo.
+        // En horizontal caben tres columnas; en vertical, dos.
+        const mainHeightLimit = availableHeight * (mobileLandscape ? 0.70 : 0.48);
+        mobileFeatureWidth = Math.min(availableWidth - 4, mainHeightLimit * featuredAspect);
+        mobileFeatureHeight = mobileFeatureWidth / featuredAspect;
+        const thumbWidth = Math.max(1, (availableWidth - gap * (mobileColumns - 1)) / mobileColumns);
+        mobileThumbHeight = thumbWidth * 9 / 16;
+        const remainingHeight = Math.max(0, availableHeight - mobileFeatureHeight - gap);
+        mobileRows = Math.max(1, Math.min(4, Math.floor((remainingHeight + gap) / (mobileThumbHeight + gap))));
+        sideCapacity = mobileColumns * mobileRows;
       } else {
-        // Escritorio sin fijado: presentación ~54% del ancho y los hermanos
-        // en dos columnas a la derecha. Con fijado se reserva una columna
-        // vertical para el hermano fijado y dos para el resto.
-        const thumbnailWidthRatio = hasPinnedBesideScreen ? 0.162 : 0.227;
-        sideWidth = Math.max(150, Math.min(360, availableWidth * thumbnailWidthRatio));
-        sideThumbHeight = sideWidth * 9 / 16;
-        sideRows = Math.max(1, Math.min(6, Math.floor((availableHeight + gap) / (sideThumbHeight + gap))));
-        sideCapacity = hasPinnedBesideScreen ? 1 + (sideRows * 2) : (sideRows * 2);
+        // El escenario compartido se reduce a una tarjeta apaisada real.
+        // Se reserva el lado derecho para dos columnas de participantes.
+        desktopFractions = hasPinnedBesideScreen
+          ? [1.48, 0.92, 0.80, 0.80]
+          : [1.62, 1.00, 1.00];
+        const fractionTotal = desktopFractions.reduce((sum, value) => sum + value, 0);
+        const usableWidth = Math.max(1, availableWidth - gap * (desktopFractions.length - 1));
+        desktopColumnWidths = desktopFractions.map((value) => usableWidth * value / fractionTotal);
+        const sideColumnIndex = hasPinnedBesideScreen ? 2 : 1;
+        const sideCellWidth = desktopColumnWidths[sideColumnIndex];
+        const sideCellHeight = sideCellWidth * 9 / 16;
+        desktopRows = Math.max(1, Math.min(7, Math.floor((availableHeight + gap) / (sideCellHeight + gap))));
+        sideCapacity = hasPinnedBesideScreen ? 1 + desktopRows * 2 : desktopRows * 2;
       }
 
-      // Cuando hay fijado junto a una pantalla compartida, reserva siempre
-      // un espacio para él y pagina únicamente al resto de hermanos.
+      // Fijado persistente en la primera tarjeta secundaria; el resto pagina.
       let visibleSideItems = [];
       let pageCount = 1;
       if (hasPinnedBesideScreen) {
@@ -5590,43 +5675,34 @@
       const visibleScreens = new Set(visibleItems.filter((item) => item.type === 'screen').map((item) => item.uid));
 
       hermanosList.classList.add('meet-spotlight');
-      hermanosList.classList.toggle('meet-spotlight-mobile-portrait', mobilePortrait);
-      hermanosList.classList.toggle('meet-spotlight-mobile-landscape', mobileLandscape);
+      hermanosList.classList.toggle('meet-spotlight-mobile-stack', mobile);
+      hermanosList.classList.remove('meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape');
       hermanosList.classList.toggle('meet-spotlight-has-pinned', hasPinnedBesideScreen);
       hermanosList.classList.remove('single-participant');
       hermanosList.style.setProperty('display', 'grid', 'important');
       hermanosList.style.setProperty('gap', gap + 'px', 'important');
       hermanosList.style.setProperty('grid-auto-flow', 'row', 'important');
-
-      if (mobilePortrait) {
-        hermanosList.style.setProperty('grid-template-columns', 'repeat(' + sideCapacity + ', minmax(0, 1fr))', 'important');
-        hermanosList.style.setProperty('grid-template-rows', 'minmax(0, 1fr) 82px', 'important');
-        hermanosList.style.setProperty('--meet-side-rows', String(sideCapacity));
-      } else if (mobileLandscape) {
-        hermanosList.style.setProperty('grid-template-columns', 'minmax(0, 1fr) ' + Math.round(sideWidth) + 'px', 'important');
-        hermanosList.style.setProperty('grid-template-rows', 'repeat(' + Math.max(1, visibleSideItems.length) + ', minmax(0, 1fr))', 'important');
-        hermanosList.style.setProperty('--meet-side-rows', String(Math.max(1, visibleSideItems.length)));
-      } else if (hasPinnedBesideScreen) {
-        const otherCount = visibleSideItems.filter((item) => !(item.type === 'participant' && item.uid === pinnedParticipantId)).length;
-        const pinnedColumns = otherCount === 0
-          ? 'minmax(0, 2.4fr) minmax(0, 1.9fr)'
-          : 'minmax(0, 2.4fr) minmax(0, 1.15fr) repeat(2, minmax(0, .85fr))';
-        hermanosList.style.setProperty('grid-template-columns', pinnedColumns, 'important');
-        const otherRows = Math.max(1, Math.ceil(otherCount / 2));
-        hermanosList.style.setProperty('grid-template-rows', 'repeat(' + otherRows + ', minmax(0, 1fr))', 'important');
-        hermanosList.style.setProperty('--meet-side-rows', String(otherRows));
-      } else {
-        hermanosList.style.setProperty('grid-template-columns', 'minmax(0, 2.4fr) repeat(2, minmax(0, 1fr))', 'important');
-        const rows = Math.max(1, Math.ceil(visibleSideItems.length / 2));
-        hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rows + ', minmax(0, 1fr))', 'important');
-        hermanosList.style.setProperty('--meet-side-rows', String(rows));
-      }
-
-      hermanosList.style.setProperty('grid-auto-rows', 'minmax(0, 1fr)', 'important');
+      hermanosList.style.setProperty('grid-auto-rows', 'auto', 'important');
       hermanosList.style.setProperty('justify-content', 'stretch', 'important');
-      hermanosList.style.setProperty('align-content', 'stretch', 'important');
-      hermanosList.style.setProperty('align-items', 'stretch', 'important');
+      hermanosList.style.setProperty('align-items', 'center', 'important');
       hermanosList.style.setProperty('justify-items', 'stretch', 'important');
+
+      if (mobile) {
+        hermanosList.style.setProperty('grid-template-columns', 'repeat(' + mobileColumns + ', minmax(0, 1fr))', 'important');
+        hermanosList.style.setProperty('grid-template-rows', 'auto', 'important');
+        hermanosList.style.setProperty('align-content', 'start', 'important');
+        hermanosList.style.setProperty('overflow-y', 'auto', 'important');
+        hermanosList.style.setProperty('overflow-x', 'hidden', 'important');
+      } else {
+        const fractions = desktopFractions.map((value) => value + 'fr').join(' ');
+        const rowCount = hasPinnedBesideScreen
+          ? Math.max(1, Math.ceil(Math.max(0, visibleSideItems.length - 1) / 2))
+          : Math.max(1, Math.ceil(visibleSideItems.length / 2));
+        hermanosList.style.setProperty('grid-template-columns', fractions, 'important');
+        hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rowCount + ', minmax(0, 1fr))', 'important');
+        hermanosList.style.setProperty('align-content', 'stretch', 'important');
+        hermanosList.style.setProperty('overflow', 'hidden', 'important');
+      }
 
       if (railPageControls) {
         railPageControls.hidden = pageCount <= 1;
@@ -5635,6 +5711,8 @@
         if (railPageNextBtn) railPageNextBtn.disabled = participantPageIndex >= pageCount - 1;
       }
 
+      // Limpia las posiciones anteriores de todas las tarjetas, sin desmontar
+      // los videos ni los elementos de audio remotos.
       const allTiles = [];
       Object.entries(tileElements).forEach(([uid, obj]) => allTiles.push({ type: 'participant', uid, obj }));
       Object.entries(screenShareTileElements).forEach(([uid, obj]) => allTiles.push({ type: 'screen', uid, obj }));
@@ -5642,15 +5720,19 @@
         if (!obj || !obj.tile) return;
         const visible = type === 'participant' ? visibleParticipants.has(uid) : visibleScreens.has(uid);
         const isFeatured = visible && type === featured.type && uid === featured.uid;
+        const isPinnedSide = hasPinnedBesideScreen && visible && type === 'participant' && uid === pinnedParticipantId;
         const tile = obj.tile;
         tile.classList.toggle('layout-hidden', !visible);
         tile.classList.toggle('meet-featured-tile', isFeatured);
         tile.classList.toggle('meet-secondary-tile', visible && !isFeatured);
-        tile.classList.toggle('meet-pinned-side-tile', hasPinnedBesideScreen && visible && type === 'participant' && uid === pinnedParticipantId);
+        tile.classList.toggle('meet-pinned-side-tile', isPinnedSide);
         tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
         if (visible) tile.removeAttribute('aria-hidden');
         else tile.setAttribute('aria-hidden', 'true');
-        ['grid-column', 'grid-row', 'width', 'height', 'aspect-ratio', 'justify-self', 'align-self'].forEach((property) => tile.style.removeProperty(property));
+        [
+          'grid-column', 'grid-row', 'width', 'height', 'aspect-ratio',
+          'max-width', 'max-height', 'justify-self', 'align-self'
+        ].forEach((property) => tile.style.removeProperty(property));
         if (obj.pinButton) {
           const pinned = pinnedParticipantId === uid;
           obj.pinButton.classList.toggle('active', pinned);
@@ -5661,48 +5743,67 @@
       });
 
       const featuredTile = featuredObj.tile;
+      const featuredWidth = mobile
+        ? mobileFeatureWidth
+        : Math.min(desktopColumnWidths[0] - gap, availableHeight * featuredAspect);
+      const featuredHeight = featuredWidth / featuredAspect;
       featuredTile.classList.remove('layout-hidden');
-      featuredTile.style.setProperty('grid-column', mobilePortrait ? '1 / -1' : '1', 'important');
-      featuredTile.style.setProperty('grid-row', mobilePortrait || mobileLandscape ? '1' + (mobilePortrait ? '' : ' / -1') : '1 / -1', 'important');
-      featuredTile.style.setProperty('width', '100%', 'important');
-      featuredTile.style.setProperty('height', '100%', 'important');
-      featuredTile.style.setProperty('aspect-ratio', 'auto', 'important');
+      featuredTile.style.setProperty('grid-column', mobile ? '1 / -1' : '1', 'important');
+      featuredTile.style.setProperty('grid-row', '1', 'important');
+      if (!mobile) featuredTile.style.setProperty('grid-row', '1 / -1', 'important');
+      featuredTile.style.setProperty('width', Math.max(1, featuredWidth).toFixed(1) + 'px', 'important');
+      featuredTile.style.setProperty('height', Math.max(1, featuredHeight).toFixed(1) + 'px', 'important');
+      featuredTile.style.setProperty('max-width', '100%', 'important');
+      featuredTile.style.setProperty('max-height', '100%', 'important');
+      featuredTile.style.setProperty('aspect-ratio', featuredAspect.toFixed(4), 'important');
+      featuredTile.style.setProperty('align-self', 'center', 'important');
+      featuredTile.style.setProperty('justify-self', 'center', 'important');
 
-      let otherTileIndex = 0;
-      visibleSideItems.forEach((item, index) => {
-        const obj = item.type === 'screen' ? screenShareTileElements[item.uid] : tileElements[item.uid];
+      let otherIndex = 0;
+      visibleSideItems.forEach((item) => {
+        const obj = obtenerObjeto(item);
         if (!obj || !obj.tile) return;
         const tile = obj.tile;
         tile.classList.remove('layout-hidden');
-
         const isPinnedSide = hasPinnedBesideScreen && item.type === 'participant' && item.uid === pinnedParticipantId;
-        if (mobilePortrait) {
-          tile.style.setProperty('grid-column', String(index + 1), 'important');
-          tile.style.setProperty('grid-row', '2', 'important');
-          tile.style.setProperty('height', '74px', 'important');
+        const aspect = item.type === 'screen' ? obtenerProporcion(obj, 16 / 9) : 16 / 9;
+
+        if (mobile) {
+          const sideIndex = visibleSideItems.indexOf(item);
+          const col = (sideIndex % mobileColumns) + 1;
+          const row = Math.floor(sideIndex / mobileColumns) + 2;
+          tile.style.setProperty('grid-column', String(col), 'important');
+          tile.style.setProperty('grid-row', String(row), 'important');
           tile.style.setProperty('width', '100%', 'important');
-        } else if (mobileLandscape) {
-          tile.style.setProperty('grid-column', '2', 'important');
-          tile.style.setProperty('grid-row', String(index + 1), 'important');
-          tile.style.setProperty('height', '100%', 'important');
-          tile.style.setProperty('width', '100%', 'important');
+          tile.style.setProperty('height', 'auto', 'important');
+          tile.style.setProperty('aspect-ratio', '16 / 9', 'important');
+          tile.style.setProperty('max-height', 'none', 'important');
+          tile.style.setProperty('align-self', 'center', 'important');
         } else if (isPinnedSide) {
+          // El fijado queda junto a la presentación, en su propio marco 16:9;
+          // no ocupa todo el alto ni se convierte en otra pantalla compartida.
+          const pinColumnWidth = desktopColumnWidths[1] - gap;
+          const pinWidth = Math.min(pinColumnWidth, availableHeight * aspect);
+          const pinHeight = pinWidth / aspect;
           tile.style.setProperty('grid-column', '2', 'important');
           tile.style.setProperty('grid-row', '1 / -1', 'important');
-          tile.style.setProperty('height', '100%', 'important');
-          tile.style.setProperty('width', '100%', 'important');
+          tile.style.setProperty('width', Math.max(1, pinWidth).toFixed(1) + 'px', 'important');
+          tile.style.setProperty('height', Math.max(1, pinHeight).toFixed(1) + 'px', 'important');
+          tile.style.setProperty('aspect-ratio', aspect.toFixed(4), 'important');
+          tile.style.setProperty('align-self', 'center', 'important');
+          tile.style.setProperty('justify-self', 'center', 'important');
         } else {
-          const relativeIndex = hasPinnedBesideScreen && visibleSideItems.some((entry) => entry.type === 'participant' && entry.uid === pinnedParticipantId)
-            ? otherTileIndex++ : index;
-          const col = hasPinnedBesideScreen ? 3 + (relativeIndex % 2) : 2 + (relativeIndex % 2);
+          const relativeIndex = otherIndex++;
+          const baseColumn = hasPinnedBesideScreen ? 3 : 2;
+          const col = baseColumn + (relativeIndex % 2);
           const row = Math.floor(relativeIndex / 2) + 1;
           tile.style.setProperty('grid-column', String(col), 'important');
           tile.style.setProperty('grid-row', String(row), 'important');
-          tile.style.setProperty('height', '100%', 'important');
           tile.style.setProperty('width', '100%', 'important');
+          tile.style.setProperty('height', 'auto', 'important');
+          tile.style.setProperty('aspect-ratio', '16 / 9', 'important');
+          tile.style.setProperty('align-self', 'center', 'important');
         }
-        tile.style.setProperty('aspect-ratio', 'auto', 'important');
-        tile.style.setProperty('align-self', 'stretch', 'important');
       });
 
       return true;
@@ -5715,7 +5816,7 @@
       const modoParticipantes = !!(workspace && workspace.classList.contains('participants-only'));
 
       if (!modoParticipantes) {
-        hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape', 'meet-spotlight-has-pinned');
+        hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape', 'meet-spotlight-mobile-stack', 'meet-spotlight-has-pinned');
         Object.values(tileElements).forEach((obj) => {
           if (!obj || !obj.tile) return;
           obj.tile.classList.remove('layout-hidden', 'is-pinned', 'meet-featured-tile', 'meet-secondary-tile', 'meet-pinned-side-tile');
@@ -5758,7 +5859,7 @@
 
       const mobile = window.matchMedia ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768;
       if (aplicarVistaDestacadaMeet(entries, mobile)) return;
-      hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape', 'meet-spotlight-has-pinned');
+      hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape', 'meet-spotlight-mobile-stack', 'meet-spotlight-has-pinned');
       const gap = mobile ? 9 : 14;
       const minTileWidth = mobile ? 145 : 220;
       const minTileHeight = minTileWidth * 9 / 16;
