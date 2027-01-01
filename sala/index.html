@@ -8006,6 +8006,85 @@
       return tracks;
     }
 
+    async function realtimeSfuSalaPublicarAudioPantallaOpcional(pc, sessionId, item, contextIsValid) {
+      const track = item && item.track;
+      if (!pc || !sessionId || !track || track.readyState !== 'live' ||
+          cfSalaRejectedLocalScreenAudioTracks.has(track.id) || cfSalaPublisherSenders.screenAudio) return false;
+
+      let transceiver = null;
+      let remoteAnswerApplied = false;
+      try {
+        if (pc.signalingState !== 'stable') throw new Error('La sesión SFU no está lista para agregar audio de pantalla.');
+        transceiver = pc.addTransceiver(track, { direction: 'sendonly' });
+        realtimeSfuSalaPriorizarSenderAudio(transceiver.sender);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await realtimeSfuWaitIce(pc);
+
+        const requestTrack = {
+          location: 'local',
+          mid: transceiver.mid,
+          trackName: 'screenAudio'
+        };
+        if (typeof requestTrack.mid !== 'string') throw new Error('No se pudo identificar el audio de pantalla.');
+        const response = await realtimeSfuRequest(
+          '/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new',
+          'POST',
+          { sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp }, tracks: [requestTrack] },
+          'publisher'
+        );
+        const allocations = realtimeSfuCheckTrackResults(response, 1, false);
+        const allocation = allocations[0];
+        const allocationFailed = !allocation || allocation.errorCode || allocation.errorDescription;
+        if (!response.sessionDescription || response.sessionDescription.type !== 'answer') {
+          throw new Error('El Worker no aceptó la negociación opcional del audio de pantalla.');
+        }
+
+        // Incluso una asignación rechazada puede traer una respuesta SDP: se
+        // completa esa negociación para no dejar el PeerConnection en oferta.
+        await pc.setRemoteDescription(response.sessionDescription);
+        remoteAnswerApplied = true;
+        await realtimeSfuWaitConnected(pc, 22000);
+        if (allocationFailed) {
+          throw new Error((allocation && (allocation.errorDescription || allocation.errorCode)) || 'El SFU rechazó screenAudio.');
+        }
+        if (contextIsValid && !contextIsValid()) return false;
+        if (cfSalaPublisherPc !== pc || cfSalaPublisherSessionId !== sessionId) return false;
+
+        cfSalaPublisherSenders.screenAudio = transceiver.sender;
+        realtimeSfuTrace('Optional screen audio published', { mid: String(transceiver.mid) });
+        return true;
+      } catch (error) {
+        // Si el endpoint no admite screenAudio, se revierte solo el intento
+        // opcional. No se cierra ni se reinicia la sesión que transporta vídeo.
+        if (track && track.id) cfSalaRejectedLocalScreenAudioTracks.add(track.id);
+        try {
+          if (pc.signalingState === 'have-local-offer') {
+            await pc.setLocalDescription({ type: 'rollback' });
+          }
+        } catch (rollbackError) {
+          realtimeSfuTrace('Optional screen audio rollback failed', {
+            message: String(rollbackError && rollbackError.message || rollbackError)
+          });
+        }
+        if (transceiver) {
+          try { await transceiver.sender.replaceTrack(null); } catch (_) {}
+          try { transceiver.direction = 'inactive'; } catch (_) {}
+        }
+        const signalingHealthy = pc.signalingState === 'stable' &&
+          pc.connectionState !== 'failed' && pc.connectionState !== 'closed';
+        realtimeSfuTrace('Optional screen audio skipped; primary media preserved', {
+          remoteAnswerApplied,
+          signalingState: pc.signalingState,
+          connectionState: pc.connectionState,
+          message: String(error && error.message || error)
+        });
+        console.warn('SFU: no se pudo publicar el audio opcional de pantalla; se conserva el vídeo.', error);
+        if (!signalingHealthy) throw error;
+        return false;
+      }
+    }
+
     async function realtimeSfuAnswerRemoteOffer(pc, response) {
       if (!response || !response.sessionDescription || response.sessionDescription.type !== 'offer') {
         throw new Error('Cloudflare no devolvió la oferta SDP de recepción.');
@@ -8050,6 +8129,10 @@
     // Las publicaciones nuevas se agregan de forma incremental; no se reinicia
     // el receptor completo cada vez que entra un hermano.
     const cfSalaSubscribedPublications = new Map();
+    // El audio de pantalla es opcional: un rechazo de esta pista nunca debe
+    // tumbar las publicaciones principales de cámara, micrófono o pantalla.
+    const cfSalaRejectedLocalScreenAudioTracks = new Set();
+    const cfSalaRejectedRemoteScreenAudioPublications = new Set();
     // Procesador de voz para la publicación SFU: filtro pasa-altos suave,
     // compresión de rango dinámico, ganancia de compensación y limitador.
     let cfSalaAudioContext = null;
@@ -8338,7 +8421,8 @@
       if (localScreenTrack && localScreenTrack.readyState === 'live') {
         tracks.push({ kind: 'video', track: localScreenTrack, trackName: 'screen' });
       }
-      if (localScreenAudioTrack && localScreenAudioTrack.readyState === 'live') {
+      if (localScreenAudioTrack && localScreenAudioTrack.readyState === 'live' &&
+          !cfSalaRejectedLocalScreenAudioTracks.has(localScreenAudioTrack.id)) {
         tracks.push({ kind: 'audio', track: localScreenAudioTrack, trackName: 'screenAudio' });
       }
       return tracks;
@@ -8562,7 +8646,7 @@
             pc.__sfuRole = 'publisher';
             const transceivers = {};
             const senders = { camera: null, microphone: null, screen: null, screenAudio: null };
-            tracks.forEach((item) => {
+            tracks.filter((item) => item.trackName !== 'screenAudio').forEach((item) => {
               const transceiver = pc.addTransceiver(item.track, { direction: 'sendonly' });
               transceivers[item.trackName] = transceiver;
               senders[item.trackName] = transceiver.sender;
@@ -8623,7 +8707,7 @@
               try { pc.close(); } catch (_) {}
               return;
             }
-            const requestTracks = tracks.map((item) => {
+            const requestTracks = tracks.filter((item) => item.trackName !== 'screenAudio').map((item) => {
               const transceiver = transceivers[item.trackName];
               if (!transceiver || typeof transceiver.mid !== 'string') throw new Error('No se pudo identificar el medio local para publicarlo.');
               return { location: 'local', mid: transceiver.mid, trackName: item.trackName };
@@ -8666,7 +8750,7 @@
             // Si este dispositivo se activa por primera vez después de la cámara,
             // agrega su MID a la misma sesión. Cada intercambio se completa aquí
             // antes de que la cola permita la siguiente modificación.
-            const missingTracks = tracks.filter((item) => !cfSalaPublisherSenders[item.trackName]);
+            const missingTracks = tracks.filter((item) => item.trackName !== 'screenAudio' && !cfSalaPublisherSenders[item.trackName]);
             if (missingTracks.length) {
               if (pc.signalingState !== 'stable') throw new Error('La publicación SFU todavía está negociando; se requiere reconstruir la sesión.');
               const addedTransceivers = {};
@@ -8695,6 +8779,13 @@
                 cfSalaPublisherSenders[trackName] = transceiver.sender;
               });
             }
+          }
+
+          // El audio de pantalla se negocia por separado y después de que los
+          // MIDs principales ya están activos. Un error aquí no debe cancelar vídeo.
+          const optionalScreenAudio = tracks.find((item) => item.trackName === 'screenAudio');
+          if (optionalScreenAudio && !cfSalaPublisherSenders.screenAudio) {
+            await realtimeSfuSalaPublicarAudioPantallaOpcional(pc, sessionId, optionalScreenAudio, contextIsValid);
           }
 
           // Reemplaza fuentes sobre los senders ya publicados. Al apagar se usa
@@ -8821,7 +8912,10 @@
           result.push({ uid, sessionId: publication.publisherSessionId, trackName: 'screen', kind: 'screen' });
         } else if (publication.trackName === 'screenAudio' && visualParticipant.screenSharing &&
             visualParticipant.sfuTracks && visualParticipant.sfuTracks.screenAudio === true) {
-          result.push({ uid, sessionId: publication.publisherSessionId, trackName: 'screenAudio', kind: 'screenAudio' });
+          const audioDescriptor = { uid, sessionId: publication.publisherSessionId, trackName: 'screenAudio', kind: 'screenAudio' };
+          if (!cfSalaRejectedRemoteScreenAudioPublications.has(realtimeSfuSalaPublicationKey(audioDescriptor))) {
+            result.push(audioDescriptor);
+          }
         }
       });
       return result.sort((a, b) => (a.uid + a.trackName).localeCompare(b.uid + b.trackName));
@@ -9288,9 +9382,24 @@
 
     async function realtimeSfuSalaSuscribirLote(pc, sessionId, descriptors) {
       if (!descriptors.length) return [];
-      const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
-        tracks: descriptors.map((item) => ({ location: 'remote', sessionId: item.sessionId, trackName: item.trackName }))
-      }, 'subscriber');
+      const onlyOptionalScreenAudio = descriptors.every((item) => item.trackName === 'screenAudio');
+      let response;
+      try {
+        response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
+          tracks: descriptors.map((item) => ({ location: 'remote', sessionId: item.sessionId, trackName: item.trackName }))
+        }, 'subscriber');
+      } catch (error) {
+        if (!onlyOptionalScreenAudio) throw error;
+        const status = Number(error && error.status || 0);
+        const reason = String((error && (error.code || error.message)) || error || '');
+        const permanentRejection = (status >= 400 && status < 500 && ![404, 408, 425, 429].includes(status)) ||
+          /unsupported|invalid.*track|unknown.*track|not.?supported/i.test(reason);
+        if (permanentRejection) {
+          descriptors.forEach((item) => cfSalaRejectedRemoteScreenAudioPublications.add(realtimeSfuSalaPublicationKey(item)));
+        }
+        console.warn('SFU: falló la suscripción opcional de audio de pantalla; se conservan cámara y vídeo.', error);
+        return descriptors.map((descriptor) => ({ descriptor, errorCode: 'optional_screen_audio_rejected', error: String(error && error.message || error) }));
+      }
       const allocations = realtimeSfuCheckTrackResults(response, descriptors.length, false);
       const successful = [];
       const failures = [];
@@ -9298,11 +9407,12 @@
       descriptors.forEach((descriptor, index) => {
         const allocation = allocations[index];
         if (!allocation || allocation.errorCode || allocation.errorDescription || typeof allocation.mid !== 'string') {
-          failures.push({
-            descriptor,
-            errorCode: allocation && allocation.errorCode ? String(allocation.errorCode) : '',
-            error: (allocation && (allocation.errorDescription || allocation.errorCode)) || 'pista no disponible'
-          });
+          const errorCode = allocation && allocation.errorCode ? String(allocation.errorCode) : '';
+          const errorText = String((allocation && (allocation.errorDescription || allocation.errorCode)) || 'pista no disponible');
+          if (descriptor.trackName === 'screenAudio' && /unsupported|invalid.*track|unknown.*track|not.?supported|bad.?request/i.test(errorCode + ' ' + errorText)) {
+            cfSalaRejectedRemoteScreenAudioPublications.add(realtimeSfuSalaPublicationKey(descriptor));
+          }
+          failures.push({ descriptor, errorCode, error: errorText });
           return;
         }
         const mid = String(allocation.mid);
@@ -9457,15 +9567,38 @@
       // Un participante que llega después se añade a esta conexión. Las cámaras
       // y los audios ya suscritos no se interrumpen ni se vuelven a negociar.
       const additions = descriptors.filter((item) => !cfSalaSubscribedPublications.has(realtimeSfuSalaPublicationKey(item)));
+      const primaryAdditions = additions.filter((item) => item.trackName !== 'screenAudio');
+      const optionalScreenAudioAdditions = additions.filter((item) => item.trackName === 'screenAudio');
       const failures = [];
-      for (let offset = 0; offset < additions.length; offset += 48) {
-        const batch = additions.slice(offset, offset + 48);
+      // Primero se negocian cámaras, micrófonos y vídeo de pantalla. El audio de
+      // pantalla nunca comparte una petición tracks/new con los medios principales.
+      for (let offset = 0; offset < primaryAdditions.length; offset += 48) {
+        const batch = primaryAdditions.slice(offset, offset + 48);
         const batchFailures = await realtimeSfuSalaSuscribirLote(pc, sessionId, batch);
         failures.push(...batchFailures);
       }
+      for (const optionalAudio of optionalScreenAudioAdditions) {
+        if (cfSalaRejectedRemoteScreenAudioPublications.has(realtimeSfuSalaPublicationKey(optionalAudio))) continue;
+        try {
+          const audioFailures = await realtimeSfuSalaSuscribirLote(pc, sessionId, [optionalAudio]);
+          failures.push(...audioFailures);
+        } catch (error) {
+          // Un fallo del medio opcional no debe cerrar el PeerConnection que ya
+          // está recibiendo las cámaras y las pantallas de los participantes.
+          const status = Number(error && error.status || 0);
+          const reason = String((error && (error.code || error.message)) || error || '');
+          const permanentRejection = (status >= 400 && status < 500 && ![404, 408, 425, 429].includes(status)) ||
+            /unsupported|invalid.*track|unknown.*track|not.?supported/i.test(reason);
+          if (permanentRejection) cfSalaRejectedRemoteScreenAudioPublications.add(realtimeSfuSalaPublicationKey(optionalAudio));
+          console.warn('SFU: no se pudo completar el audio de pantalla; se conserva el vídeo remoto.', error);
+          failures.push({ descriptor: optionalAudio, errorCode: 'optional_screen_audio_rejected', error: String(error && error.message || error) });
+          if (pc.signalingState !== 'stable') throw error;
+        }
+      }
 
       if (cfSalaSubscriberPc !== pc || !inRoom) return;
-      if (failures.length && !cfSalaSubscribedPublications.size &&
+      const hasOnlyOptionalAudioFailures = failures.length > 0 && failures.every((item) => item.descriptor && item.descriptor.trackName === 'screenAudio');
+      if (failures.length && !hasOnlyOptionalAudioFailures && !cfSalaSubscribedPublications.size &&
           (pc.connectionState === 'new' || pc.connectionState === 'connecting')) {
         // Si todavía no existe ninguna asignación, se descarta este receptor
         // vacío; para not_found/empty se reintenta pronto, no tras 30 segundos.
