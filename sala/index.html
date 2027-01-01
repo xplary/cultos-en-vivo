@@ -7063,7 +7063,13 @@
         }
 
         tile.classList.remove('layout-hidden', 'camera-portrait-tile');
-        tile.style.setProperty('grid-row', String(row), 'important');
+        // Cuando la última fila contiene una sola tarjeta que se extiende
+        // por las dos columnas laterales, aprovecha también la fila flexible
+        // inferior. Así ocupa el rectángulo disponible sin deformar el vídeo
+        // ni dejar un hueco vacío debajo (solo en escritorio con pantalla).
+        const fillRemainingScreenRow = !mobile && featured.type === 'screen' &&
+          spanColumns > 1 && lastRowCount === 1 && row === rowCount;
+        tile.style.setProperty('grid-row', String(row) + (fillRemainingScreenRow ? ' / -1' : ''), 'important');
         tile.style.setProperty('grid-column', startTrack + ' / span ' + spanTracks, 'important');
         tile.style.setProperty('width', '100%', 'important');
         tile.style.setProperty('height', '100%', 'important');
