@@ -1440,8 +1440,8 @@
       inset: auto !important;
       display: flex !important;
       width: 100% !important;
-      height: 42px !important;
-      min-height: 42px !important;
+      height: 44px !important;
+      min-height: 44px !important;
       padding: 0 14px !important;
       margin: 0 !important;
       background: #0e070a !important;
@@ -2419,31 +2419,22 @@
     header .room-members-nav {
       display: none;
       align-items: center;
-      gap: 9px;
+      gap: 0;
       margin-right: auto;
       pointer-events: none;
+      min-width: 0;
     }
     header.participants-only-header .room-members-nav { display: inline-flex; }
-    header .members-nav-title {
-      color: rgba(255,255,255,.78);
-      font-size: 10px !important;
-      font-weight: 700;
-      letter-spacing: .07em;
-      text-transform: uppercase;
+    header .members-nav-text {
+      color: rgba(255,255,255,.84);
+      font-family: 'Inter', system-ui, sans-serif !important;
+      font-size: 12.5px !important;
+      font-weight: 600;
+      letter-spacing: .005em;
+      line-height: 1.25;
+      text-transform: none !important;
       white-space: nowrap;
-    }
-    header .members-nav-count {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 18px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      color: #322b37;
-      background: #e9dff2;
-      font-size: 10px !important;
-      font-weight: 700;
-      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
     }
     @media (min-width: 769px) {
       /* La etiqueta ya está en el navbar; se deja espacio libre para las tarjetas.
@@ -2747,8 +2738,7 @@
       <span id="connText">Conectando...</span>
     </span>
     <div class="room-members-nav" aria-label="Hermanos conectados">
-      <span class="members-nav-title">Hermanos</span>
-      <span id="navbarMembersCount" class="members-nav-count">0</span>
+      <span id="navbarMembersCount" class="members-nav-text">0 hermanos conectados</span>
     </div>
     <button type="button" id="adminAccessBtn" class="admin-access-btn" title="Administración de la sala" aria-label="Administración de la sala" aria-expanded="false">Admin</button>
   </header>
@@ -4760,7 +4750,7 @@
         delete tileElements[k];
       });
       railCount.textContent = '0';
-      if (navbarMembersCount) navbarMembersCount.textContent = '0';
+      if (navbarMembersCount) navbarMembersCount.textContent = '0 hermanos conectados';
       headerCountText.textContent = '0';
 
       stageVideo.srcObject = null;
@@ -6522,7 +6512,7 @@
       const entries = Object.entries(participantsMap);
       const total = entries.length;
       railCount.textContent = String(total);
-      if (navbarMembersCount) navbarMembersCount.textContent = String(total);
+      if (navbarMembersCount) navbarMembersCount.textContent = total === 1 ? '1 hermano conectado' : total + ' hermanos conectados';
       headerCountText.textContent = String(total);
       const sesionColores = joinedSalaSessionId || salaConfig.sessionId;
       const coloresPastel = calcularColoresPastelParticipantes(participantsMap, sesionColores);
