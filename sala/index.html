@@ -4,6 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Sala de Hermanos - I.E.B Cuerpo de Cristo</title>
+  <!-- Identidad provisional: reemplaza favicon.svg y logo-compartir.png por tu logo definitivo, conservando estos nombres. -->
+  <link rel="icon" type="image/svg+xml" href="../logo.svg">
+  <meta name="theme-color" content="#0e070a">
+  <meta name="description" content="Sala de Hermanos de la I.E.B. Cuerpo de Cristo.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="I.E.B. Cuerpo de Cristo">
+  <meta property="og:title" content="Sala de Hermanos - I.E.B. Cuerpo de Cristo">
+  <meta property="og:description" content="Sala de reunión de los hermanos de la I.E.B. Cuerpo de Cristo.">
+  <!-- Cambia TU-USUARIO y TU-REPOSITORIO por la dirección pública real de GitHub Pages. -->
+  <meta property="og:url" content="https://xplary.github.io/cultos-en-vivo/sala/">
+  <meta property="og:image" content="https://xplary.github.io/cultos-en-vivo/oraciones/logo.png">
+  <meta property="og:image:secure_url" content="https://xplary.github.io/cultos-en-vivo/oraciones/logo.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Sala de Hermanos - I.E.B. Cuerpo de Cristo">
+  <meta name="twitter:description" content="Sala de reunión de los hermanos de la I.E.B. Cuerpo de Cristo.">
+  <meta name="twitter:image" content="https://xplary.github.io/cultos-en-vivo/oraciones/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -5792,18 +5811,9 @@
         // Cuadrícula de escritorio estable: 80% para la presentación y dos
         // columnas laterales. Si hay fijado, se reserva una columna propia.
         // Todas las dimensiones se calculan dentro del área real del rail.
-        // Con una sola persona conectada que comparte pantalla, la tarjeta
-        // lateral aprovecha las dos columnas secundarias. Al entrar otro
-        // participante se restaura automáticamente la cuadrícula habitual.
-        // Esta condición solo se usa en escritorio; el cálculo móvil no cambia.
-        const singleParticipantBesideScreen = !mobile &&
-          featured.type === 'screen' &&
-          entries.length === 1 &&
-          sideItems.length === 1 &&
-          sideItems[0].type === 'participant';
         desktopFractions = hasPinnedBesideScreen
           ? [6.0, 2.0, 1.0, 1.0]
-          : (singleParticipantBesideScreen ? [8.0, 2.0] : [8.0, 1.0, 1.0]);
+          : [8.0, 1.0, 1.0];
         const fractionTotal = desktopFractions.reduce((sum, value) => sum + value, 0);
         const usableWidth = Math.max(1, availableWidth - gap * (desktopFractions.length - 1));
         desktopColumnWidths = desktopFractions.map((value) => usableWidth * value / fractionTotal);
