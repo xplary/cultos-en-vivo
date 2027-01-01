@@ -406,6 +406,59 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* Pantalla breve de ingreso a la sala: independiente del escenario multimedia. */
+    .joining-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(ellipse at 50% 42%, #190d12 0%, #0d080b 56%, #080608 100%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 420ms cubic-bezier(.22,.7,.25,1), visibility 0s linear 420ms;
+    }
+    .joining-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition-delay: 0s;
+    }
+    .joining-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      opacity: .92;
+      transform: translateY(7px) scale(.985);
+      transition: opacity 420ms ease, transform 520ms cubic-bezier(.2,.72,.25,1);
+    }
+    .joining-overlay.visible .joining-content { opacity: 1; transform: translateY(0) scale(1); }
+    .joining-spinner {
+      width: 30px;
+      height: 30px;
+      border: 2px solid rgba(255, 225, 234, .16);
+      border-top-color: #e9a7ba;
+      border-right-color: rgba(233, 167, 186, .55);
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+      filter: drop-shadow(0 0 9px rgba(233, 112, 147, .16));
+    }
+    .joining-title {
+      color: #f4e9ed;
+      font-size: 15px !important;
+      line-height: 1.4;
+      font-weight: 600;
+      letter-spacing: .015em;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .joining-overlay, .joining-content { transition-duration: 1ms !important; }
+      .joining-spinner { animation-duration: 1.8s; }
+    }
+
     .stage-label-pill {
       position: absolute;
       left: 12px;
@@ -2680,6 +2733,13 @@
     </div>
   </div>
 
+  <div id="joiningOverlay" class="joining-overlay" role="status" aria-live="polite" aria-hidden="true">
+    <div class="joining-content">
+      <div class="joining-spinner" aria-hidden="true"></div>
+      <div class="joining-title">Uniéndote...</div>
+    </div>
+  </div>
+
   <header class="participants-only-header" aria-label="Barra superior">
     <!-- Elemento de estado oculto: se conserva para la lógica de conexión, sin mostrar el indicador en el navbar. -->
     <span id="connPill" class="conn-pill" title="Estado de conexión con el escenario" hidden aria-hidden="true">
@@ -2918,6 +2978,7 @@
     // Referencias DOM
     const loginOverlay = document.getElementById('loginOverlay');
     const waitingOverlay = document.getElementById('waitingOverlay');
+    const joiningOverlay = document.getElementById('joiningOverlay');
     const waitHeading = document.getElementById('waitHeading');
     const waitDesc = document.getElementById('waitDesc');
     const waitStatusNote = document.getElementById('waitStatusNote');
@@ -3857,8 +3918,83 @@
       return false;
     }
 
-    // --- PANTALLAS DE INGRESO Y SALA DE ESPERA ---
+    // --- PANTALLAS DE INGRESO, UNION Y SALA DE ESPERA ---
+    let joiningOverlayPending = false;
+    let joinConfirmationAudioContext = null;
+
+    function prepararSonidoConfirmacionIngreso() {
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      try {
+        if (!joinConfirmationAudioContext || joinConfirmationAudioContext.state === 'closed') {
+          joinConfirmationAudioContext = new AudioContextCtor();
+        }
+        if (joinConfirmationAudioContext.state === 'suspended') {
+          joinConfirmationAudioContext.resume().catch(() => {});
+        }
+      } catch (_) { /* El sonido es decorativo; nunca debe impedir el ingreso. */ }
+    }
+
+    function reproducirSonidoConfirmacionIngreso() {
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      let context = joinConfirmationAudioContext;
+      try {
+        if (!context || context.state === 'closed') {
+          context = new AudioContextCtor();
+          joinConfirmationAudioContext = context;
+        }
+        const reproducir = () => {
+          if (context.state !== 'running') return;
+          const now = context.currentTime;
+          // Dos notas breves y suaves, sin utilizar ni modificar el audio de la llamada.
+          [[659.25, 0], [783.99, 0.105]].forEach(([frequency, delay]) => {
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            const startAt = now + delay;
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(frequency, startAt);
+            gain.gain.setValueAtTime(0.0001, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.042, startAt + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.28);
+            oscillator.connect(gain);
+            gain.connect(context.destination);
+            oscillator.start(startAt);
+            oscillator.stop(startAt + 0.30);
+          });
+          window.setTimeout(() => {
+            if (context && context.state !== 'closed') context.close().catch(() => {});
+            if (joinConfirmationAudioContext === context) joinConfirmationAudioContext = null;
+          }, 850);
+        };
+        if (context.state === 'suspended') context.resume().then(reproducir).catch(() => {});
+        else reproducir();
+      } catch (_) { /* La reproducción no afecta el estado de la sala. */ }
+    }
+
+    // Si el navegador abrió la sala automáticamente, el primer gesto del usuario
+    // también habilita el sonido de confirmación sin pedir permisos adicionales.
+    document.addEventListener('pointerdown', prepararSonidoConfirmacionIngreso, { once: true, passive: true });
+    document.addEventListener('keydown', prepararSonidoConfirmacionIngreso, { once: true });
+
+    function mostrarPantallaUniendote() {
+      if (!joiningOverlay) return;
+      joiningOverlayPending = true;
+      joiningOverlay.setAttribute('aria-hidden', 'false');
+      joiningOverlay.classList.add('visible');
+    }
+
+    function ocultarPantallaUniendote(ingresoCorrecto = false) {
+      if (!joiningOverlay) return;
+      const reproducir = !!ingresoCorrecto && joiningOverlayPending;
+      joiningOverlayPending = false;
+      joiningOverlay.classList.remove('visible');
+      joiningOverlay.setAttribute('aria-hidden', 'true');
+      if (reproducir) window.setTimeout(reproducirSonidoConfirmacionIngreso, 120);
+    }
+
     function mostrarPantallaIngreso() {
+      ocultarPantallaUniendote(false);
       waitingOverlay.classList.remove('visible');
       loginOverlay.classList.add('visible');
       loginError.style.display = 'none';
@@ -3867,6 +4003,7 @@
     }
 
     function mostrarPantallaEspera(nota = '') {
+      ocultarPantallaUniendote(false);
       lastWaitNote = nota || '';
       loginOverlay.classList.remove('visible');
       waitingOverlay.classList.add('visible');
@@ -3910,6 +4047,7 @@
         return;
       }
 
+      prepararSonidoConfirmacionIngreso();
       savedRawName = rawName;
       localStorage.setItem('ieb_sala_name', savedRawName);
       exitedManually = false;
@@ -3931,6 +4069,7 @@
     }
 
     function reingresarManual() {
+      prepararSonidoConfirmacionIngreso();
       exitedManually = false;
       kickedFromRoom = false;
       lastWaitNote = '';
@@ -9942,6 +10081,10 @@
         return;
       }
 
+      // La pantalla de unión cubre la interfaz durante la negociación inicial.
+      // No contiene lógica multimedia y se retira al confirmar la presencia en sala.
+      prepararSonidoConfirmacionIngreso();
+      mostrarPantallaUniendote();
       const roomSessionId = salaConfig.sessionId || null;
       try {
         // Se registra primero la pestaña en Durable Objects. El publisher y el
@@ -9949,6 +10092,7 @@
         await meetBackendJoin(formatearNombreHermano(savedRawName), roomSessionId);
       } catch (error) {
         console.error('No se pudo registrar la pestaña en el coordinador de sala:', error);
+        ocultarPantallaUniendote(false);
         mostrarPantallaEspera('No se pudo conectar con el nuevo servidor multimedia. Intenta nuevamente.');
         mostrarToast('Servidor multimedia no disponible: ' + String(error && error.message || error));
         return;
@@ -9958,11 +10102,13 @@
       try {
         result = await entrarSalaHermanosLegacy();
       } catch (error) {
+        ocultarPantallaUniendote(false);
         await meetBackendLeave();
         throw error;
       }
 
       if (!inRoom) {
+        ocultarPantallaUniendote(false);
         await meetBackendLeave();
         return result;
       }
@@ -9973,6 +10119,10 @@
       } catch (error) {
         console.warn('La sala entró, pero el primer estado del coordinador aún no está disponible:', error);
       }
+
+      // La presencia ya está escrita y los listeners están activos: mostrar la sala
+      // con una salida suave y emitir una única confirmación sonora de ingreso.
+      ocultarPantallaUniendote(true);
 
       const publisherPc = cfSalaPublisherPc;
       const publisherState = publisherPc && (publisherPc.connectionState || publisherPc.iceConnectionState);
