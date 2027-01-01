@@ -2417,6 +2417,39 @@
       header .room-members-nav { display: none !important; }
     }
 
+
+
+    /* Fondos de participantes inspirados en el color-sampling de Google Meet.
+       Solo se aplica a tarjetas sin cámara; las transmisiones de video y
+       las pantallas compartidas conservan su aspecto original. */
+    .workspace.participants-only .hermano-tile:not(.cam-live):not(.screen-share-tile) {
+      background-color: var(--tile-strong, #5B0C78) !important;
+      background-image:
+        radial-gradient(
+          ellipse at 50% 42%,
+          color-mix(in srgb, var(--tile-strong, #5B0C78) 78%, #ffffff 22%) 0%,
+          color-mix(in srgb, var(--tile-strong, #5B0C78) 90%, #ffffff 10%) 30%,
+          transparent 76%
+        ),
+        linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--tile-strong, #5B0C78) 94%, #ffffff 6%) 0%,
+          color-mix(in srgb, var(--tile-strong, #5B0C78) 78%, #080808 22%) 100%
+        ) !important;
+    }
+
+    .workspace.participants-only .hermano-tile:not(.cam-live):not(.screen-share-tile) .hermano-avatar {
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--tile-strong, #5B0C78) 78%, #ffffff 22%) 0%,
+        color-mix(in srgb, var(--tile-strong, #5B0C78) 88%, #080808 12%) 100%
+      ) !important;
+      border-color: rgba(255, 255, 255, .48) !important;
+      color: #ffffff !important;
+      box-shadow:
+        0 7px 22px rgba(0, 0, 0, .22),
+        inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+    }
   </style>
 </head>
 <body>
@@ -2920,12 +2953,12 @@
       '#E8E0D3', '#DCEBD9', '#F1DCE0', '#D9E1F5', '#E5E8D1', '#F3E1D2'
     ];
     const COLORES_INTENSOS_HERMANOS = [
-      '#8B430C', '#315C91', '#2E6E4B', '#9A5C18', '#62458E', '#944C42',
-      '#236E78', '#914B78', '#687524', '#435C97', '#945E38', '#2D7164',
-      '#88445D', '#315F7A', '#6E4C91', '#8B7025', '#2C6D6B', '#854D69',
-      '#5E722B', '#4A5F86', '#97513B', '#336B5D', '#77612B', '#65518D',
-      '#8D4E4E', '#356C86', '#71602A', '#68529B', '#8C4A62', '#416B70',
-      '#765833', '#4C6D42', '#915043', '#395F87', '#6B6632', '#875276'
+      '#5B0C78', '#164E1C', '#8F3D00', '#063D83', '#86104E', '#075D70',
+      '#6B4A00', '#4C6509', '#74318A', '#992A24', '#264A96', '#086B54',
+      '#7B3E0E', '#5C2679', '#516D0E', '#A34B00', '#164C62', '#7B245B',
+      '#3E5E96', '#8D3B44', '#165C3B', '#6A4B19', '#432A83', '#0C6670',
+      '#8D5425', '#315C2C', '#7A2C72', '#214B78', '#A13A16', '#3D6A65',
+      '#6C3C14', '#55308D', '#23613E', '#91465E', '#3A5679', '#7C6210'
     ];
 
     function calcularColoresPastelParticipantes(mapa, sessionId, paleta = COLORES_PASTEL_HERMANOS) {
@@ -6182,7 +6215,7 @@
       let cols;
       if (mobile) {
         cols = Math.min(maxCols, count);
-      } else if (count <= 2) {
+      } else if (count <= 3) {
         cols = count;
       } else if (count <= 4) {
         cols = 2;
