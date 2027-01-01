@@ -6596,6 +6596,10 @@
       let desktopRows = 1;
       let desktopFractions = null;
       let desktopColumnWidths = null;
+      // Altura real de cada fila de miniaturas cuando la pantalla compartida
+      // ocupa el escenario principal. Se reutiliza al dimensionar las tarjetas
+      // para impedir que una cámara crezca más que su celda y se monte sobre otra.
+      let desktopScreenThumbRowHeight = null;
       // Número de columnas laterales calculado según las tarjetas secundarias
       // que realmente existen. Evita reservar una columna vacía en escritorio.
       let desktopSideColumns = 0;
@@ -6724,13 +6728,14 @@
         hermanosList.style.setProperty('justify-items', 'stretch', 'important');
         hermanosList.style.setProperty('overflow', 'hidden', 'important');
         if (featured.type === 'screen') {
-          const altoTarjeta = Math.min(
+          desktopScreenThumbRowHeight = Math.max(1, Math.min(
             desktopColumnWidths[desktopColumnWidths.length - 1] * 3 / 4,
             (availableHeight - gap * (rowCount + 1)) / rowCount
-          );
+          ));
           // Mantiene las miniaturas agrupadas al inicio de la columna lateral.
           // La fila flexible restante queda debajo, nunca entre las tarjetas.
-          hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rowCount + ', minmax(0, ' + altoTarjeta.toFixed(1) + 'px)) minmax(0, 1fr)', 'important');
+          // La misma altura se usa más abajo para dimensionar cada tarjeta.
+          hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rowCount + ', minmax(0, ' + desktopScreenThumbRowHeight.toFixed(1) + 'px)) minmax(0, 1fr)', 'important');
         }
       }
 
@@ -6849,16 +6854,35 @@
             .slice(col - 1, col - 1 + spanColumns)
             .reduce((sum, width) => sum + width, gap * (spanColumns - 1));
           const rowCount = Math.max(1, Math.ceil(nonPinnedVisibleCount / sideColumnCount));
-          const cellHeight = Math.max(1, (availableHeight - gap * (rowCount - 1)) / rowCount);
+          // Si hay pantalla destacada, la cuadrícula usa filas de miniaturas
+          // de altura fija y deja el espacio sobrante debajo. No se debe calcular
+          // la tarjeta contra toda la altura del rail: eso la haría desbordarse
+          // de su fila y superponerse a las demás tarjetas.
+          const cellHeight = featured.type === 'screen' && desktopScreenThumbRowHeight
+            ? desktopScreenThumbRowHeight
+            : Math.max(1, (availableHeight - gap * (rowCount - 1)) / rowCount);
           const fitWidth = Math.min(Math.max(1, cellWidth), cellHeight * aspect);
           const fitHeight = Math.min(cellHeight, fitWidth / aspect);
           tile.style.setProperty('grid-column', col + ' / span ' + spanColumns, 'important');
           tile.style.setProperty('grid-row', String(row), 'important');
-          tile.style.setProperty('width', Math.max(1, fitWidth).toFixed(1) + 'px', 'important');
-          tile.style.setProperty('height', Math.max(1, fitHeight).toFixed(1) + 'px', 'important');
-          tile.style.setProperty('aspect-ratio', aspect.toFixed(4), 'important');
-          tile.style.setProperty('align-self', 'center', 'important');
-          tile.style.setProperty('justify-self', 'center', 'important');
+          if (featured.type === 'screen') {
+            // La tarjeta siempre queda contenida en su celda asignada. El video
+            // conserva su proporción con object-fit:contain; el fondo de la
+            // tarjeta ocupa la celda sin invadir filas o columnas vecinas.
+            tile.style.setProperty('width', '100%', 'important');
+            tile.style.setProperty('height', '100%', 'important');
+            tile.style.setProperty('max-width', '100%', 'important');
+            tile.style.setProperty('max-height', '100%', 'important');
+            tile.style.setProperty('aspect-ratio', 'auto', 'important');
+            tile.style.setProperty('align-self', 'stretch', 'important');
+            tile.style.setProperty('justify-self', 'stretch', 'important');
+          } else {
+            tile.style.setProperty('width', Math.max(1, fitWidth).toFixed(1) + 'px', 'important');
+            tile.style.setProperty('height', Math.max(1, fitHeight).toFixed(1) + 'px', 'important');
+            tile.style.setProperty('aspect-ratio', aspect.toFixed(4), 'important');
+            tile.style.setProperty('align-self', 'center', 'important');
+            tile.style.setProperty('justify-self', 'center', 'important');
+          }
         }
       });
 
