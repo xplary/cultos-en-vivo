@@ -3649,6 +3649,8 @@
     }
 
     async function realtimeSfuSalaRepararPrewarmTrasRed() {
+      // El nuevo backend crea sesiones solo después de autenticar la pestaña al entrar.
+      if (meetBackend.enabled) return;
       if (inRoom || !salaConfig.open || !salaConfig.sessionId || !navigator.onLine) return;
       const sessionId = String(salaConfig.sessionId);
       try {
@@ -3735,7 +3737,10 @@
         mediaVersion: myMediaVersion,
         sessionId: sessionIdAtJoin,
         joinedAt: ahora,
-        lastSeen: ahora
+        lastSeen: ahora,
+        // Vincula la presencia visual de Firebase con la identidad multimedia del DO.
+        meetParticipantId: meetBackend.participantId || null,
+        meetClientInstanceId: meetBackend.clientInstanceId || null
       };
       if (publisherPrewarmReady) {
         initialPresence.sfuSessionId = cfSalaPublisherSessionId;
@@ -6613,10 +6618,30 @@
 
 
     // ================================================================
-    // CLOUDFLARE REALTIME SFU — sin Durable Objects.
-    // Firebase conserva presencia/permisos; el Worker protege el App Secret.
+    // CLOUDFLARE REALTIME SFU — coordinado por Durable Objects.
+    // Firebase conserva la presencia visual y los permisos; el DO coordina publicaciones y sesiones.
     // ================================================================
-    const REALTIME_SFU_WORKER = 'https://cuerpo-cristo-sfu.p9092004.workers.dev';
+    // Backend nuevo: Worker + Durable Objects. Verifica esta URL en Cloudflare > Overview.
+    const REALTIME_SFU_WORKER = 'https://cuerpo-cristo-meet-backend.p9092004.workers.dev';
+    const MEET_BACKEND_ROOM_POLL_MS = 3000;
+    const MEET_BACKEND_INTEGRATION_VERSION = 'do-sfu-v1';
+
+    // Identidad y estado multimedia coordinados por el Durable Object de la sala.
+    // El ID visual de Firebase (mySalaId) se conserva para no tocar tarjetas ni controles.
+    const meetBackend = {
+      roomId: null,
+      participantId: null,
+      clientInstanceId: null,
+      token: null,
+      generations: { publisher: null, subscriber: null },
+      roomState: null,
+      heartbeatTimer: null,
+      pollTimer: null,
+      pollRunning: false,
+      joinPromise: null,
+      enabled: true
+    };
+
     const REALTIME_SFU_ICE_FALLBACK = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
     let REALTIME_SFU_ICE = REALTIME_SFU_ICE_FALLBACK;
     let realtimeSfuIceServersPromise = null;
@@ -6637,8 +6662,45 @@
       } catch (_) {}
     }
 
-    async function realtimeSfuRequest(path, method = 'GET', body) {
-      const options = { method, headers: { Accept: 'application/json' } };
+    function meetBackendRoute(operation, role) {
+      if (!meetBackend.enabled || !meetBackend.roomId || !meetBackend.participantId || !meetBackend.token) {
+        throw new Error('La identidad de esta pestaña todavía no está registrada en el backend de la sala.');
+      }
+      if (role !== 'publisher' && role !== 'subscriber') {
+        throw new Error('No se pudo identificar el tipo de sesión SFU.');
+      }
+      const room = encodeURIComponent(meetBackend.roomId);
+      const participant = encodeURIComponent(meetBackend.participantId);
+      // La ruta /new crea la primera generación, por lo que todavía no existe
+      // un número que validar. Las mutaciones posteriores sí exigen generación.
+      if (operation === 'new') {
+        return {
+          path: '/v1/rooms/' + room + '/participants/' + participant + '/sessions/' + role + '/new',
+          generation: null
+        };
+      }
+      const generation = meetBackend.generations[role];
+      if (!Number.isSafeInteger(Number(generation)) || Number(generation) < 1) {
+        throw new Error('La sesión ' + role + ' todavía no tiene una generación válida.');
+      }
+      return {
+        path: '/v1/rooms/' + room + '/participants/' + participant + '/sessions/' + role + '/' + operation,
+        generation: Number(generation)
+      };
+    }
+
+    async function meetBackendFetch(path, method = 'GET', body, authenticated = true) {
+      const options = {
+        method,
+        headers: { Accept: 'application/json' }
+      };
+      if (authenticated) {
+        if (!meetBackend.token || !meetBackend.participantId) {
+          throw new Error('No existe una identidad autenticada para esta pestaña.');
+        }
+        options.headers.Authorization = 'Bearer ' + meetBackend.token;
+        options.headers['X-Participant-ID'] = meetBackend.participantId;
+      }
       if (body !== undefined) {
         options.headers['Content-Type'] = 'application/json';
         options.body = JSON.stringify(body);
@@ -6648,8 +6710,8 @@
       try {
         response = await fetch(REALTIME_SFU_WORKER + path, options);
       } catch (error) {
-        realtimeSfuTrace('Worker request failed', {
-          path: path.replace(/\/sessions\/[^/]+/g, '/sessions/:id'),
+        realtimeSfuTrace('Backend request failed', {
+          path: path.replace(/\/participants\/[A-Za-z0-9_-]+/g, '/participants/:id'),
           durationMs: Math.round(performance.now() - startedAt),
           message: String(error && error.message || error)
         });
@@ -6657,17 +6719,40 @@
       }
       const raw = await response.text();
       let data = {};
-      try { data = raw ? JSON.parse(raw) : {}; } catch (_) { data = { message: raw.slice(0, 300) }; }
-      realtimeSfuTrace('Worker request', {
-        path: path.replace(/\/sessions\/[^/]+/g, '/sessions/:id'),
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch (_) { data = { message: raw.slice(0, 350) }; }
+      realtimeSfuTrace('Backend request', {
+        path: path.replace(/\/participants\/[A-Za-z0-9_-]+/g, '/participants/:id'),
         method,
         status: response.status,
         durationMs: Math.round(performance.now() - startedAt)
       });
       if (!response.ok) {
-        throw new Error(data.message || data.error || ('Worker HTTP ' + response.status));
+        const detail = data.message || data.error || ('Backend HTTP ' + response.status);
+        const error = new Error(detail);
+        error.status = response.status;
+        error.code = data.error || 'backend_http_error';
+        throw error;
       }
       return data;
+    }
+
+    async function realtimeSfuRequest(path, method = 'GET', body, role = null) {
+      // TURN permanece como endpoint del Worker y no requiere identidad de sala.
+      if (path === '/v1/turn/credentials') {
+        return meetBackendFetch(path, method, body, false);
+      }
+
+      const operationMatch = path.match(/^\/v1\/sessions\/[^/]+\/(tracks\/new|renegotiate|tracks\/close|tracks\/update)$/);
+      if (!operationMatch) {
+        throw new Error('Operación SFU no soportada por el coordinador nuevo: ' + path);
+      }
+      const operation = operationMatch[1];
+      const route = meetBackendRoute(operation, role);
+      const payload = body && typeof body === 'object'
+        ? { ...body, generation: route.generation }
+        : { generation: route.generation };
+      return meetBackendFetch(route.path, method, payload, true);
     }
 
     // Las credenciales TURN se generan en el Worker y se reutilizan durante
@@ -6872,13 +6957,187 @@
       });
     }
 
-    async function realtimeSfuCreateSession() {
-      // La Connection API exige /sessions/new sin cuerpo.
-      const data = await realtimeSfuRequest('/v1/sessions/new', 'POST');
-      if (!data || typeof data.sessionId !== 'string' || !data.sessionId) {
-        throw new Error('Cloudflare no devolvió un sessionId válido.');
+    async function meetBackendBuildRoomId(sessionId) {
+      const raw = String(sessionId || '').trim();
+      if (!raw) throw new Error('La sala todavía no tiene un identificador de sesión válido.');
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+      return 'culto_' + hex.slice(0, 40);
+    }
+
+    async function meetBackendJoin(displayName, roomSessionId) {
+      if (meetBackend.joinPromise) return meetBackend.joinPromise;
+      meetBackend.joinPromise = (async () => {
+        meetBackend.roomId = await meetBackendBuildRoomId(roomSessionId);
+        const response = await meetBackendFetch(
+          '/v1/rooms/' + encodeURIComponent(meetBackend.roomId) + '/join',
+          'POST',
+          { displayName: String(displayName || 'Hermano').slice(0, 60) },
+          false
+        );
+        if (!response || !response.ok || !response.participant || !response.participant.participantId ||
+            !response.participant.clientInstanceId || !response.token) {
+          throw new Error('El coordinador no devolvió una identidad completa para esta pestaña.');
+        }
+        meetBackend.participantId = response.participant.participantId;
+        meetBackend.clientInstanceId = response.participant.clientInstanceId;
+        meetBackend.token = response.token;
+        meetBackend.generations = { publisher: null, subscriber: null };
+        meetBackend.roomState = null;
+        realtimeSfuTrace('Durable Object participant joined', {
+          clientInstanceId: meetBackend.clientInstanceId,
+          roomId: meetBackend.roomId
+        });
+        return response;
+      })().catch((error) => {
+        meetBackend.joinPromise = null;
+        meetBackend.roomId = null;
+        meetBackend.participantId = null;
+        meetBackend.clientInstanceId = null;
+        meetBackend.token = null;
+        throw error;
+      });
+      return meetBackend.joinPromise;
+    }
+
+    async function meetBackendCreateSession(role) {
+      if (role !== 'publisher' && role !== 'subscriber') throw new Error('Rol SFU no válido.');
+      const route = meetBackendRoute('new', role);
+      const response = await meetBackendFetch(route.path, 'POST', {}, true);
+      if (!response || !response.sessionId || !Number.isSafeInteger(Number(response.generation))) {
+        throw new Error('El backend no devolvió sessionId/generation para ' + role + '.');
       }
-      return data.sessionId;
+      meetBackend.generations[role] = Number(response.generation);
+      return response.sessionId;
+    }
+
+    async function meetBackendRefreshState() {
+      if (!meetBackend.participantId || !inRoom) return null;
+      const path = '/v1/rooms/' + encodeURIComponent(meetBackend.roomId) + '/state';
+      const response = await meetBackendFetch(path, 'GET', undefined, true);
+      if (!response || !response.ok || !response.room) throw new Error('El coordinador devolvió un estado de sala inválido.');
+      meetBackend.roomState = response.room;
+      return response.room;
+    }
+
+    async function meetBackendHeartbeat() {
+      if (!meetBackend.participantId || !inRoom) return;
+      const path = '/v1/rooms/' + encodeURIComponent(meetBackend.roomId) + '/participants/' +
+        encodeURIComponent(meetBackend.participantId) + '/heartbeat';
+      await meetBackendFetch(path, 'POST', undefined, true);
+    }
+
+    function meetBackendStopTimers() {
+      if (meetBackend.heartbeatTimer) clearInterval(meetBackend.heartbeatTimer);
+      if (meetBackend.pollTimer) clearTimeout(meetBackend.pollTimer);
+      meetBackend.heartbeatTimer = null;
+      meetBackend.pollTimer = null;
+      meetBackend.pollRunning = false;
+    }
+
+    function meetBackendStartTimers() {
+      meetBackendStopTimers();
+      if (!inRoom || !meetBackend.participantId) return;
+      meetBackend.heartbeatTimer = setInterval(() => {
+        meetBackendHeartbeat().catch((error) => {
+          console.warn('Heartbeat del coordinador de sala:', error);
+          realtimeSfuTrace('Durable Object heartbeat failed', { message: String(error && error.message || error) });
+        });
+      }, 25000);
+
+      const poll = async () => {
+        if (!inRoom || !meetBackend.participantId || meetBackend.pollRunning) return;
+        meetBackend.pollRunning = true;
+        try {
+          await meetBackendRefreshState();
+          // Firebase aporta permisos y metadatos visuales; el DO aporta la lista
+          // autoritativa de publicaciones SFU. Se concilian sin reiniciar el PC.
+          conectarLiveKitHermano().catch((error) => {
+            console.warn('No se pudo conciliar el estado SFU del Durable Object:', error);
+          });
+        } catch (error) {
+          console.warn('No se pudo actualizar el estado multimedia de la sala:', error);
+          realtimeSfuTrace('Durable Object state poll failed', { message: String(error && error.message || error) });
+        } finally {
+          meetBackend.pollRunning = false;
+          if (inRoom && meetBackend.participantId) {
+            meetBackend.pollTimer = setTimeout(poll, MEET_BACKEND_ROOM_POLL_MS);
+          }
+        }
+      };
+      poll();
+    }
+
+    async function meetBackendLeave(identity = null) {
+      const snapshot = identity || {
+        roomId: meetBackend.roomId,
+        participantId: meetBackend.participantId,
+        token: meetBackend.token
+      };
+      meetBackendStopTimers();
+      if (!snapshot || !snapshot.roomId || !snapshot.participantId || !snapshot.token) {
+        meetBackend.roomState = null;
+        return;
+      }
+      try {
+        const path = '/v1/rooms/' + encodeURIComponent(snapshot.roomId) + '/participants/' +
+          encodeURIComponent(snapshot.participantId);
+        const options = {
+          method: 'DELETE',
+          headers: {
+            Accept: 'application/json',
+            Authorization: 'Bearer ' + snapshot.token,
+            'X-Participant-ID': snapshot.participantId
+          }
+        };
+        const response = await fetch(REALTIME_SFU_WORKER + path, options);
+        if (!response.ok) throw new Error('Backend HTTP ' + response.status);
+      } catch (error) {
+        console.warn('No se pudo cerrar la identidad del participante; expirará por heartbeat:', error);
+      } finally {
+        if (meetBackend.participantId === snapshot.participantId) {
+          meetBackend.roomId = null;
+          meetBackend.participantId = null;
+          meetBackend.clientInstanceId = null;
+          meetBackend.token = null;
+          meetBackend.generations = { publisher: null, subscriber: null };
+          meetBackend.roomState = null;
+          meetBackend.joinPromise = null;
+        }
+      }
+    }
+
+    function meetBackendFirebaseUidMap() {
+      const result = new Map();
+      Object.entries(participantsMap || {}).forEach(([uid, data]) => {
+        if (data && data.meetClientInstanceId) result.set(String(data.meetClientInstanceId), uid);
+      });
+      return result;
+    }
+
+    async function meetBackendCloseRoleTracks(role, sessionId, mids) {
+      const uniqueMids = Array.from(new Set((mids || []).filter((mid) => mid !== null && mid !== undefined).map(String)));
+      if (!uniqueMids.length || !inRoom || !meetBackend.participantId || !meetBackend.generations[role]) return;
+      try {
+        await realtimeSfuRequest(
+          '/v1/sessions/' + encodeURIComponent(sessionId || 'session') + '/tracks/close',
+          'PUT',
+          { tracks: uniqueMids.map((mid) => ({ mid })), force: true },
+          role
+        );
+      } catch (error) {
+        // El estado SFU puede estar roto ya. No se bloquea el cierre del navegador;
+        // el reemplazo de sesión o el DELETE de participante completará la limpieza.
+        console.warn('No se pudieron cerrar las pistas ' + role + ' antes de liberar el PeerConnection:', error);
+      }
+    }
+
+    async function realtimeSfuCreateSession(role) {
+      const sessionId = await meetBackendCreateSession(role);
+      if (typeof sessionId !== 'string' || !sessionId) {
+        throw new Error('El coordinador no devolvió un sessionId SFU válido.');
+      }
+      return sessionId;
     }
 
     function realtimeSfuCheckTrackResults(data, requestedCount, strict = true) {
@@ -6899,7 +7158,7 @@
       await realtimeSfuWaitIce(pc);
       await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(pc.__sfuSessionId) + '/renegotiate', 'PUT', {
         sessionDescription: { type: 'answer', sdp: pc.localDescription.sdp }
-      });
+      }, pc.__sfuRole || 'subscriber');
     }
 
     // Compatibilidad de interfaz con funciones anteriores; ya no se carga LiveKit.
@@ -7368,6 +7627,11 @@
     async function realtimeSfuSalaClosePublisher(clearFirebase = true) {
       ++cfSalaPublisherRevision;
       const oldPc = cfSalaPublisherPc;
+      const oldSessionId = cfSalaPublisherSessionId;
+      if (oldPc && oldSessionId && inRoom && meetBackend.participantId) {
+        const mids = oldPc.getTransceivers().map((transceiver) => transceiver.mid).filter((mid) => mid !== null && mid !== undefined);
+        await meetBackendCloseRoleTracks('publisher', oldSessionId, mids);
+      }
       if (oldPc && oldPc.__sfuDisconnectTimer) {
         clearTimeout(oldPc.__sfuDisconnectTimer);
         oldPc.__sfuDisconnectTimer = null;
@@ -7429,6 +7693,7 @@
             // Un conjunto prefetched mantiene baja la latencia de la primera oferta
             // sin abrir un número excesivo de sockets TURN.
             pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 1, bundlePolicy: 'max-bundle' });
+            pc.__sfuRole = 'publisher';
             const transceivers = {};
             const senders = { camera: null, microphone: null, screen: null };
             tracks.forEach((item) => {
@@ -7485,7 +7750,7 @@
             await pc.setLocalDescription(offer);
             // Crear la sesión SFU en paralelo con el gathering ICE: ambas tareas
             // son independientes y así se elimina una espera de red consecutiva.
-            const createSessionPromise = realtimeSfuCreateSession();
+            const createSessionPromise = realtimeSfuCreateSession('publisher');
             await realtimeSfuWaitIce(pc);
             sessionId = await createSessionPromise;
             if (lifecycleRevision !== cfSalaPublisherRevision || !contextIsValid()) {
@@ -7501,7 +7766,7 @@
             const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
               sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
               tracks: requestTracks
-            });
+            }, 'publisher');
             realtimeSfuTrace('Publisher tracks allocated', {
               durationMs: Math.round(performance.now() - publisherTracksRequestStartedAt),
               trackCount: requestTracks.length,
@@ -7554,7 +7819,7 @@
               const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
                 sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
                 tracks: requestTracks
-              });
+              }, 'publisher');
               realtimeSfuCheckTrackResults(response, requestTracks.length);
               if (!response.sessionDescription || response.sessionDescription.type !== 'answer') throw new Error('Cloudflare no devolvió la respuesta al agregar el medio.');
               await pc.setRemoteDescription(response.sessionDescription);
@@ -7663,23 +7928,31 @@
     }
 
     function realtimeSfuSalaRemoteList() {
-      if (!inRoom || !joinedSalaSessionId) return [];
+      if (!inRoom || !joinedSalaSessionId || !meetBackend.roomState) return [];
+      const state = meetBackend.roomState;
+      const backendParticipants = Array.isArray(state.participants) ? state.participants : [];
+      const publications = Array.isArray(state.publications) ? state.publications : [];
+      const uidByClientInstance = meetBackendFirebaseUidMap();
+      const participantById = new Map(backendParticipants.map((participant) => [String(participant.participant_id), participant]));
       const result = [];
-      Object.entries(participantsMap || {}).forEach(([uid, data]) => {
-        if (uid === mySalaId || !data || data.kicked) return;
-        if (data.sessionId && data.sessionId !== joinedSalaSessionId) return;
-        if (!data.sfuSessionId || (data.sfuRoomSessionId && data.sfuRoomSessionId !== joinedSalaSessionId)) return;
-        const tracks = data.sfuTracks || {};
-        // Las publicaciones persistentes se suscriben una sola vez. camOn/micOn
-        // controlan la visibilidad y el envío, no la existencia del MID remoto.
-        if (tracks.camera === true || (tracks.camera !== false && data.camOn)) {
-          result.push({ uid, sessionId: data.sfuSessionId, trackName: 'camera', kind: 'video' });
-        }
-        if (tracks.microphone === true || (tracks.microphone !== false && data.micOn)) {
-          result.push({ uid, sessionId: data.sfuSessionId, trackName: 'microphone', kind: 'audio' });
-        }
-        if (data.screenSharing && tracks.screen === true) {
-          result.push({ uid, sessionId: data.sfuSessionId, trackName: 'screen', kind: 'screen' });
+
+      publications.forEach((publication) => {
+        if (!publication || !publication.participantId || !publication.publisherSessionId) return;
+        const backendParticipant = participantById.get(String(publication.participantId));
+        if (!backendParticipant || !backendParticipant.client_instance_id) return;
+        const uid = uidByClientInstance.get(String(backendParticipant.client_instance_id));
+        if (!uid || uid === mySalaId) return;
+
+        const visualParticipant = participantsMap[uid];
+        if (!visualParticipant || visualParticipant.kicked) return;
+        if (visualParticipant.sessionId && visualParticipant.sessionId !== joinedSalaSessionId) return;
+
+        if (publication.trackName === 'camera') {
+          result.push({ uid, sessionId: publication.publisherSessionId, trackName: 'camera', kind: 'video' });
+        } else if (publication.trackName === 'microphone') {
+          result.push({ uid, sessionId: publication.publisherSessionId, trackName: 'microphone', kind: 'audio' });
+        } else if (publication.trackName === 'screen' && visualParticipant.screenSharing) {
+          result.push({ uid, sessionId: publication.publisherSessionId, trackName: 'screen', kind: 'screen' });
         }
       });
       return result.sort((a, b) => (a.uid + a.trackName).localeCompare(b.uid + b.trackName));
@@ -7973,6 +8246,11 @@
       // respuesta HTTP para que no reviva después de salir de la sala.
       ++cfSalaSubscriberRevision;
       const pc = cfSalaSubscriberPc;
+      const oldSessionId = cfSalaSubscriberSessionId;
+      const oldMids = Array.from(cfSalaSubscribedPublications.values()).map((publication) => publication.mid);
+      if (oldSessionId && oldMids.length && inRoom && meetBackend.participantId) {
+        await meetBackendCloseRoleTracks('subscriber', oldSessionId, oldMids);
+      }
       cfSalaSubscriberPc = null;
       cfSalaSubscriberSessionId = null;
       cfSalaSubscriberKey = '';
@@ -8002,6 +8280,7 @@
       if (!inRoom || lifecycleRevision !== cfSalaSubscriberRevision) return null;
 
       const pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 2, bundlePolicy: 'max-bundle' });
+      pc.__sfuRole = 'subscriber';
       pc.__sfuReceivedMids = new Set();
       pc.__sfuReceivedTracks = new Map();
       pc.ontrack = (event) => {
@@ -8065,7 +8344,7 @@
 
       const startedAt = performance.now();
       try {
-        const sessionId = await realtimeSfuCreateSession();
+        const sessionId = await realtimeSfuCreateSession('subscriber');
         if (!inRoom || lifecycleRevision !== cfSalaSubscriberRevision || cfSalaSubscriberPc !== pc) {
           try { pc.close(); } catch (_) {}
           return null;
@@ -8097,7 +8376,7 @@
       if (!descriptors.length) return [];
       const response = await realtimeSfuRequest('/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/new', 'POST', {
         tracks: descriptors.map((item) => ({ location: 'remote', sessionId: item.sessionId, trackName: item.trackName }))
-      });
+      }, 'subscriber');
       const allocations = realtimeSfuCheckTrackResults(response, descriptors.length, false);
       const successful = [];
       const failures = [];
@@ -8148,7 +8427,8 @@
         const response = await realtimeSfuRequest(
           '/v1/sessions/' + encodeURIComponent(sessionId) + '/tracks/close',
           'PUT',
-          { tracks: [{ mid: String(mid) }], force: true }
+          { tracks: [{ mid: String(mid) }], force: true },
+          'subscriber'
         );
         const results = realtimeSfuCheckTrackResults(response, 1, false);
         const result = results[0];
@@ -8418,72 +8698,56 @@
     }
 
     async function entrarSalaHermanos() {
-      // Si el hermano pulsa Volver a entrar inmediatamente después de salir,
-      // espera a que termine de cerrarse el transporte anterior antes de reusarlo.
+      // Espera la limpieza de una entrada anterior antes de crear otra identidad.
       await salaMediaCleanupPromise.catch(() => {});
       if (inRoom) return;
-      const joiningRoomSessionId = salaConfig.sessionId || null;
-      // Si el hermano llega mientras el publicador todavía se está preparando,
-      // la espera ocurre ANTES de registrar su ingreso y de habilitar la cámara.
-      // Cuando la sala ya lleva abierta un tiempo, esta operación devuelve de
-      // inmediato porque el canal sintético ya está conectado.
-      if (salaConfig.open && joiningRoomSessionId) {
-        const isWarm = () => !!(
-          cfSalaPublisherPc && cfSalaPublisherSessionId &&
-          cfSalaPublisherSenders.camera && cfSalaPublisherSenders.camera.track &&
-          cfSalaPublisherSenders.camera.track.readyState === 'live' &&
-          cfSalaPublisherPc.connectionState === 'connected' &&
-          cfSalaPublisherPc.signalingState === 'stable' &&
-          cfSalaPublisherPrewarmRoomSessionId === joiningRoomSessionId
-        );
-        if (!isWarm()) {
-          // Inicia/recupera el prewarm una sola vez; los reintentos quedan a cargo
-          // del ciclo de recuperación para no abrir dos PeerConnections a la vez.
-          realtimeSfuSalaPrewarmPublisher().catch(() => false);
-          if (cfSalaKeepAliveVideoTrack && cfSalaKeepAliveVideoTrack.readyState === 'live') {
-            mostrarPantallaEspera('Preparando la conexión de cámara para entrar...');
-            const warmupStartedAt = performance.now();
-            const warmupDeadline = warmupStartedAt + 35000;
-            while (!isWarm() && Date.now() < warmupDeadline &&
-                   salaConfig.open && salaConfig.sessionId === joiningRoomSessionId) {
-              // Espera en intervalos breves sin bloquear los timers de recuperación.
-              await new Promise((resolve) => setTimeout(resolve, 250));
-              // Si no hay una negociación activa ni un reintento programado,
-              // vuelve a iniciar exactamente una preparación para esta sesión.
-              if (!cfSalaPublisherPc && !cfSalaPublisherDesiredKey &&
-                  !cfSalaPublisherPrewarmRetryTimer && salaConfig.open &&
-                  salaConfig.sessionId === joiningRoomSessionId) {
-                realtimeSfuSalaPrewarmPublisher().catch(() => false);
-              }
-            }
-            realtimeSfuTrace('Join waited for room prewarm', {
-              durationMs: Math.round(performance.now() - warmupStartedAt),
-              ready: isWarm(),
-              timedOut: !isWarm(),
-              roomSessionId: joiningRoomSessionId
-            });
-          }
-        }
-        // Si la sala se cerró o reinició mientras se preparaba el publicador,
-        // no registrar al hermano en la sesión antigua.
-        if (inRoom || !salaConfig.open || salaConfig.sessionId !== joiningRoomSessionId) return;
+      if (!salaConfig.open) {
+        mostrarPantallaEspera('');
+        return;
       }
-      const result = await entrarSalaHermanosLegacy();
-      if (inRoom) {
-        const publisherPc = cfSalaPublisherPc;
-        const publisherState = publisherPc && (publisherPc.connectionState || publisherPc.iceConnectionState);
-        if (!publisherPc || !cfSalaPublisherSessionId || publisherState === 'failed' || publisherState === 'closed') {
-          if (!cfSalaPublisherWarmupRequested) realtimeSfuSalaIniciarWarmupInicial();
-        }
-        // Si ya estaba conectado en espera, anuncia la publicación de cámara
-        // ahora que Firebase tiene el participante. Los demás se suscriben aun
-        // con camOn=false; al encender, replaceTrack entrega video en esa pista.
-        if (publisherPc && cfSalaPublisherSessionId && publisherState === 'connected') {
-          realtimeSfuSalaWritePublication(cfSalaPublisherSessionId).catch(() => {});
-        }
+      if (!savedRawName) {
+        mostrarPantallaIngreso();
+        return;
+      }
+
+      const roomSessionId = salaConfig.sessionId || null;
+      try {
+        // Se registra primero la pestaña en Durable Objects. El publisher y el
+        // subscriber no pueden crear sesiones antes de disponer de esta identidad.
+        await meetBackendJoin(formatearNombreHermano(savedRawName), roomSessionId);
+      } catch (error) {
+        console.error('No se pudo registrar la pestaña en el coordinador de sala:', error);
+        mostrarPantallaEspera('No se pudo conectar con el nuevo servidor multimedia. Intenta nuevamente.');
+        mostrarToast('Servidor multimedia no disponible: ' + String(error && error.message || error));
+        return;
+      }
+
+      let result;
+      try {
+        result = await entrarSalaHermanosLegacy();
+      } catch (error) {
+        await meetBackendLeave();
+        throw error;
+      }
+
+      if (!inRoom) {
+        await meetBackendLeave();
+        return result;
+      }
+
+      meetBackendStartTimers();
+      try {
+        await meetBackendRefreshState();
+      } catch (error) {
+        console.warn('La sala entró, pero el primer estado del coordinador aún no está disponible:', error);
+      }
+
+      const publisherPc = cfSalaPublisherPc;
+      const publisherState = publisherPc && (publisherPc.connectionState || publisherPc.iceConnectionState);
+      if (!publisherPc || !cfSalaPublisherSessionId || publisherState === 'failed' || publisherState === 'closed') {
         sincronizarPistasLiveKitHermano().catch(() => {});
-        conectarLiveKitHermano().catch(() => {});
       }
+      conectarLiveKitHermano().catch(() => {});
       return result;
     }
 
@@ -8699,9 +8963,15 @@
         stageStateGraceKind = '';
         if (stageNodeMissingTimer) { clearTimeout(stageNodeMissingTimer); stageNodeMissingTimer = null; }
         stageLastKnownAdminNode = null;
+        const meetIdentityToClose = {
+          roomId: meetBackend.roomId,
+          participantId: meetBackend.participantId,
+          token: meetBackend.token
+        };
+        meetBackendStopTimers();
         salaMediaCleanupPromise = cerrarLiveKitHermano().catch((error) => {
           console.warn('No se pudo cerrar por completo la conexión anterior:', error);
-        });
+        }).then(() => meetBackendLeave(meetIdentityToClose));
       }
       return result;
     }
