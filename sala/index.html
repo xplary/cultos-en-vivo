@@ -6596,6 +6596,9 @@
       let desktopRows = 1;
       let desktopFractions = null;
       let desktopColumnWidths = null;
+      // Número de columnas laterales calculado según las tarjetas secundarias
+      // que realmente existen. Evita reservar una columna vacía en escritorio.
+      let desktopSideColumns = 0;
       let mobileColumns = mobileLandscape ? 3 : 2;
       let mobileFeatureWidth = 0;
       let mobileFeatureHeight = 0;
@@ -6619,17 +6622,37 @@
         mobileThumbHeight = Math.max(64, Math.min(cardWidth * 5 / 4, (remainingHeight - gap * (mobileRows - 1)) / mobileRows));
         sideCapacity = 6;
       } else {
-        // Cuadrícula de escritorio estable: 80% para la presentación y dos
-        // columnas laterales. Si hay fijado, se reserva una columna propia.
-        // Todas las dimensiones se calculan dentro del área real del rail.
-        desktopFractions = hasPinnedBesideScreen
-          ? [6.0, 2.0, 1.0, 1.0]
-          : [8.0, 1.0, 1.0];
+        // La zona lateral solo reserva las columnas que necesita la página.
+        // Con un solo hermano secundario, este ocupa todo el ancho lateral;
+        // con dos o más, se recupera la cuadrícula de dos columnas.
+        const nonPinnedSideCount = hasPinnedBesideScreen
+          ? sideItems.filter((item) => !(item.type === 'participant' && item.uid === pinnedId)).length
+          : sideItems.length;
+        desktopSideColumns = Math.min(2, Math.max(0, nonPinnedSideCount));
+
+        if (hasPinnedBesideScreen) {
+          // Columna 2: hermano fijado. Las columnas 3 y 4 solo aparecen
+          // cuando hay suficientes tarjetas adicionales para utilizarlas.
+          desktopFractions = desktopSideColumns === 0
+            ? [8.0, 2.0]
+            : desktopSideColumns === 1
+              ? [6.0, 2.0, 2.0]
+              : [6.0, 2.0, 1.0, 1.0];
+        } else {
+          // Sin fijado: una tarjeta lateral recibe el 20%; dos columnas
+          // laterales reciben 10% cada una, manteniendo el 80% del escenario.
+          desktopFractions = desktopSideColumns <= 1
+            ? [8.0, 2.0]
+            : [8.0, 1.0, 1.0];
+        }
+
         const fractionTotal = desktopFractions.reduce((sum, value) => sum + value, 0);
         const usableWidth = Math.max(1, availableWidth - gap * (desktopFractions.length - 1));
         desktopColumnWidths = desktopFractions.map((value) => usableWidth * value / fractionTotal);
-        const sideColumnIndex = hasPinnedBesideScreen ? 2 : 1;
-        const sideCellWidth = Math.max(1, desktopColumnWidths[sideColumnIndex]);
+        // Si solo está el hermano fijado, la segunda columna es la suya;
+        // en los demás casos, la primera columna secundaria sigue igual.
+        const sideColumnIndex = hasPinnedBesideScreen && desktopSideColumns === 0 ? 1 : (hasPinnedBesideScreen ? 2 : 1);
+        const sideCellWidth = Math.max(1, desktopColumnWidths[sideColumnIndex] || desktopColumnWidths[desktopColumnWidths.length - 1]);
         const sideAspects = sideItems
           .filter((item) => !(hasPinnedBesideScreen && item.type === 'participant' && item.uid === pinnedId))
           .map((item) => {
@@ -6643,7 +6666,7 @@
         // No se crea más filas de las que caben realmente. Los restantes
         // participantes pasan a la paginación, no quedan ocultos ni montados.
         desktopRows = Math.max(1, Math.min(6, Math.floor((availableHeight + gap) / (sideCellHeight + gap))));
-        sideCapacity = hasPinnedBesideScreen ? 1 + desktopRows * 2 : desktopRows * 2;
+        sideCapacity = (hasPinnedBesideScreen ? 1 : 0) + desktopRows * desktopSideColumns;
       }
 
       // Fijado persistente en la primera tarjeta secundaria; el resto pagina.
@@ -6692,7 +6715,7 @@
         const nonPinnedVisibleCount = hasPinnedBesideScreen
           ? visibleSideItems.filter((item) => !(item.type === 'participant' && item.uid === pinnedId)).length
           : visibleSideItems.length;
-        const rowCount = Math.max(1, Math.ceil(nonPinnedVisibleCount / 2));
+        const rowCount = Math.max(1, Math.ceil(nonPinnedVisibleCount / Math.max(1, desktopSideColumns)));
         hermanosList.style.setProperty('grid-template-columns', fractions, 'important');
         hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rowCount + ', minmax(0, 1fr))', 'important');
         hermanosList.style.setProperty('grid-auto-rows', 'minmax(0, 1fr)', 'important');
@@ -6813,14 +6836,23 @@
         } else {
           const relativeIndex = otherIndex++;
           const baseColumn = hasPinnedBesideScreen ? 3 : 2;
-          const col = baseColumn + (relativeIndex % 2);
-          const row = Math.floor(relativeIndex / 2) + 1;
-          const cellWidth = Math.max(1, desktopColumnWidths[col - 1]);
-          const rowCount = Math.max(1, Math.ceil((visibleSideItems.length - (hasPinnedBesideScreen ? 1 : 0)) / 2));
+          const sideColumnCount = Math.max(1, desktopSideColumns);
+          const nonPinnedVisibleCount = visibleSideItems.length - (hasPinnedBesideScreen ? 1 : 0);
+          const row = Math.floor(relativeIndex / sideColumnCount) + 1;
+          const col = baseColumn + (relativeIndex % sideColumnCount);
+          const rowStartIndex = (row - 1) * sideColumnCount;
+          const itemsInThisRow = Math.min(sideColumnCount, Math.max(0, nonPinnedVisibleCount - rowStartIndex));
+          // Si la última fila solo tiene un hermano, esa tarjeta abarca el
+          // ancho de las columnas laterales libres en vez de dejar un hueco.
+          const spanColumns = sideColumnCount > 1 && itemsInThisRow === 1 ? sideColumnCount : 1;
+          const cellWidth = desktopColumnWidths
+            .slice(col - 1, col - 1 + spanColumns)
+            .reduce((sum, width) => sum + width, gap * (spanColumns - 1));
+          const rowCount = Math.max(1, Math.ceil(nonPinnedVisibleCount / sideColumnCount));
           const cellHeight = Math.max(1, (availableHeight - gap * (rowCount - 1)) / rowCount);
-          const fitWidth = Math.min(cellWidth, cellHeight * aspect);
+          const fitWidth = Math.min(Math.max(1, cellWidth), cellHeight * aspect);
           const fitHeight = Math.min(cellHeight, fitWidth / aspect);
-          tile.style.setProperty('grid-column', String(col), 'important');
+          tile.style.setProperty('grid-column', col + ' / span ' + spanColumns, 'important');
           tile.style.setProperty('grid-row', String(row), 'important');
           tile.style.setProperty('width', Math.max(1, fitWidth).toFixed(1) + 'px', 'important');
           tile.style.setProperty('height', Math.max(1, fitHeight).toFixed(1) + 'px', 'important');
