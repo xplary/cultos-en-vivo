@@ -5792,9 +5792,18 @@
         // Cuadrícula de escritorio estable: 80% para la presentación y dos
         // columnas laterales. Si hay fijado, se reserva una columna propia.
         // Todas las dimensiones se calculan dentro del área real del rail.
+        // Con una sola persona conectada que comparte pantalla, la tarjeta
+        // lateral aprovecha las dos columnas secundarias. Al entrar otro
+        // participante se restaura automáticamente la cuadrícula habitual.
+        // Esta condición solo se usa en escritorio; el cálculo móvil no cambia.
+        const singleParticipantBesideScreen = !mobile &&
+          featured.type === 'screen' &&
+          entries.length === 1 &&
+          sideItems.length === 1 &&
+          sideItems[0].type === 'participant';
         desktopFractions = hasPinnedBesideScreen
           ? [6.0, 2.0, 1.0, 1.0]
-          : [8.0, 1.0, 1.0];
+          : (singleParticipantBesideScreen ? [8.0, 2.0] : [8.0, 1.0, 1.0]);
         const fractionTotal = desktopFractions.reduce((sum, value) => sum + value, 0);
         const usableWidth = Math.max(1, availableWidth - gap * (desktopFractions.length - 1));
         desktopColumnWidths = desktopFractions.map((value) => usableWidth * value / fractionTotal);
