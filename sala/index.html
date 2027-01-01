@@ -3717,7 +3717,9 @@
     }
 
     function puedoCompartirPantalla() {
-      return !!salaConfig.allowScreenShare && myOverrides.allowScreenShare !== false;
+      // El bloqueo global afecta a los hermanos, pero nunca al administrador
+      // autenticado en este navegador. Se conserva el bloqueo individual.
+      return (salaAdminActive || !!salaConfig.allowScreenShare) && myOverrides.allowScreenShare !== false;
     }
 
     function esDispositivoMovilParaCompartir() {
