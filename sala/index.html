@@ -1174,9 +1174,9 @@
     .workspace.participants-only .hermano-tile:not(.cam-live) .hermano-avatar {
       width: clamp(54px, 8vw, 92px);
       height: clamp(54px, 8vw, 92px);
-      background: rgba(255,255,255,.48);
+      background: color-mix(in srgb, var(--tile-strong, #8B430C) 72%, #ff941c 28%);
       border: 1px solid rgba(255,255,255,.64);
-      color: rgba(35, 31, 42, .88);
+      color: #ffffff;
       font-size: clamp(18px, 2.5vw, 30px) !important;
       box-shadow: 0 4px 18px rgba(50,40,60,.08);
     }
@@ -2293,15 +2293,15 @@
       aspect-ratio: auto !important;
       background: linear-gradient(
         145deg,
-        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 78%, #f7f3f5 22%) 0%,
-        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 68%, #8f7c86 32%) 100%
+        color-mix(in srgb, var(--tile-strong, #8B430C) 92%, #f0a04b 8%) 0%,
+        color-mix(in srgb, var(--tile-strong, #8B430C) 86%, #1d1008 14%) 100%
       ) !important;
     }
     .workspace.participants-only .hermanos-list > .hermano-tile.camera-portrait-tile {
       background: linear-gradient(
         145deg,
-        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 78%, #f7f3f5 22%) 0%,
-        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 68%, #8f7c86 32%) 100%
+        color-mix(in srgb, var(--tile-strong, #8B430C) 92%, #f0a04b 8%) 0%,
+        color-mix(in srgb, var(--tile-strong, #8B430C) 86%, #1d1008 14%) 100%
       ) !important;
       aspect-ratio: auto !important;
     }
@@ -2317,8 +2317,8 @@
     .workspace.participants-only .hermano-tile:not(.cam-live) {
       background: linear-gradient(
         145deg,
-        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 78%, #f7f3f5 22%) 0%,
-        color-mix(in srgb, var(--tile-pastel, #d9e2dc) 68%, #8f7c86 32%) 100%
+        color-mix(in srgb, var(--tile-strong, #8B430C) 92%, #f0a04b 8%) 0%,
+        color-mix(in srgb, var(--tile-strong, #8B430C) 86%, #1d1008 14%) 100%
       ) !important;
     }
 
@@ -2330,8 +2330,8 @@
       .workspace.participants-only .hermanos-list.meet-spotlight > .meet-pinned-side-tile {
         background: linear-gradient(
           145deg,
-          color-mix(in srgb, var(--tile-pastel, #d9e2dc) 78%, #f7f3f5 22%) 0%,
-          color-mix(in srgb, var(--tile-pastel, #d9e2dc) 68%, #8f7c86 32%) 100%
+          color-mix(in srgb, var(--tile-strong, #8B430C) 92%, #f0a04b 8%) 0%,
+          color-mix(in srgb, var(--tile-strong, #8B430C) 86%, #1d1008 14%) 100%
         ) !important;
       }
       .workspace.participants-only .hermanos-list.meet-spotlight > .meet-featured-tile:not(.screen-share-tile) video,
@@ -2359,6 +2359,62 @@
         object-position: center center !important;
         background: #050505 !important;
       }
+    }
+
+
+    /* Contador de hermanos en la barra transparente cuando no hay escenario principal. */
+    header .room-members-nav {
+      display: none;
+      align-items: center;
+      gap: 9px;
+      margin-right: auto;
+      pointer-events: none;
+    }
+    header.participants-only-header .room-members-nav { display: inline-flex; }
+    header .members-nav-title {
+      color: rgba(255,255,255,.78);
+      font-size: 10px !important;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    header .members-nav-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #322b37;
+      background: #e9dff2;
+      font-size: 10px !important;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    @media (min-width: 769px) {
+      /* La etiqueta ya está en el navbar; se deja espacio libre para las tarjetas.
+         Los controles de paginación permanecen disponibles en la esquina superior derecha. */
+      .workspace.participants-only #hermanosRail > .rail-header {
+        position: absolute !important;
+        top: 14px !important;
+        left: 20px !important;
+        right: 20px !important;
+        height: 0 !important;
+        padding: 0 !important;
+        justify-content: flex-end !important;
+        z-index: 5 !important;
+      }
+      .workspace.participants-only #hermanosRail > .rail-header .rail-heading-group {
+        display: none !important;
+      }
+      .workspace.participants-only #hermanosRail > .rail-header .rail-page-controls {
+        margin-left: auto !important;
+        pointer-events: auto !important;
+      }
+    }
+    @media (max-width: 768px) {
+      header .room-members-nav { display: none !important; }
     }
 
   </style>
@@ -2404,6 +2460,10 @@
       <span class="conn-dot"></span>
       <span id="connText">Conectando...</span>
     </span>
+    <div class="room-members-nav" aria-label="Hermanos conectados">
+      <span class="members-nav-title">Hermanos</span>
+      <span id="navbarMembersCount" class="members-nav-count">0</span>
+    </div>
   </header>
 
   <div class="workspace">
@@ -2711,6 +2771,8 @@
     const hermanosRail = document.getElementById('hermanosRail');
     const hermanosList = document.getElementById('hermanosList');
     const railCount = document.getElementById('railCount');
+    const navbarMembersCount = document.getElementById('navbarMembersCount');
+    const roomTopBar = document.querySelector('header[aria-label="Barra superior"]');
     const headerCountText = document.getElementById('headerCountText');
     const railToggleBtn = document.getElementById('railToggleBtn');
     const railPageControls = document.getElementById('railPageControls');
@@ -2857,8 +2919,16 @@
       '#F4D8C9', '#D4E6E1', '#E8E4C8', '#DFD9F4', '#F5E0E5', '#D7E6EA',
       '#E8E0D3', '#DCEBD9', '#F1DCE0', '#D9E1F5', '#E5E8D1', '#F3E1D2'
     ];
+    const COLORES_INTENSOS_HERMANOS = [
+      '#8B430C', '#315C91', '#2E6E4B', '#9A5C18', '#62458E', '#944C42',
+      '#236E78', '#914B78', '#687524', '#435C97', '#945E38', '#2D7164',
+      '#88445D', '#315F7A', '#6E4C91', '#8B7025', '#2C6D6B', '#854D69',
+      '#5E722B', '#4A5F86', '#97513B', '#336B5D', '#77612B', '#65518D',
+      '#8D4E4E', '#356C86', '#71602A', '#68529B', '#8C4A62', '#416B70',
+      '#765833', '#4C6D42', '#915043', '#395F87', '#6B6632', '#875276'
+    ];
 
-    function calcularColoresPastelParticipantes(mapa, sessionId) {
+    function calcularColoresPastelParticipantes(mapa, sessionId, paleta = COLORES_PASTEL_HERMANOS) {
       const ids = Object.keys(mapa || {}).sort((a, b) => {
         const ta = Number((mapa[a] && mapa[a].joinedAt) || 0);
         const tb = Number((mapa[b] && mapa[b].joinedAt) || 0);
@@ -2870,7 +2940,7 @@
         seed ^= seedText.charCodeAt(i);
         seed = Math.imul(seed, 16777619) >>> 0;
       }
-      const colores = COLORES_PASTEL_HERMANOS.slice();
+      const colores = paleta.slice();
       let state = seed >>> 0;
       const random = () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -2886,7 +2956,9 @@
           result[uid] = colores[index];
         } else {
           const hue = ((seed % 360) + index * 137.508) % 360;
-          result[uid] = `hsl(${hue.toFixed(1)} 62% 84%)`;
+          result[uid] = paleta === COLORES_INTENSOS_HERMANOS
+            ? `hsl(${hue.toFixed(1)} 66% 38%)`
+            : `hsl(${hue.toFixed(1)} 62% 84%)`;
         }
       });
       return result;
@@ -3867,6 +3939,7 @@
       limpiarEscuchaEventosSalidaSesion();
       Object.keys(salaSeenReactionIds).forEach((uid) => delete salaSeenReactionIds[uid]);
       if (workspace) workspace.classList.remove('participants-only');
+      if (roomTopBar) roomTopBar.classList.remove('participants-only-header');
       hermanosList.classList.remove('single-participant');
 
       if (db) {
@@ -3898,6 +3971,7 @@
         delete tileElements[k];
       });
       railCount.textContent = '0';
+      if (navbarMembersCount) navbarMembersCount.textContent = '0';
       headerCountText.textContent = '0';
 
       stageVideo.srcObject = null;
@@ -4329,6 +4403,7 @@
       const vistaDestacadaHermano = hayFijadoLocal || hayPantallaHermano;
       const modoGrid = !!(inRoom && (sinAdmin || vistaDestacadaHermano));
       workspace.classList.toggle('participants-only', modoGrid);
+      if (roomTopBar) roomTopBar.classList.toggle('participants-only-header', modoGrid);
       if (modoGrid) {
         stageWaitOverlay.classList.add('hidden');
         actualizarEstadoConexionUI(true, vistaDestacadaHermano && !sinAdmin ? 'Vista destacada' : 'Sala activa');
@@ -5581,8 +5656,11 @@
       const entries = Object.entries(participantsMap);
       const total = entries.length;
       railCount.textContent = String(total);
+      if (navbarMembersCount) navbarMembersCount.textContent = String(total);
       headerCountText.textContent = String(total);
-      const coloresPastel = calcularColoresPastelParticipantes(participantsMap, joinedSalaSessionId || salaConfig.sessionId);
+      const sesionColores = joinedSalaSessionId || salaConfig.sessionId;
+      const coloresPastel = calcularColoresPastelParticipantes(participantsMap, sesionColores);
+      const coloresIntensos = calcularColoresPastelParticipantes(participantsMap, sesionColores, COLORES_INTENSOS_HERMANOS);
       hermanosList.classList.toggle('single-participant', !!(workspace && workspace.classList.contains('participants-only') && total === 1));
 
       Object.keys(tileElements).forEach((uid) => {
@@ -5610,6 +5688,7 @@
         let obj = tileElements[uid];
         if (!obj) obj = crearElementoTile(uid, isSelf);
         if (coloresPastel[uid]) obj.tile.style.setProperty('--tile-pastel', coloresPastel[uid]);
+        if (coloresIntensos[uid]) obj.tile.style.setProperty('--tile-strong', coloresIntensos[uid]);
 
         if (isSelf) {
           actualizarMiCuadroLocal();
@@ -6118,9 +6197,12 @@
       // Doblamos el número de tracks para centrar la última fila cuando queda
       // una tarjeta o repartirla en mitades cuando quedan dos. Así el collage
       // utiliza el área disponible sin dejar huecos grandes ni superponer tiles.
-      const gridTracks = cols * 2;
+      const singleDesktopParticipant = !mobile && visibleIds.length === 1 && entries.length === 1;
+      const gridTracks = singleDesktopParticipant ? 1 : cols * 2;
       hermanosList.style.setProperty('display', 'grid', 'important');
-      hermanosList.style.setProperty('grid-template-columns', 'repeat(' + gridTracks + ', minmax(0, 1fr))', 'important');
+      hermanosList.style.setProperty('grid-template-columns', singleDesktopParticipant
+        ? 'minmax(0, 1fr)'
+        : 'repeat(' + gridTracks + ', minmax(0, 1fr))', 'important');
       hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rows + ', minmax(0, 1fr))', 'important');
       hermanosList.style.setProperty('grid-auto-rows', 'minmax(0, 1fr)', 'important');
       hermanosList.style.setProperty('grid-auto-flow', 'row', 'important');
@@ -6162,6 +6244,22 @@
         const obj = tileElements[uid];
         if (!obj || !obj.tile) return;
         const tile = obj.tile;
+        if (singleDesktopParticipant) {
+          const tileWidth = Math.min(availableWidth * 0.76, availableHeight * (16 / 9));
+          const tileHeight = tileWidth * 9 / 16;
+          tile.style.setProperty('grid-row', '1', 'important');
+          tile.style.setProperty('grid-column', '1', 'important');
+          tile.style.setProperty('width', tileWidth.toFixed(1) + 'px', 'important');
+          tile.style.setProperty('height', tileHeight.toFixed(1) + 'px', 'important');
+          tile.style.setProperty('min-width', '0', 'important');
+          tile.style.setProperty('min-height', '0', 'important');
+          tile.style.setProperty('max-width', '100%', 'important');
+          tile.style.setProperty('max-height', '100%', 'important');
+          tile.style.setProperty('aspect-ratio', '16 / 9', 'important');
+          tile.style.setProperty('justify-self', 'center', 'important');
+          tile.style.setProperty('align-self', 'center', 'important');
+          return;
+        }
         const row = Math.floor(index / cols) + 1;
         const colInRow = index % cols;
         let startTrack = colInRow * 2 + 1;
