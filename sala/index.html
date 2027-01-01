@@ -2680,7 +2680,7 @@
     </div>
   </div>
 
-  <header aria-label="Barra superior">
+  <header class="participants-only-header" aria-label="Barra superior">
     <!-- Elemento de estado oculto: se conserva para la lógica de conexión, sin mostrar el indicador en el navbar. -->
     <span id="connPill" class="conn-pill" title="Estado de conexión con el escenario" hidden aria-hidden="true">
       <span class="conn-dot"></span>
@@ -2722,7 +2722,7 @@
     </div>
   </section>
 
-  <div class="workspace">
+  <div class="workspace participants-only">
     <!-- Escenario Principal: transmisión de administradores (arriba en celular, izquierda en PC) -->
     <section class="stage-column">
       <div class="stage-wrap">
@@ -4585,8 +4585,8 @@
 
       limpiarEscuchaEventosSalidaSesion();
       Object.keys(salaSeenReactionIds).forEach((uid) => delete salaSeenReactionIds[uid]);
-      if (workspace) workspace.classList.remove('participants-only');
-      if (roomTopBar) roomTopBar.classList.remove('participants-only-header');
+      if (workspace) workspace.classList.add('participants-only');
+      if (roomTopBar) roomTopBar.classList.add('participants-only-header');
       hermanosList.classList.remove('single-participant');
 
       if (db) {
