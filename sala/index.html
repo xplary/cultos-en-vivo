@@ -8006,6 +8006,27 @@
       return tracks;
     }
 
+    function realtimeSfuSalaProgramarReintentoAudioPantalla(track, delayMs = 2600) {
+      if (!track || track.readyState !== 'live' || !inRoom) return;
+      const exponentialDelay = Math.min(2600 * Math.pow(2, Math.min(cfSalaLocalScreenAudioRetryCount, 3)), 20800);
+      const retryDelay = Math.max(delayMs, exponentialDelay);
+      cfSalaLocalScreenAudioRetryCount = Math.min(cfSalaLocalScreenAudioRetryCount + 1, 4);
+      cfSalaLocalScreenAudioRetryAt.set(track.id, Date.now() + retryDelay);
+      if (cfSalaLocalScreenAudioRetryTimer) clearTimeout(cfSalaLocalScreenAudioRetryTimer);
+      cfSalaLocalScreenAudioRetryTimer = setTimeout(() => {
+        cfSalaLocalScreenAudioRetryTimer = null;
+        if (!inRoom || localScreenAudioTrack !== track || track.readyState !== 'live') {
+          cfSalaLocalScreenAudioRetryAt.delete(track.id);
+          return;
+        }
+        cfSalaLocalScreenAudioRetryAt.delete(track.id);
+        cfSalaPublisherDesiredKey = null;
+        sincronizarPistasLiveKitHermano().catch((error) => {
+          console.warn('No se pudo reintentar el audio de pantalla:', error);
+        });
+      }, retryDelay);
+    }
+
     async function realtimeSfuSalaPublicarAudioPantallaOpcional(pc, sessionId, item, contextIsValid) {
       const track = item && item.track;
       if (!pc || !sessionId || !track || track.readyState !== 'live' ||
@@ -8016,7 +8037,7 @@
       try {
         if (pc.signalingState !== 'stable') throw new Error('La sesión SFU no está lista para agregar audio de pantalla.');
         transceiver = pc.addTransceiver(track, { direction: 'sendonly' });
-        realtimeSfuSalaPriorizarSenderAudio(transceiver.sender);
+        realtimeSfuSalaPriorizarSenderAudio(transceiver.sender, 96000);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         await realtimeSfuWaitIce(pc);
@@ -8035,7 +8056,7 @@
         );
         const allocations = realtimeSfuCheckTrackResults(response, 1, false);
         const allocation = allocations[0];
-        const allocationFailed = !allocation || allocation.errorCode || allocation.errorDescription;
+        const allocationFailed = !allocation || allocation.errorCode || allocation.errorDescription || typeof allocation.mid !== 'string';
         if (!response.sessionDescription || response.sessionDescription.type !== 'answer') {
           throw new Error('El Worker no aceptó la negociación opcional del audio de pantalla.');
         }
@@ -8052,12 +8073,26 @@
         if (cfSalaPublisherPc !== pc || cfSalaPublisherSessionId !== sessionId) return false;
 
         cfSalaPublisherSenders.screenAudio = transceiver.sender;
+        cfSalaLocalScreenAudioRetryCount = 0;
+        cfSalaLocalScreenAudioRetryAt.delete(track.id);
         realtimeSfuTrace('Optional screen audio published', { mid: String(transceiver.mid) });
         return true;
       } catch (error) {
         // Si el endpoint no admite screenAudio, se revierte solo el intento
         // opcional. No se cierra ni se reinicia la sesión que transporta vídeo.
-        if (track && track.id) cfSalaRejectedLocalScreenAudioTracks.add(track.id);
+        const status = Number(error && error.status || 0);
+        const errorCode = String((error && (error.code || error.errorCode)) || '');
+        const errorText = String((error && (error.message || error.errorDescription)) || error || '');
+        const explicitlyUnsupported = /unsupported|invalid.*track|unknown.*track|not.?supported|bad.?request/i.test(errorCode + ' ' + errorText);
+        const definitiveClientRejection = [400, 422].includes(status) && ![408, 409, 425, 429].includes(status);
+        if (track && track.id && (explicitlyUnsupported || definitiveClientRejection)) {
+          cfSalaRejectedLocalScreenAudioTracks.add(track.id);
+          cfSalaLocalScreenAudioRetryAt.delete(track.id);
+        } else {
+          // Errores de red, sesión aún no lista, rate limit o conflicto son
+          // transitorios: no se pierde definitivamente el audio de esta pantalla.
+          realtimeSfuSalaProgramarReintentoAudioPantalla(track, status === 429 ? 4200 : 2600);
+        }
         try {
           if (pc.signalingState === 'have-local-offer') {
             await pc.setLocalDescription({ type: 'rollback' });
@@ -8133,6 +8168,11 @@
     // tumbar las publicaciones principales de cámara, micrófono o pantalla.
     const cfSalaRejectedLocalScreenAudioTracks = new Set();
     const cfSalaRejectedRemoteScreenAudioPublications = new Set();
+    // Errores transitorios de audio de pantalla no se consideran incompatibilidad
+    // permanente: se deja una pausa breve y se vuelve a intentar sin rehacer vídeo.
+    const cfSalaLocalScreenAudioRetryAt = new Map();
+    let cfSalaLocalScreenAudioRetryTimer = null;
+    let cfSalaLocalScreenAudioRetryCount = 0;
     // Procesador de voz para la publicación SFU: filtro pasa-altos suave,
     // compresión de rango dinámico, ganancia de compensación y limitador.
     let cfSalaAudioContext = null;
@@ -8422,7 +8462,8 @@
         tracks.push({ kind: 'video', track: localScreenTrack, trackName: 'screen' });
       }
       if (localScreenAudioTrack && localScreenAudioTrack.readyState === 'live' &&
-          !cfSalaRejectedLocalScreenAudioTracks.has(localScreenAudioTrack.id)) {
+          !cfSalaRejectedLocalScreenAudioTracks.has(localScreenAudioTrack.id) &&
+          Date.now() >= (cfSalaLocalScreenAudioRetryAt.get(localScreenAudioTrack.id) || 0)) {
         tracks.push({ kind: 'audio', track: localScreenAudioTrack, trackName: 'screenAudio' });
       }
       return tracks;
@@ -8453,16 +8494,54 @@
       return tracks.map((item) => item.trackName + ':' + item.track.id).sort().join('|');
     }
 
-    function realtimeSfuSalaPriorizarSenderAudio(sender) {
+    function realtimeSfuSalaPriorizarSenderAudio(sender, maxBitrate = 64000) {
       if (!sender || !sender.track || sender.track.kind !== 'audio' || typeof sender.getParameters !== 'function') return;
       try {
         const parameters = sender.getParameters();
         if (!parameters.encodings || !parameters.encodings.length) parameters.encodings = [{}];
-        parameters.encodings[0].maxBitrate = 64000;
-        parameters.encodings[0].priority = 'high';
+        // El micrófono conserva el límite original que daba buen resultado.
+        // El audio de pantalla puede usar 96 kbps porque puede contener música o vídeo.
+        parameters.encodings.forEach((encoding) => {
+          encoding.maxBitrate = maxBitrate;
+          encoding.priority = 'high';
+        });
         const updated = sender.setParameters(parameters);
         if (updated && typeof updated.catch === 'function') updated.catch(() => {});
       } catch (_) {}
+    }
+
+    async function realtimeSfuSalaLimitarSenderVideo(sender, trackName = 'camera') {
+      if (!sender || !sender.track || sender.track.kind !== 'video' || typeof sender.getParameters !== 'function') return false;
+      const isScreen = trackName === 'screen';
+      try {
+        const parameters = sender.getParameters();
+        if (!Array.isArray(parameters.encodings) || !parameters.encodings.length) parameters.encodings = [{}];
+        parameters.encodings.forEach((encoding) => {
+          // El vídeo de pantalla recibe un tope moderado para no saturar el
+          // uplink; cámara y micrófono conservan prioridad para la conversación.
+          encoding.maxBitrate = isScreen ? 750000 : 420000;
+          encoding.maxFramerate = isScreen ? 12 : 18;
+          encoding.priority = isScreen ? 'medium' : 'high';
+        });
+        // En pantalla se conserva resolución y se reducen fotogramas ante congestión;
+        // la cámara usa adaptación equilibrada para no sacrificarla innecesariamente.
+        try { parameters.degradationPreference = isScreen ? 'maintain-resolution' : 'balanced'; } catch (_) {}
+        await sender.setParameters(parameters);
+        realtimeSfuTrace('Video sender bandwidth policy applied', {
+          trackName,
+          maxBitrate: isScreen ? 750000 : 420000,
+          maxFramerate: isScreen ? 12 : 18
+        });
+        return true;
+      } catch (error) {
+        // Los límites son una optimización progresiva; un navegador que no los
+        // admita sigue enviando el medio con el control automático de WebRTC.
+        realtimeSfuTrace('Video sender bandwidth policy unavailable', {
+          trackName,
+          message: String(error && error.message || error)
+        });
+        return false;
+      }
     }
 
     // Solicita un keyframe al encoder después de sustituir la pista negra por
@@ -8731,6 +8810,11 @@
             });
             const publisherConnectStartedAt = performance.now();
             await realtimeSfuWaitConnected(pc, 30000);
+            for (const [trackName, transceiver] of Object.entries(transceivers)) {
+              if (transceiver && transceiver.sender && transceiver.sender.track && transceiver.sender.track.kind === 'video') {
+                await realtimeSfuSalaLimitarSenderVideo(transceiver.sender, trackName);
+              }
+            }
             realtimeSfuTrace('Publisher connected', {
               iceState: pc.iceConnectionState,
               connectionState: pc.connectionState,
@@ -8778,6 +8862,11 @@
               Object.entries(addedTransceivers).forEach(([trackName, transceiver]) => {
                 cfSalaPublisherSenders[trackName] = transceiver.sender;
               });
+              for (const [trackName, transceiver] of Object.entries(addedTransceivers)) {
+                if (transceiver && transceiver.sender && transceiver.sender.track && transceiver.sender.track.kind === 'video') {
+                  await realtimeSfuSalaLimitarSenderVideo(transceiver.sender, trackName);
+                }
+              }
             }
           }
 
@@ -8885,8 +8974,8 @@
     }
 
     function realtimeSfuSalaRemoteList() {
-      if (!inRoom || !joinedSalaSessionId || !meetBackend.roomState) return [];
-      const state = meetBackend.roomState;
+      if (!inRoom || !joinedSalaSessionId) return [];
+      const state = meetBackend.roomState || {};
       const backendParticipants = Array.isArray(state.participants) ? state.participants : [];
       const publications = Array.isArray(state.publications) ? state.publications : [];
       const uidByClientInstance = meetBackendFirebaseUidMap();
@@ -8916,6 +9005,33 @@
           if (!cfSalaRejectedRemoteScreenAudioPublications.has(realtimeSfuSalaPublicationKey(audioDescriptor))) {
             result.push(audioDescriptor);
           }
+        }
+      });
+
+      // screenAudio puede estar publicado correctamente en Cloudflare y ya
+      // anunciado por Firebase antes de que el listado del Durable Object lo
+      // incluya. Para esta pista opcional se usa el sessionId ya publicado por
+      // el emisor; cámara/micrófono/pantalla mantienen el descubrimiento normal.
+      const screenAudioKeys = new Set(result.filter((item) => item.trackName === 'screenAudio')
+        .map((item) => realtimeSfuSalaPublicationKey(item)));
+      Object.entries(participantsMap || {}).forEach(([uid, participant]) => {
+        if (!uid || uid === mySalaId || !participant || participant.kicked || !participant.screenSharing) return;
+        if (participant.sessionId !== joinedSalaSessionId || !participant.sfuSessionId ||
+            participant.sfuTracks?.screenAudio !== true) return;
+        const roomSessionMatches = participant.sfuRoomSessionId
+          ? participant.sfuRoomSessionId === joinedSalaSessionId
+          : participant.sessionId === joinedSalaSessionId;
+        if (!roomSessionMatches) return;
+        const descriptor = {
+          uid,
+          sessionId: participant.sfuSessionId,
+          trackName: 'screenAudio',
+          kind: 'screenAudio'
+        };
+        const key = realtimeSfuSalaPublicationKey(descriptor);
+        if (!screenAudioKeys.has(key) && !cfSalaRejectedRemoteScreenAudioPublications.has(key)) {
+          result.push(descriptor);
+          screenAudioKeys.add(key);
         }
       });
       return result.sort((a, b) => (a.uid + a.trackName).localeCompare(b.uid + b.trackName));
@@ -9392,7 +9508,7 @@
         if (!onlyOptionalScreenAudio) throw error;
         const status = Number(error && error.status || 0);
         const reason = String((error && (error.code || error.message)) || error || '');
-        const permanentRejection = (status >= 400 && status < 500 && ![404, 408, 425, 429].includes(status)) ||
+        const permanentRejection = [400, 422].includes(status) ||
           /unsupported|invalid.*track|unknown.*track|not.?supported/i.test(reason);
         if (permanentRejection) {
           descriptors.forEach((item) => cfSalaRejectedRemoteScreenAudioPublications.add(realtimeSfuSalaPublicationKey(item)));
@@ -9885,11 +10001,13 @@
         // getDisplayMedia se solicita directamente desde el clic del usuario.
         stream = await navigator.mediaDevices.getDisplayMedia({
           video: {
-            width: { ideal: 1600, max: 1920 },
-            height: { ideal: 900, max: 1080 },
-            frameRate: { ideal: 15, max: 24 }
+            width: { ideal: 1280, max: 1280 },
+            height: { ideal: 720, max: 720 },
+            frameRate: { ideal: 12, max: 12 }
           },
-          audio: true,
+          // El navegador solo devolverá una pista si la fuente elegida permite
+          // capturar audio y el usuario activa «Compartir audio» en el selector.
+          audio: { suppressLocalAudioPlayback: false },
           // Permite que Chromium ofrezca audio de pestaña, ventana o sistema
           // cuando la plataforma y la fuente seleccionada lo admiten.
           systemAudio: 'include'
@@ -9907,11 +10025,18 @@
         localScreenAudioTrack = stream.getAudioTracks().find((audioTrack) => audioTrack.readyState === 'live') || null;
         try { track.contentHint = 'detail'; } catch (_) {}
         if (localScreenAudioTrack) {
+          cfSalaLocalScreenAudioRetryCount = 0;
           try { localScreenAudioTrack.contentHint = 'music'; } catch (_) {}
           const capturedAudioTrack = localScreenAudioTrack;
           capturedAudioTrack.addEventListener('ended', () => {
             if (localScreenAudioTrack !== capturedAudioTrack) return;
             localScreenAudioTrack = null;
+            cfSalaLocalScreenAudioRetryAt.delete(capturedAudioTrack.id);
+            cfSalaLocalScreenAudioRetryCount = 0;
+            if (cfSalaLocalScreenAudioRetryTimer) {
+              clearTimeout(cfSalaLocalScreenAudioRetryTimer);
+              cfSalaLocalScreenAudioRetryTimer = null;
+            }
             cfSalaPublisherDesiredKey = null;
             sincronizarPistasLiveKitHermano().catch((error) => {
               console.warn('No se pudo retirar el audio de pantalla:', error);
@@ -9960,6 +10085,12 @@
       }
       localScreenTrack = null;
       localScreenAudioTrack = null;
+      if (audioTrack && audioTrack.id) cfSalaLocalScreenAudioRetryAt.delete(audioTrack.id);
+      cfSalaLocalScreenAudioRetryCount = 0;
+      if (cfSalaLocalScreenAudioRetryTimer) {
+        clearTimeout(cfSalaLocalScreenAudioRetryTimer);
+        cfSalaLocalScreenAudioRetryTimer = null;
+      }
       actualizarUICompartirPantalla();
       eliminarScreenShareTile(mySalaId);
 
