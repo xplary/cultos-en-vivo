@@ -2728,7 +2728,87 @@
         align-self: center !important;
       }
     }
+
+    /* Navbar de escritorio: tipografía Google y acceso de administración compacto. */
+    @media (min-width: 769px) {
+      header[aria-label="Barra superior"] {
+        padding-left: clamp(20px, 2vw, 32px) !important;
+        padding-right: clamp(30px, 2.5vw, 42px) !important;
+      }
+      header[aria-label="Barra superior"] .room-members-nav {
+        min-height: 0 !important;
+        padding: 0 !important;
+        margin-left: 0 !important;
+        margin-right: auto !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      header[aria-label="Barra superior"] .members-nav-text {
+        color: #f1f3f4 !important;
+        font-family: "Google Sans Flex", "Google Sans", Roboto, Arial, sans-serif !important;
+        font-size: 13px !important;
+        font-weight: 400 !important;
+        letter-spacing: 0 !important;
+        line-height: 1.35 !important;
+        text-transform: none !important;
+      }
+      header[aria-label="Barra superior"] .admin-access-btn {
+        display: inline-flex !important;
+        width: 42px !important;
+        min-width: 42px !important;
+        max-width: 42px !important;
+        height: 42px !important;
+        padding: 0 !important;
+        margin-left: auto !important;
+        margin-right: 0 !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 1px !important;
+        border: 1px solid rgba(255,255,255,.16) !important;
+        border-radius: 50% !important;
+        color: #e8eaed !important;
+        background: rgba(60,64,67,.72) !important;
+        box-shadow: none !important;
+        font-size: 0 !important;
+        line-height: 1 !important;
+        transition: background .16s ease, border-color .16s ease, transform .16s ease !important;
+      }
+      header[aria-label="Barra superior"] .admin-access-btn:hover,
+      header[aria-label="Barra superior"] .admin-access-btn[aria-expanded="true"] {
+        background: rgba(95,99,104,.9) !important;
+        border-color: rgba(255,255,255,.28) !important;
+      }
+      .admin-gear-icon {
+        display: block !important;
+        width: 19px !important;
+        height: 19px !important;
+        flex: 0 0 19px !important;
+      }
+      .admin-more-dots {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        width: 4px !important;
+        height: 13px !important;
+        flex: 0 0 4px !important;
+      }
+      .admin-more-dots i {
+        display: block !important;
+        width: 2.5px !important;
+        height: 2.5px !important;
+        border-radius: 50% !important;
+        background: currentColor !important;
+      }
+    }
+
 </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
   <!-- Pantalla 1: Ingreso de nombre (solo si no está guardado en caché o al cambiar nombre) -->
@@ -2781,7 +2861,13 @@
     <div class="room-members-nav" aria-label="Hermanos conectados">
       <span id="navbarMembersCount" class="members-nav-text">0 Hermanos conectados</span>
     </div>
-    <button type="button" id="adminAccessBtn" class="admin-access-btn" title="Administración de la sala" aria-label="Administración de la sala" aria-expanded="false">Admin</button>
+    <button type="button" id="adminAccessBtn" class="admin-access-btn" title="Administración de la sala" aria-label="Administración de la sala" aria-expanded="false">
+      <svg class="admin-gear-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="m19.4 13.5 1.05.82-1.05 1.82-1.26-.42a7.8 7.8 0 0 1-1.37.8l-.2 1.32h-2.1l-.42-1.23a7.7 7.7 0 0 1-1.58 0l-.42 1.23h-2.1l-.2-1.32a7.8 7.8 0 0 1-1.37-.8l-1.26.42-1.05-1.82 1.05-.82a7.3 7.3 0 0 1-.2-1.5c0-.5.07-1 .2-1.5L6.02 9.68l1.05-1.82 1.26.42a7.8 7.8 0 0 1 1.37-.8l.2-1.32h2.1l.42 1.23a7.7 7.7 0 0 1 1.58 0l.42-1.23h2.1l.2 1.32a7.8 7.8 0 0 1 1.37.8l1.26-.42 1.05 1.82-1.05.82c.13.5.2 1 .2 1.5s-.07 1-.2 1.5Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+      </svg>
+      <span class="admin-more-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
   </header>
 
   <section id="adminControlPanel" class="admin-control-panel" role="dialog" aria-label="Panel de administración" hidden>
