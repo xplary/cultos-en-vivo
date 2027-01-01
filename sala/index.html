@@ -2807,6 +2807,45 @@
       }
     }
 
+    /* Identidad propia junto al acceso de administración, solo en escritorio. */
+    @media (min-width: 769px) {
+      header[aria-label="Barra superior"] .room-members-nav {
+        margin-right: 0 !important;
+      }
+      header[aria-label="Barra superior"] .navbar-user-tools {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 12px !important;
+        margin-left: auto !important;
+        flex: 0 0 auto !important;
+        min-width: 0 !important;
+      }
+      header[aria-label="Barra superior"] .navbar-my-name {
+        display: inline-block !important;
+        max-width: min(28vw, 320px) !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        color: #f1f3f4 !important;
+        font-family: "Google Sans Flex", "Google Sans", Roboto, Arial, sans-serif !important;
+        font-size: 15.5px !important;
+        font-weight: 400 !important;
+        letter-spacing: 0 !important;
+        line-height: 1.35 !important;
+      }
+      header[aria-label="Barra superior"] .navbar-user-tools .admin-access-btn {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        flex: 0 0 36px !important;
+      }
+    }
+    @media (max-width: 768px) {
+      header[aria-label="Barra superior"] .navbar-user-tools {
+        display: none !important;
+      }
+    }
+
 </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2863,13 +2902,16 @@
     <div class="room-members-nav" aria-label="Hermanos conectados">
       <span id="navbarMembersCount" class="members-nav-text">0 Hermanos conectados</span>
     </div>
-    <button type="button" id="adminAccessBtn" class="admin-access-btn" title="Administración de la sala" aria-label="Administración de la sala" aria-expanded="false">
+    <div class="navbar-user-tools">
+      <span id="navbarMyName" class="navbar-my-name" title="Tu nombre">Hermano</span>
+      <button type="button" id="adminAccessBtn" class="admin-access-btn" title="Administración de la sala" aria-label="Administración de la sala" aria-expanded="false">
       <svg class="admin-gear-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/>
         <path d="m19.4 13.5 1.05.82-1.05 1.82-1.26-.42a7.8 7.8 0 0 1-1.37.8l-.2 1.32h-2.1l-.42-1.23a7.7 7.7 0 0 1-1.58 0l-.42 1.23h-2.1l-.2-1.32a7.8 7.8 0 0 1-1.37-.8l-1.26.42-1.05-1.82 1.05-.82a7.3 7.3 0 0 1-.2-1.5c0-.5.07-1 .2-1.5L6.02 9.68l1.05-1.82 1.26.42a7.8 7.8 0 0 1 1.37-.8l.2-1.32h2.1l.42 1.23a7.7 7.7 0 0 1 1.58 0l.42-1.23h2.1l.2 1.32a7.8 7.8 0 0 1 1.37.8l1.26-.42 1.05 1.82-1.05.82c.13.5.2 1 .2 1.5s-.07 1-.2 1.5Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
       </svg>
       <span class="admin-more-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    </button>
+      </button>
+    </div>
   </header>
 
   <section id="adminControlPanel" class="admin-control-panel" role="dialog" aria-label="Panel de administración" hidden>
@@ -3208,6 +3250,7 @@
     const hermanosList = document.getElementById('hermanosList');
     const railCount = document.getElementById('railCount');
     const navbarMembersCount = document.getElementById('navbarMembersCount');
+    const navbarMyName = document.getElementById('navbarMyName');
     const roomTopBar = document.querySelector('header[aria-label="Barra superior"]');
     const headerCountText = document.getElementById('headerCountText');
     const railToggleBtn = document.getElementById('railToggleBtn');
@@ -3354,6 +3397,15 @@
         ? limpio
         : 'Hno. ' + limpio;
     }
+
+    function actualizarNombrePropioNavbar(nombre = myDisplayName) {
+      if (!navbarMyName) return;
+      const valor = String(nombre || '').trim();
+      navbarMyName.textContent = valor || 'Hermano';
+      navbarMyName.title = valor || 'Hermano';
+    }
+
+    actualizarNombrePropioNavbar(savedRawName ? formatearNombreHermano(savedRawName) : myDisplayName);
 
     function mostrarToast(msg, ms = 2600) {
       if (!msg) return;
@@ -4169,6 +4221,8 @@
       prepararSonidoConfirmacionIngreso();
       savedRawName = rawName;
       localStorage.setItem('ieb_sala_name', savedRawName);
+      myDisplayName = formatearNombreHermano(savedRawName);
+      actualizarNombrePropioNavbar(myDisplayName);
       exitedManually = false;
       kickedFromRoom = false;
       lastWaitNote = '';
@@ -4683,6 +4737,7 @@
       joinedSalaSessionId = sessionIdAtJoin;
       cfSalaPublisherJoinPresenceReady = false;
       myDisplayName = formatearNombreHermano(savedRawName);
+      actualizarNombrePropioNavbar(myDisplayName);
       inRoom = true;
       myCamOn = false;
       myMicOn = false;
