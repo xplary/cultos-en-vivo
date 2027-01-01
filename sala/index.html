@@ -2687,7 +2687,48 @@
       .admin-access-btn, .admin-control-panel { display: none !important; }
       .tile-pin-menu { display: none !important; }
     }
-  </style>
+  
+    /* Refinamiento del navbar de escritorio: más aire, alineación y legibilidad.
+       Mantiene intacto el header oculto en móviles y toda la lógica de la sala. */
+    @media (min-width: 769px) {
+      header[aria-label="Barra superior"] {
+        height: 52px !important;
+        min-height: 52px !important;
+        padding-left: clamp(22px, 2.1vw, 34px) !important;
+        padding-right: clamp(22px, 2.1vw, 34px) !important;
+        align-items: center !important;
+        box-sizing: border-box !important;
+      }
+      header[aria-label="Barra superior"] .room-members-nav {
+        display: inline-flex !important;
+        align-items: center !important;
+        min-height: 34px !important;
+        padding: 0 12px !important;
+        margin-left: 2px !important;
+        margin-right: auto !important;
+        border: 1px solid rgba(255,255,255,.11) !important;
+        border-radius: 10px !important;
+        background: rgba(255,255,255,.045) !important;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.035) !important;
+      }
+      header[aria-label="Barra superior"] .members-nav-text {
+        color: #fff !important;
+        font-family: Inter, system-ui, sans-serif !important;
+        font-size: 13px !important;
+        font-weight: 650 !important;
+        letter-spacing: 0 !important;
+        line-height: 1.2 !important;
+        text-transform: none !important;
+      }
+      header[aria-label="Barra superior"] .admin-access-btn {
+        min-width: 80px !important;
+        height: 36px !important;
+        margin-left: auto !important;
+        margin-right: 2px !important;
+        align-self: center !important;
+      }
+    }
+</style>
 </head>
 <body>
   <!-- Pantalla 1: Ingreso de nombre (solo si no está guardado en caché o al cambiar nombre) -->
@@ -2738,7 +2779,7 @@
       <span id="connText">Conectando...</span>
     </span>
     <div class="room-members-nav" aria-label="Hermanos conectados">
-      <span id="navbarMembersCount" class="members-nav-text">0 hermanos conectados</span>
+      <span id="navbarMembersCount" class="members-nav-text">0 Hermanos conectados</span>
     </div>
     <button type="button" id="adminAccessBtn" class="admin-access-btn" title="Administración de la sala" aria-label="Administración de la sala" aria-expanded="false">Admin</button>
   </header>
@@ -4750,7 +4791,7 @@
         delete tileElements[k];
       });
       railCount.textContent = '0';
-      if (navbarMembersCount) navbarMembersCount.textContent = '0 hermanos conectados';
+      if (navbarMembersCount) navbarMembersCount.textContent = '0 Hermanos conectados';
       headerCountText.textContent = '0';
 
       stageVideo.srcObject = null;
@@ -6512,7 +6553,7 @@
       const entries = Object.entries(participantsMap);
       const total = entries.length;
       railCount.textContent = String(total);
-      if (navbarMembersCount) navbarMembersCount.textContent = total === 1 ? '1 hermano conectado' : total + ' hermanos conectados';
+      if (navbarMembersCount) navbarMembersCount.textContent = total === 1 ? '1 Hermano conectado' : total + ' Hermanos conectados';
       headerCountText.textContent = String(total);
       const sesionColores = joinedSalaSessionId || salaConfig.sessionId;
       const coloresPastel = calcularColoresPastelParticipantes(participantsMap, sesionColores);
