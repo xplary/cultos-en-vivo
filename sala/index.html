@@ -2450,6 +2450,105 @@
         0 7px 22px rgba(0, 0, 0, .22),
         inset 0 1px 0 rgba(255, 255, 255, .22) !important;
     }
+    /* Panel de administración: solo escritorio; no modifica la interfaz móvil. */
+    .admin-access-btn {
+      display: none;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 50%;
+      color: #f7eaf0;
+      background: linear-gradient(145deg, #292127, #151014);
+      box-shadow: 0 2px 10px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08);
+      cursor: pointer;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+    .admin-access-btn svg { width: 17px; height: 17px; }
+    .admin-access-btn:hover, .admin-access-btn[aria-expanded="true"] {
+      background: linear-gradient(145deg, #7b244b, #40152b);
+      border-color: rgba(245,190,215,.5);
+    }
+    .admin-access-btn:active { transform: scale(.96); }
+    .admin-control-panel {
+      position: fixed;
+      top: 52px;
+      right: 14px;
+      z-index: 10000;
+      width: min(360px, calc(100vw - 28px));
+      max-height: min(78vh, 700px);
+      overflow: auto;
+      color: #f7f2f5;
+      background: linear-gradient(160deg, rgba(38,32,38,.98), rgba(19,16,20,.99));
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px;
+      box-shadow: 0 18px 55px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .admin-control-panel[hidden] { display: none !important; }
+    .admin-panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px 12px;
+      border-bottom: 1px solid rgba(255,255,255,.09);
+    }
+    .admin-panel-heading > div { display: flex; flex-direction: column; gap: 3px; }
+    .admin-panel-heading strong { font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+    .admin-panel-heading span { color: rgba(247,242,245,.58); font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+    .admin-panel-close {
+      width: 28px; height: 28px; border: 0; border-radius: 50%;
+      color: #e9dfe5; background: rgba(255,255,255,.08); font-size: 21px;
+      line-height: 1; cursor: pointer;
+    }
+    .admin-panel-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; }
+    .admin-panel-body[hidden] { display: none !important; }
+    .admin-field-label { color: rgba(247,242,245,.76); font-size: 11px; font-weight: 700; }
+    .admin-panel-input, .admin-panel-select {
+      width: 100%; height: 40px; padding: 0 12px; outline: none;
+      color: #f9f5f7; background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.14); border-radius: 10px;
+      font-size: 12px; font-weight: 600;
+    }
+    .admin-panel-input:focus, .admin-panel-select:focus { border-color: rgba(232,154,190,.72); box-shadow: 0 0 0 3px rgba(185,75,125,.16); }
+    .admin-panel-select option { color: #201820; background: #f7f0f4; }
+    .admin-primary-btn, .admin-action-btn, .admin-danger-btn, .admin-wide-btn {
+      min-height: 38px; padding: 8px 10px; border-radius: 10px;
+      font-size: 11px; font-weight: 750; line-height: 1.25;
+      cursor: pointer; transition: filter .15s ease, transform .15s ease, opacity .15s ease;
+    }
+    .admin-primary-btn { border: 0; color: #24131c; background: linear-gradient(135deg, #f2d6e3, #dca8c1); }
+    .admin-action-btn { border: 1px solid rgba(255,255,255,.14); color: #f3eaf0; background: rgba(255,255,255,.07); }
+    .admin-danger-btn { border: 1px solid rgba(255,91,116,.24); color: #ffe9ed; background: rgba(155,34,57,.5); }
+    .admin-wide-btn { width: 100%; border: 1px solid rgba(255,255,255,.13); color: #f5eaf0; background: rgba(255,255,255,.08); }
+    .admin-primary-btn:hover, .admin-action-btn:hover, .admin-danger-btn:hover, .admin-wide-btn:hover { filter: brightness(1.12); }
+    .admin-primary-btn:active, .admin-action-btn:active, .admin-danger-btn:active, .admin-wide-btn:active { transform: scale(.985); }
+    .admin-primary-btn:disabled, .admin-action-btn:disabled, .admin-danger-btn:disabled, .admin-wide-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .admin-panel-error { min-height: 14px; color: #ff9cab; font-size: 10px; font-weight: 600; }
+    .admin-unlocked-row { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; color: #bde9cb; font-size: 10px; font-weight: 700; }
+    .admin-unlocked-row button { margin-left: auto; padding: 4px 8px; border: 0; border-radius: 7px; color: #d8cbd3; background: rgba(255,255,255,.08); font-size: 10px; cursor: pointer; }
+    .admin-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #45d483; box-shadow: 0 0 8px rgba(69,212,131,.55); }
+    .admin-action-grid, .admin-pin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .admin-panel-divider { height: 1px; margin: 2px 0; background: rgba(255,255,255,.09); }
+    .admin-pin-heading { color: rgba(247,242,245,.78); font-size: 11px; font-weight: 800; }
+    .admin-panel-status { min-height: 14px; color: rgba(247,242,245,.68); font-size: 10px; line-height: 1.35; }
+    .admin-panel-status.error { color: #ff9cab; }
+    @media (min-width: 769px) {
+      .admin-access-btn { display: inline-flex; margin-left: auto; }
+    }
+    @media (min-width: 769px) {
+      body:not(.sala-admin-desktop) .workspace.participants-only .tile-pin-btn {
+        display: none !important;
+        pointer-events: none !important;
+      }
+    }
+    @media (max-width: 768px) {
+      .admin-access-btn, .admin-control-panel { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -2497,7 +2596,51 @@
       <span class="members-nav-title">Hermanos</span>
       <span id="navbarMembersCount" class="members-nav-count">0</span>
     </div>
+    <button type="button" id="adminAccessBtn" class="admin-access-btn" title="Administración de la sala" aria-label="Administración de la sala" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2.8 4.8 5.7v5.1c0 4.7 2.9 8.2 7.2 10.4 4.3-2.2 7.2-5.7 7.2-10.4V5.7L12 2.8Z"></path>
+        <path d="M12 7v9M8.5 11.5h7"></path>
+      </svg>
+    </button>
   </header>
+
+  <section id="adminControlPanel" class="admin-control-panel" role="dialog" aria-label="Panel de administración" hidden>
+    <div class="admin-panel-heading">
+      <div>
+        <strong>Administración</strong>
+        <span>Control de la sala</span>
+      </div>
+      <button type="button" id="adminPanelClose" class="admin-panel-close" aria-label="Cerrar panel">×</button>
+    </div>
+    <div id="adminLoginView" class="admin-panel-body">
+      <label class="admin-field-label" for="adminPasswordInput">Contraseña de administrador</label>
+      <input id="adminPasswordInput" class="admin-panel-input" type="password" autocomplete="off" placeholder="Introduce la contraseña">
+      <button type="button" id="adminLoginBtn" class="admin-primary-btn">Desbloquear administración</button>
+      <p id="adminLoginError" class="admin-panel-error" aria-live="polite"></p>
+    </div>
+    <div id="adminControlsView" class="admin-panel-body" hidden>
+      <div class="admin-unlocked-row"><span class="admin-status-dot"></span><span>Modo administrador activo</span><button type="button" id="adminLogoutBtn">Salir</button></div>
+      <label class="admin-field-label" for="adminParticipantSelect">Hermano que deseas administrar</label>
+      <select id="adminParticipantSelect" class="admin-panel-select"></select>
+      <div class="admin-action-grid">
+        <button type="button" id="adminKickBtn" class="admin-danger-btn">Expulsar de la sala</button>
+        <button type="button" id="adminMicBtn" class="admin-action-btn">Bloquear micrófono</button>
+        <button type="button" id="adminCamBtn" class="admin-action-btn">Apagar cámara</button>
+        <button type="button" id="adminScreenBtn" class="admin-action-btn">Detener pantalla</button>
+      </div>
+      <div class="admin-panel-divider"></div>
+      <button type="button" id="adminGlobalScreenBtn" class="admin-wide-btn">Desactivar compartir pantalla para todos</button>
+      <div class="admin-panel-divider"></div>
+      <div class="admin-pin-heading">Fijar participante</div>
+      <div class="admin-pin-grid">
+        <button type="button" id="adminPinLocalBtn" class="admin-action-btn">Fijar para mí</button>
+        <button type="button" id="adminPinAllBtn" class="admin-primary-btn">Fijar para todos</button>
+        <button type="button" id="adminUnpinLocalBtn" class="admin-action-btn">Quitar fijado local</button>
+        <button type="button" id="adminUnpinAllBtn" class="admin-action-btn">Quitar fijado global</button>
+      </div>
+      <p id="adminPanelStatus" class="admin-panel-status" aria-live="polite"></p>
+    </div>
+  </section>
 
   <div class="workspace">
     <!-- Escenario Principal: transmisión de administradores (arriba en celular, izquierda en PC) -->
@@ -2813,6 +2956,26 @@
     const railPageNextBtn = document.getElementById('railPageNext');
     const railPageLabel = document.getElementById('railPageLabel');
     const toastEl = document.getElementById('toast');
+    const adminAccessBtn = document.getElementById('adminAccessBtn');
+    const adminControlPanel = document.getElementById('adminControlPanel');
+    const adminPanelClose = document.getElementById('adminPanelClose');
+    const adminLoginView = document.getElementById('adminLoginView');
+    const adminControlsView = document.getElementById('adminControlsView');
+    const adminPasswordInput = document.getElementById('adminPasswordInput');
+    const adminLoginBtn = document.getElementById('adminLoginBtn');
+    const adminLoginError = document.getElementById('adminLoginError');
+    const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+    const adminParticipantSelect = document.getElementById('adminParticipantSelect');
+    const adminKickBtn = document.getElementById('adminKickBtn');
+    const adminMicBtn = document.getElementById('adminMicBtn');
+    const adminCamBtn = document.getElementById('adminCamBtn');
+    const adminScreenBtn = document.getElementById('adminScreenBtn');
+    const adminGlobalScreenBtn = document.getElementById('adminGlobalScreenBtn');
+    const adminPinLocalBtn = document.getElementById('adminPinLocalBtn');
+    const adminPinAllBtn = document.getElementById('adminPinAllBtn');
+    const adminUnpinLocalBtn = document.getElementById('adminUnpinLocalBtn');
+    const adminUnpinAllBtn = document.getElementById('adminUnpinAllBtn');
+    const adminPanelStatus = document.getElementById('adminPanelStatus');
 
     // Estado general
     let db = null;
@@ -2825,7 +2988,7 @@
     let myDisplayName = 'Hermano';
     let salaConfig = { open: false, allowMic: true, allowCam: true, allowScreenShare: false, sessionId: null };
     let joinedSalaSessionId = null;
-    let myOverrides = { allowMic: null, allowCam: null };
+    let myOverrides = { allowMic: null, allowCam: null, allowScreenShare: null };
     let exitedManually = false;
     let kickedFromRoom = false;
     // Mantiene identificada la sesión de la que este participante fue retirado.
@@ -2853,6 +3016,7 @@
     let localVideoTrack = null;
     let localAudioTrack = null;
     let localScreenTrack = null;
+    let localScreenAudioTrack = null;
     let myCamOn = false;
     let myMicOn = false;
     let facingMode = 'user';
@@ -2895,7 +3059,11 @@
     const screenShareTileElements = {};
     let participantsRenderFrame = 0;
     // El fijado y la paginación son locales: nunca se escriben en Firebase.
-    let pinnedParticipantId = null;
+    let pinnedParticipantId = null; // fijado local de esta computadora
+    let adminPinnedParticipantId = null; // fijado compartido por administración
+    const SALA_ADMIN_PASSWORD = 'iebcuerpodecristo';
+    let salaAdminActive = false;
+    let adminSelectedParticipantId = '';
     let participantPageIndex = 0;
     let participantLayoutFrame = 0;
     let salaVADAudioContext = null;
@@ -2934,6 +3102,280 @@
         toastEl.classList.remove('show');
       }, ms);
     }
+
+    function salaAdminEsEscritorio() {
+      return !isMobileDevice && (window.matchMedia
+        ? window.matchMedia('(min-width: 769px)').matches
+        : window.innerWidth > 768);
+    }
+
+    function obtenerParticipanteFijadoActivo() {
+      if (pinnedParticipantId && participantsMap[pinnedParticipantId] && !participantsMap[pinnedParticipantId].kicked) {
+        return pinnedParticipantId;
+      }
+      if (adminPinnedParticipantId && participantsMap[adminPinnedParticipantId] && !participantsMap[adminPinnedParticipantId].kicked) {
+        return adminPinnedParticipantId;
+      }
+      return null;
+    }
+
+    function adminPanelMostrarEstado(message, isError = false) {
+      if (!adminPanelStatus) return;
+      adminPanelStatus.textContent = message || '';
+      adminPanelStatus.classList.toggle('error', !!isError);
+    }
+
+    function adminPanelCerrar() {
+      if (!adminControlPanel) return;
+      adminControlPanel.hidden = true;
+      if (adminAccessBtn) adminAccessBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function adminPanelAlternar() {
+      if (!salaAdminEsEscritorio() || !adminControlPanel) return;
+      const abrir = adminControlPanel.hidden;
+      adminControlPanel.hidden = !abrir;
+      if (adminAccessBtn) adminAccessBtn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+      if (abrir) {
+        actualizarPanelAdministracion();
+        if (salaAdminActive) adminParticipantSelect && adminParticipantSelect.focus();
+        else setTimeout(() => adminPasswordInput && adminPasswordInput.focus(), 30);
+      }
+    }
+
+    function adminPanelCerrarSesion() {
+      salaAdminActive = false;
+      pinnedParticipantId = null;
+      participantPageIndex = 0;
+      document.body.classList.remove('sala-admin-desktop');
+      actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], true);
+      adminControlsView.hidden = true;
+      adminLoginView.hidden = false;
+      adminPasswordInput.value = '';
+      adminLoginError.textContent = '';
+      adminPanelMostrarEstado('');
+      actualizarPanelAdministracion();
+    }
+
+    function adminPanelAutenticar() {
+      if (!salaAdminEsEscritorio()) return;
+      if (!inRoom || !salaConfig.open || !joinedSalaSessionId) {
+        adminLoginError.textContent = 'Ingresa primero a una sala activa para administrarla.';
+        return;
+      }
+      if (adminPasswordInput.value !== SALA_ADMIN_PASSWORD) {
+        adminLoginError.textContent = 'Contraseña incorrecta.';
+        adminPasswordInput.select();
+        return;
+      }
+      salaAdminActive = true;
+      document.body.classList.add('sala-admin-desktop');
+      adminPasswordInput.value = '';
+      adminLoginError.textContent = '';
+      adminLoginView.hidden = true;
+      adminControlsView.hidden = false;
+      adminPanelMostrarEstado('Puedes administrar a los participantes conectados.');
+      actualizarPanelAdministracion();
+    }
+
+    function adminObtenerParticipanteSeleccionado() {
+      const uid = adminParticipantSelect ? adminParticipantSelect.value : adminSelectedParticipantId;
+      return uid && participantsMap[uid] ? uid : null;
+    }
+
+    function actualizarPanelAdministracion() {
+      if (!adminControlPanel || !salaAdminEsEscritorio()) return;
+      if (adminAccessBtn) adminAccessBtn.style.display = '';
+      if (!salaAdminActive || !adminControlsView || adminControlsView.hidden) return;
+
+      const anterior = (adminParticipantSelect && adminParticipantSelect.value) || adminSelectedParticipantId;
+      const lista = Object.entries(participantsMap || {})
+        .filter(([uid, data]) => !!data && !data.kicked && (uid === mySalaId || !data.sessionId || data.sessionId === joinedSalaSessionId))
+        .sort((a, b) => Number(a[1].joinedAt || 0) - Number(b[1].joinedAt || 0));
+
+      adminParticipantSelect.textContent = '';
+      lista.forEach(([uid, data]) => {
+        const option = document.createElement('option');
+        option.value = uid;
+        option.textContent = (data.name || data.displayName || 'Hermano') + (uid === mySalaId ? ' · Tú' : '');
+        adminParticipantSelect.appendChild(option);
+      });
+      if (lista.some(([uid]) => uid === anterior)) adminParticipantSelect.value = anterior;
+      else if (lista.length) adminParticipantSelect.value = lista[0][0];
+      adminSelectedParticipantId = adminParticipantSelect.value || '';
+
+      const uid = adminObtenerParticipanteSeleccionado();
+      const persona = uid ? participantsMap[uid] : null;
+      const desactivar = !persona;
+      [adminKickBtn, adminMicBtn, adminCamBtn, adminScreenBtn, adminPinLocalBtn, adminPinAllBtn].forEach((btn) => {
+        if (btn) btn.disabled = desactivar;
+      });
+      if (adminKickBtn) adminKickBtn.disabled = desactivar || uid === mySalaId;
+      if (persona) {
+        const micAllowed = typeof persona.allowMic === 'boolean' ? persona.allowMic : !!salaConfig.allowMic;
+        const camAllowed = typeof persona.allowCam === 'boolean' ? persona.allowCam : !!salaConfig.allowCam;
+        const screenAllowed = !!salaConfig.allowScreenShare && persona.allowScreenShare !== false;
+        adminMicBtn.textContent = micAllowed ? 'Bloquear micrófono' : 'Permitir micrófono';
+        adminCamBtn.textContent = camAllowed ? 'Apagar cámara' : 'Permitir cámara';
+        adminScreenBtn.textContent = screenAllowed ? 'Detener pantalla compartida' : 'Permitir pantalla compartida';
+        adminScreenBtn.disabled = !salaConfig.allowScreenShare || desactivar;
+        adminPinLocalBtn.textContent = pinnedParticipantId === uid ? 'Fijado para mí' : 'Fijar para mí';
+        adminPinAllBtn.textContent = adminPinnedParticipantId === uid ? 'Fijado para todos' : 'Fijar para todos';
+      } else {
+        adminMicBtn.textContent = 'Bloquear micrófono';
+        adminCamBtn.textContent = 'Apagar cámara';
+        adminScreenBtn.textContent = 'Detener pantalla';
+        adminPinLocalBtn.textContent = 'Fijar para mí';
+        adminPinAllBtn.textContent = 'Fijar para todos';
+      }
+      adminUnpinLocalBtn.disabled = !pinnedParticipantId;
+      adminUnpinAllBtn.disabled = !adminPinnedParticipantId;
+      adminGlobalScreenBtn.textContent = salaConfig.allowScreenShare
+        ? 'Desactivar compartir pantalla para todos'
+        : 'Permitir compartir pantalla a todos';
+    }
+
+    async function adminActualizarPermiso(uid, campo, valor, mensaje) {
+      if (!salaAdminActive || !salaAdminEsEscritorio() || !db || !inRoom || !uid || !participantsMap[uid]) return;
+      try {
+        await db.ref('sala/participants/' + uid).update({ [campo]: !!valor });
+        adminPanelMostrarEstado(mensaje || 'Permiso actualizado.');
+      } catch (error) {
+        console.error('No se pudo actualizar el permiso de administración:', error);
+        adminPanelMostrarEstado('No se pudo aplicar el cambio. Revisa los permisos de Firebase.', true);
+      }
+    }
+
+    async function adminExpulsarSeleccionado() {
+      const uid = adminObtenerParticipanteSeleccionado();
+      if (!salaAdminActive || !db || !inRoom || !uid || uid === mySalaId) return;
+      const persona = participantsMap[uid];
+      if (!window.confirm('¿Expulsar a ' + (persona.name || 'este hermano') + ' de la sala?')) return;
+      try {
+        const now = ahoraServidor();
+        const sessionId = joinedSalaSessionId || salaConfig.sessionId;
+        await Promise.all([
+          db.ref('sala/config/exitEvents/' + sessionId + '/' + uid).set({ action: 'kick', kicked: true, at: now, by: mySalaId || 'administracion' }),
+          db.ref('sala/participants/' + uid).update({ kicked: true, kickedAt: now })
+        ]);
+        adminPanelMostrarEstado('Participante expulsado de la sala.');
+      } catch (error) {
+        console.error('No se pudo expulsar al participante:', error);
+        adminPanelMostrarEstado('No se pudo expulsar. Revisa los permisos de Firebase.', true);
+      }
+    }
+
+    async function adminAlternarCompartirGlobal() {
+      if (!salaAdminActive || !db || !inRoom || !salaConfig.open) return;
+      try {
+        const permitir = !salaConfig.allowScreenShare;
+        await db.ref('sala/config/allowScreenShare').set(permitir);
+        adminPanelMostrarEstado(permitir ? 'Se permitió compartir pantalla en la sala.' : 'Se desactivó compartir pantalla para todos.');
+      } catch (error) {
+        console.error('No se pudo cambiar el permiso global de pantalla:', error);
+        adminPanelMostrarEstado('No se pudo actualizar el permiso global. Revisa Firebase.', true);
+      }
+    }
+
+    function adminFijarParaMi() {
+      const uid = adminObtenerParticipanteSeleccionado();
+      if (!salaAdminActive || !uid) return;
+      pinnedParticipantId = uid;
+      participantPageIndex = 0;
+      actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], true);
+      adminPanelMostrarEstado('Participante fijado solo en esta computadora.');
+      actualizarPanelAdministracion();
+    }
+
+    function adminQuitarFijadoLocal() {
+      if (!salaAdminActive) return;
+      pinnedParticipantId = null;
+      participantPageIndex = 0;
+      actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], true);
+      adminPanelMostrarEstado('Se quitó el fijado local.');
+      actualizarPanelAdministracion();
+    }
+
+    async function adminFijarParaTodos() {
+      const uid = adminObtenerParticipanteSeleccionado();
+      if (!salaAdminActive || !db || !inRoom || !uid) return;
+      try {
+        await db.ref('sala/config').update({
+          spotlightParticipantId: uid,
+          spotlightSessionId: joinedSalaSessionId || salaConfig.sessionId,
+          spotlightUpdatedAt: ahoraServidor(),
+          spotlightUpdatedBy: mySalaId || 'administracion'
+        });
+        // La selección compartida también debe prevalecer en la computadora
+        // del administrador; el pin local anterior no debe ocultar el global.
+        pinnedParticipantId = null;
+        participantPageIndex = 0;
+        actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], true);
+        adminPanelMostrarEstado('Participante fijado para todos.');
+        actualizarPanelAdministracion();
+      } catch (error) {
+        console.error('No se pudo fijar al participante para todos:', error);
+        adminPanelMostrarEstado('No se pudo fijar para todos. Revisa los permisos de Firebase.', true);
+      }
+    }
+
+    async function adminQuitarFijadoGlobal() {
+      if (!salaAdminActive || !db || !inRoom) return;
+      try {
+        await db.ref('sala/config').update({
+          spotlightParticipantId: null,
+          spotlightSessionId: null,
+          spotlightUpdatedAt: ahoraServidor(),
+          spotlightUpdatedBy: mySalaId || 'administracion'
+        });
+        adminPanelMostrarEstado('Se quitó el fijado global.');
+      } catch (error) {
+        console.error('No se pudo quitar el fijado global:', error);
+        adminPanelMostrarEstado('No se pudo quitar el fijado global. Revisa Firebase.', true);
+      }
+    }
+
+    if (adminAccessBtn) adminAccessBtn.addEventListener('click', adminPanelAlternar);
+    if (adminPanelClose) adminPanelClose.addEventListener('click', adminPanelCerrar);
+    if (adminLoginBtn) adminLoginBtn.addEventListener('click', adminPanelAutenticar);
+    if (adminPasswordInput) adminPasswordInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); adminPanelAutenticar(); }
+    });
+    if (adminLogoutBtn) adminLogoutBtn.addEventListener('click', adminPanelCerrarSesion);
+    if (adminParticipantSelect) adminParticipantSelect.addEventListener('change', () => {
+      adminSelectedParticipantId = adminParticipantSelect.value || '';
+      actualizarPanelAdministracion();
+    });
+    if (adminKickBtn) adminKickBtn.addEventListener('click', adminExpulsarSeleccionado);
+    if (adminMicBtn) adminMicBtn.addEventListener('click', () => {
+      const uid = adminObtenerParticipanteSeleccionado(); const p = uid && participantsMap[uid];
+      if (!p) return;
+      const allowed = typeof p.allowMic === 'boolean' ? p.allowMic : !!salaConfig.allowMic;
+      adminActualizarPermiso(uid, 'allowMic', !allowed, !allowed ? 'Micrófono permitido.' : 'Micrófono bloqueado.');
+    });
+    if (adminCamBtn) adminCamBtn.addEventListener('click', () => {
+      const uid = adminObtenerParticipanteSeleccionado(); const p = uid && participantsMap[uid];
+      if (!p) return;
+      const allowed = typeof p.allowCam === 'boolean' ? p.allowCam : !!salaConfig.allowCam;
+      adminActualizarPermiso(uid, 'allowCam', !allowed, !allowed ? 'Cámara permitida.' : 'Cámara apagada y bloqueada.');
+    });
+    if (adminScreenBtn) adminScreenBtn.addEventListener('click', () => {
+      const uid = adminObtenerParticipanteSeleccionado(); const p = uid && participantsMap[uid];
+      if (!p || !salaConfig.allowScreenShare) return;
+      const allowed = p.allowScreenShare !== false;
+      adminActualizarPermiso(uid, 'allowScreenShare', !allowed, !allowed ? 'Se permitió compartir pantalla a este hermano.' : 'Se detuvo y bloqueó la pantalla compartida de este hermano.');
+    });
+    if (adminGlobalScreenBtn) adminGlobalScreenBtn.addEventListener('click', adminAlternarCompartirGlobal);
+    if (adminPinLocalBtn) adminPinLocalBtn.addEventListener('click', adminFijarParaMi);
+    if (adminPinAllBtn) adminPinAllBtn.addEventListener('click', adminFijarParaTodos);
+    if (adminUnpinLocalBtn) adminUnpinLocalBtn.addEventListener('click', adminQuitarFijadoLocal);
+    if (adminUnpinAllBtn) adminUnpinAllBtn.addEventListener('click', adminQuitarFijadoGlobal);
+    document.addEventListener('pointerdown', (event) => {
+      if (!adminControlPanel || adminControlPanel.hidden || !salaAdminEsEscritorio()) return;
+      if (adminControlPanel.contains(event.target) || (adminAccessBtn && adminAccessBtn.contains(event.target))) return;
+      adminPanelCerrar();
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') adminPanelCerrar(); });
 
     function obtenerIniciales(nombre) {
       const limpio = (nombre || 'H').replace(/^hn[oa]\.?\s*/i, '').trim() || 'H';
@@ -3122,7 +3564,7 @@
     }
 
     function puedoCompartirPantalla() {
-      return !!salaConfig.allowScreenShare;
+      return !!salaConfig.allowScreenShare && myOverrides.allowScreenShare !== false;
     }
 
     function esDispositivoMovilParaCompartir() {
@@ -3388,6 +3830,8 @@
 
       db.ref('sala/config').on('value', (snap) => {
         const val = snap.val();
+        const previousAllowScreenShare = !!salaConfig.allowScreenShare;
+        const previousSpotlightParticipant = adminPinnedParticipantId;
 
         if (val && typeof val === 'object') {
           salaConfig = {
@@ -3396,10 +3840,12 @@
             allowCam: val.allowCam !== undefined ? !!val.allowCam : true,
             allowScreenShare: val.allowScreenShare !== undefined ? !!val.allowScreenShare : false,
             sessionId: val.sessionId || null,
+            spotlightParticipantId: (val.spotlightSessionId && val.spotlightSessionId === val.sessionId)
+              ? (val.spotlightParticipantId || null) : null,
             createdByName: val.createdByName || 'Administración'
           };
         } else {
-          salaConfig = { open: false, allowMic: true, allowCam: true, allowScreenShare: false, sessionId: null, createdByName: 'Administración' };
+          salaConfig = { open: false, allowMic: true, allowCam: true, allowScreenShare: false, sessionId: null, spotlightParticipantId: null, createdByName: 'Administración' };
         }
 
         if (!salaConfig.open) {
@@ -3410,7 +3856,16 @@
           // la sesión SFU y la pista sintética. No deja recursos de una sala cerrada.
           if (!inRoom) realtimeSfuSalaDetenerPrewarm();
         }
+        adminPinnedParticipantId = salaConfig.spotlightParticipantId || null;
         actualizarUICompartirPantalla();
+        if (inRoom && previousAllowScreenShare && !salaConfig.allowScreenShare) {
+          aplicarPermisosEfectivos(true).catch((error) => console.warn('No se pudo detener la pantalla al bloquear el permiso global:', error));
+        }
+        if (inRoom && previousSpotlightParticipant !== adminPinnedParticipantId) {
+          participantPageIndex = 0;
+          actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], true);
+        }
+        actualizarPanelAdministracion();
 
         if (salaConfig.open && salaConfig.sessionId && lastKickedSessionId
           && salaConfig.sessionId !== lastKickedSessionId) {
@@ -3619,6 +4074,8 @@
         else if (typeof current.allowMic === 'boolean') presence.allowMic = current.allowMic;
         if (typeof myOverrides.allowCam === 'boolean') presence.allowCam = myOverrides.allowCam;
         else if (typeof current.allowCam === 'boolean') presence.allowCam = current.allowCam;
+        if (typeof myOverrides.allowScreenShare === 'boolean') presence.allowScreenShare = myOverrides.allowScreenShare;
+        else if (typeof current.allowScreenShare === 'boolean') presence.allowScreenShare = current.allowScreenShare;
 
         // Una reconexión de Firebase no implica que WebRTC también haya caído.
         // Si el publicador sigue vivo, conservar su sessionId evita forzar a todos
@@ -3635,7 +4092,8 @@
         const activePublisherTracks = publisherReusable
           ? Object.fromEntries(Object.keys(cfSalaPublisherSenders)
               .filter((name) => cfSalaPublisherSenders[name] &&
-                (name !== 'screen' || (localScreenTrack && localScreenTrack.readyState === 'live')))
+                (name !== 'screen' || (localScreenTrack && localScreenTrack.readyState === 'live')) &&
+                (name !== 'screenAudio' || (localScreenAudioTrack && localScreenAudioTrack.readyState === 'live')))
               .map((name) => [name, true]))
           : null;
         presence.sfuSessionId = publisherReusable ? cfSalaPublisherSessionId : null;
@@ -3815,7 +4273,7 @@
       inRoom = true;
       myCamOn = false;
       myMicOn = false;
-      myOverrides = { allowMic: null, allowCam: null };
+      myOverrides = { allowMic: null, allowCam: null, allowScreenShare: null };
       stageSoundMuted = false;
       lastWaitNote = '';
 
@@ -3931,6 +4389,7 @@
         }
         myOverrides.allowMic = (typeof data.allowMic === 'boolean') ? data.allowMic : null;
         myOverrides.allowCam = (typeof data.allowCam === 'boolean') ? data.allowCam : null;
+        myOverrides.allowScreenShare = (typeof data.allowScreenShare === 'boolean') ? data.allowScreenShare : null;
         aplicarPermisosEfectivos(true);
       });
 
@@ -3986,6 +4445,9 @@
 
       participantsMap = {};
       pinnedParticipantId = null;
+      // El fijado global vive en sala/config; no se borra al salir localmente.
+      adminSelectedParticipantId = '';
+      actualizarPanelAdministracion();
       participantPageIndex = 0;
       if (railPageControls) railPageControls.hidden = true;
       stageNodesMap = {};
@@ -4429,7 +4891,8 @@
       // Una presentación compartida por un hermano o un fijado local toma el
       // escenario principal aunque haya un admin conectado. Al terminar o
       // desfijar, se restaura automáticamente el escenario del administrador.
-      const hayFijadoLocal = !!(pinnedParticipantId && participantsMap[pinnedParticipantId]);
+      const pinActivo = obtenerParticipanteFijadoActivo();
+      const hayFijadoLocal = !!(pinActivo && participantsMap[pinActivo]);
       const hayPantallaHermano = Object.entries(participantsMap || {}).some(([uid, data]) =>
         !!(data && data.screenSharing && uid !== stageAdminHostId)
       );
@@ -5207,6 +5670,9 @@
         if (obj && obj.audioEl && obj.audioEl.paused && obj.audioEl.srcObject) {
           obj.audioEl.play().catch(() => {});
         }
+        if (obj && obj.screenAudioEl && obj.screenAudioEl.paused && obj.screenAudioEl.srcObject) {
+          obj.screenAudioEl.play().catch(() => { liveKitAudioPlaybackNeedsUnlock = true; });
+        }
       });
     }
 
@@ -5223,6 +5689,9 @@
       }
       Object.values(liveKitAudioNodes).forEach((node) => {
         if (node && node.audioEl) intentarReproducirAudioLiveKit(node.audioEl);
+      });
+      Object.values(tileElements).forEach((obj) => {
+        if (obj && obj.screenAudioEl) intentarReproducirAudioLiveKit(obj.screenAudioEl);
       });
     }
 
@@ -5335,6 +5804,7 @@
         });
 
         participantsMap = activos;
+        actualizarPanelAdministracion();
         // La pantalla compartida de un hermano pasa al escenario principal en
         // todos los clientes; el cambio de modo es local y no interrumpe el SFU.
         actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], false);
@@ -5423,7 +5893,17 @@
         tile.appendChild(audioEl);
       }
 
-      const obj = { tile, video, avatar, nameEl, micBadge, pinButton, audioEl };
+      let screenAudioEl = null;
+      if (!isSelf) {
+        screenAudioEl = document.createElement('audio');
+        screenAudioEl.autoplay = true;
+        screenAudioEl.playsInline = true;
+        screenAudioEl.volume = 1;
+        screenAudioEl.style.display = 'none';
+        tile.appendChild(screenAudioEl);
+      }
+
+      const obj = { tile, video, avatar, nameEl, micBadge, pinButton, audioEl, screenAudioEl };
       tileElements[uid] = obj;
       return obj;
     }
@@ -5700,6 +6180,10 @@
         if (!participantsMap[uid]) {
           const t = tileElements[uid];
           limpiarDetectorVozTile(uid);
+          if (t && t.screenAudioEl) {
+            try { t.screenAudioEl.pause(); } catch (_) {}
+            t.screenAudioEl.srcObject = null;
+          }
           if (t && t.tile) t.tile.remove();
           delete tileElements[uid];
         }
@@ -5786,6 +6270,7 @@
     // las cámaras de los hermanos siempre se muestran completas, sin recortes.
     function aplicarVistaDestacadaMeet(entries, mobile) {
       if (!hermanosList) return false;
+      const pinnedId = obtenerParticipanteFijadoActivo();
 
       const compartePantalla = (uid, data) => !!(
         data && (data.screenSharing ||
@@ -5828,8 +6313,8 @@
       let featured = null;
       if (screenOwners.length) {
         featured = { type: 'screen', uid: screenOwners[0][0] };
-      } else if (pinnedParticipantId && participantsMap[pinnedParticipantId]) {
-        featured = { type: 'participant', uid: pinnedParticipantId };
+      } else if (pinnedId && participantsMap[pinnedId]) {
+        featured = { type: 'participant', uid: pinnedId };
       }
 
       const quitarVistaDestacada = () => {
@@ -5856,7 +6341,7 @@
       // Cuando se comparte pantalla, esa presentación no se mueve al fijar
       // a otra persona. El hermano fijado obtiene una tarjeta propia al lado.
       const hasPinnedBesideScreen = featured.type === 'screen' &&
-        !!(pinnedParticipantId && participantsMap[pinnedParticipantId]);
+        !!(pinnedId && participantsMap[pinnedId]);
 
       const sideItems = [];
       entries.forEach(([uid, data]) => {
@@ -5874,10 +6359,10 @@
 
       // El participante fijado va primero en la zona secundaria, pero nunca
       // sustituye ni desplaza la presentación principal.
-      if (pinnedParticipantId) {
+      if (pinnedId) {
         sideItems.sort((a, b) => {
-          const ap = a.type === 'participant' && a.uid === pinnedParticipantId;
-          const bp = b.type === 'participant' && b.uid === pinnedParticipantId;
+          const ap = a.type === 'participant' && a.uid === pinnedId;
+          const bp = b.type === 'participant' && b.uid === pinnedId;
           return ap === bp ? 0 : (ap ? -1 : 1);
         });
       }
@@ -5932,7 +6417,7 @@
         const sideColumnIndex = hasPinnedBesideScreen ? 2 : 1;
         const sideCellWidth = Math.max(1, desktopColumnWidths[sideColumnIndex]);
         const sideAspects = sideItems
-          .filter((item) => !(hasPinnedBesideScreen && item.type === 'participant' && item.uid === pinnedParticipantId))
+          .filter((item) => !(hasPinnedBesideScreen && item.type === 'participant' && item.uid === pinnedId))
           .map((item) => {
             const obj = obtenerObjeto(item);
             return item.type === 'screen'
@@ -5951,8 +6436,8 @@
       let visibleSideItems = [];
       let pageCount = 1;
       if (hasPinnedBesideScreen) {
-        const pinnedItem = sideItems.find((item) => item.type === 'participant' && item.uid === pinnedParticipantId);
-        const otherSideItems = sideItems.filter((item) => !(item.type === 'participant' && item.uid === pinnedParticipantId));
+        const pinnedItem = sideItems.find((item) => item.type === 'participant' && item.uid === pinnedId);
+        const otherSideItems = sideItems.filter((item) => !(item.type === 'participant' && item.uid === pinnedId));
         const otherCapacity = Math.max(1, sideCapacity - (pinnedItem ? 1 : 0));
         pageCount = Math.max(1, Math.ceil(otherSideItems.length / otherCapacity));
         participantPageIndex = Math.max(0, Math.min(participantPageIndex, pageCount - 1));
@@ -5991,7 +6476,7 @@
       } else {
         const fractions = desktopFractions.map((value) => 'minmax(0, ' + value + 'fr)').join(' ');
         const nonPinnedVisibleCount = hasPinnedBesideScreen
-          ? visibleSideItems.filter((item) => !(item.type === 'participant' && item.uid === pinnedParticipantId)).length
+          ? visibleSideItems.filter((item) => !(item.type === 'participant' && item.uid === pinnedId)).length
           : visibleSideItems.length;
         const rowCount = Math.max(1, Math.ceil(nonPinnedVisibleCount / 2));
         hermanosList.style.setProperty('grid-template-columns', fractions, 'important');
@@ -6006,7 +6491,9 @@
             desktopColumnWidths[desktopColumnWidths.length - 1] * 3 / 4,
             (availableHeight - gap * (rowCount + 1)) / rowCount
           );
-          hermanosList.style.setProperty('grid-template-rows', 'minmax(0, 1fr) repeat(' + rowCount + ', ' + altoTarjeta.toFixed(1) + 'px) minmax(0, 1fr)', 'important');
+          // Mantiene las miniaturas agrupadas al inicio de la columna lateral.
+          // La fila flexible restante queda debajo, nunca entre las tarjetas.
+          hermanosList.style.setProperty('grid-template-rows', 'repeat(' + rowCount + ', minmax(0, ' + altoTarjeta.toFixed(1) + 'px)) minmax(0, 1fr)', 'important');
         }
       }
 
@@ -6026,14 +6513,14 @@
         if (!obj || !obj.tile) return;
         const visible = type === 'participant' ? visibleParticipants.has(uid) : visibleScreens.has(uid);
         const isFeatured = visible && type === featured.type && uid === featured.uid;
-        const isPinnedSide = hasPinnedBesideScreen && visible && type === 'participant' && uid === pinnedParticipantId;
+        const isPinnedSide = hasPinnedBesideScreen && visible && type === 'participant' && uid === pinnedId;
         const tile = obj.tile;
         tile.classList.toggle('layout-hidden', !visible);
         tile.classList.toggle('meet-featured-tile', isFeatured);
         tile.classList.toggle('meet-secondary-tile', visible && !isFeatured);
         tile.classList.toggle('meet-pinned-side-tile', isPinnedSide);
         tile.classList.remove('camera-portrait-tile');
-        tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
+        tile.classList.toggle('is-pinned', pinnedId === uid);
         if (visible) tile.removeAttribute('aria-hidden');
         else tile.setAttribute('aria-hidden', 'true');
         [
@@ -6041,7 +6528,7 @@
           'max-width', 'max-height', 'justify-self', 'align-self'
         ].forEach((property) => tile.style.removeProperty(property));
         if (obj.pinButton) {
-          const pinned = pinnedParticipantId === uid;
+          const pinned = pinnedId === uid;
           obj.pinButton.classList.toggle('active', pinned);
           obj.pinButton.setAttribute('aria-pressed', pinned ? 'true' : 'false');
           obj.pinButton.title = pinned ? 'Dejar de fijar' : (type === 'screen' ? 'Fijar presentación solo para mí' : 'Fijar solo para mí');
@@ -6079,7 +6566,7 @@
         if (!obj || !obj.tile) return;
         const tile = obj.tile;
         tile.classList.remove('layout-hidden');
-        const isPinnedSide = hasPinnedBesideScreen && item.type === 'participant' && item.uid === pinnedParticipantId;
+        const isPinnedSide = hasPinnedBesideScreen && item.type === 'participant' && item.uid === pinnedId;
         const aspect = item.type === 'screen'
           ? obtenerProporcion(obj, 16 / 9)
           : (!mobile && featured.type === 'screen' ? 4 / 3 : proporcionCamaraParticipante(item.uid, obj));
@@ -6120,7 +6607,7 @@
           const fitWidth = Math.min(cellWidth, cellHeight * aspect);
           const fitHeight = Math.min(cellHeight, fitWidth / aspect);
           tile.style.setProperty('grid-column', String(col), 'important');
-          tile.style.setProperty('grid-row', String(featured.type === 'screen' ? row + 1 : row), 'important');
+          tile.style.setProperty('grid-row', String(row), 'important');
           tile.style.setProperty('width', Math.max(1, fitWidth).toFixed(1) + 'px', 'important');
           tile.style.setProperty('height', Math.max(1, fitHeight).toFixed(1) + 'px', 'important');
           tile.style.setProperty('aspect-ratio', aspect.toFixed(4), 'important');
@@ -6137,6 +6624,8 @@
     function aplicarCuadriculaMeetLocal() {
       if (!hermanosList) return;
       const modoParticipantes = !!(workspace && workspace.classList.contains('participants-only'));
+      if (pinnedParticipantId && (!participantsMap[pinnedParticipantId] || participantsMap[pinnedParticipantId].kicked)) pinnedParticipantId = null;
+      const pinnedId = obtenerParticipanteFijadoActivo();
 
       if (!modoParticipantes) {
         hermanosList.classList.remove('meet-spotlight', 'meet-spotlight-mobile-portrait', 'meet-spotlight-mobile-landscape', 'meet-spotlight-mobile-stack', 'meet-spotlight-has-pinned');
@@ -6167,10 +6656,9 @@
       }
 
       const entries = Object.entries(participantsMap || {}).filter(([uid, data]) => !!data && (uid === mySalaId || !data.kicked));
-      if (pinnedParticipantId && !participantsMap[pinnedParticipantId]) pinnedParticipantId = null;
       entries.sort((a, b) => {
-        if (a[0] === pinnedParticipantId) return -1;
-        if (b[0] === pinnedParticipantId) return 1;
+        if (a[0] === pinnedId) return -1;
+        if (b[0] === pinnedId) return 1;
         const camA = a[0] === mySalaId ? myCamOn : !!a[1].camOn;
         const camB = b[0] === mySalaId ? myCamOn : !!b[1].camOn;
         if (camA !== camB) return camA ? -1 : 1;
@@ -6252,11 +6740,11 @@
         const visible = visibleParticipants.has(uid);
         obj.tile.classList.toggle('layout-hidden', !visible);
         obj.tile.classList.remove('camera-portrait-tile');
-        obj.tile.classList.toggle('is-pinned', pinnedParticipantId === uid);
+        obj.tile.classList.toggle('is-pinned', pinnedId === uid);
         if (visible) obj.tile.removeAttribute('aria-hidden');
         else obj.tile.setAttribute('aria-hidden', 'true');
         if (obj.pinButton) {
-          const pinned = pinnedParticipantId === uid;
+          const pinned = pinnedId === uid;
           obj.pinButton.classList.toggle('active', pinned);
           obj.pinButton.setAttribute('aria-pressed', pinned ? 'true' : 'false');
           obj.pinButton.title = pinned ? 'Dejar de fijar' : 'Fijar solo para mí';
@@ -6320,6 +6808,10 @@
     }
 
     function alternarFijarParticipante(uid) {
+      if (salaAdminEsEscritorio() && !salaAdminActive) {
+        mostrarToast('Solo administración puede fijar participantes desde una computadora.');
+        return;
+      }
       if (!uid || !participantsMap[uid]) return;
       pinnedParticipantId = pinnedParticipantId === uid ? null : uid;
       participantPageIndex = 0;
@@ -7357,7 +7849,7 @@
     let cfSalaKeepAliveAudioDestination = null;
     // Una sola publicación estable por participante. Los MIDs camera/microphone
     // no cambian al apagar o encender dispositivos: solo cambia el track del sender.
-    let cfSalaPublisherSenders = { camera: null, microphone: null, screen: null };
+    let cfSalaPublisherSenders = { camera: null, microphone: null, screen: null, screenAudio: null };
     // Al entrar se publica primero una pista negra sintética de bajo consumo.
     // Así la sesión SFU y el MID de cámara quedan listos antes de que el usuario
     // encienda su cámara física por primera vez.
@@ -7630,6 +8122,9 @@
       if (localScreenTrack && localScreenTrack.readyState === 'live') {
         tracks.push({ kind: 'video', track: localScreenTrack, trackName: 'screen' });
       }
+      if (localScreenAudioTrack && localScreenAudioTrack.readyState === 'live') {
+        tracks.push({ kind: 'audio', track: localScreenAudioTrack, trackName: 'screenAudio' });
+      }
       return tracks;
     }
 
@@ -7647,6 +8142,9 @@
       }
       if (trackName === 'screen') {
         return localScreenTrack && localScreenTrack.readyState === 'live' ? localScreenTrack : null;
+      }
+      if (trackName === 'screenAudio') {
+        return localScreenAudioTrack && localScreenAudioTrack.readyState === 'live' ? localScreenAudioTrack : null;
       }
       return null;
     }
@@ -7702,7 +8200,9 @@
         ...(cfSalaPublisherSenders.camera ? { camera: true } : {}),
         ...(cfSalaPublisherSenders.microphone ? { microphone: true } : {}),
         ...(cfSalaPublisherSenders.screen && localScreenTrack && localScreenTrack.readyState === 'live'
-          ? { screen: true } : {})
+          ? { screen: true } : {}),
+        ...(cfSalaPublisherSenders.screenAudio && localScreenAudioTrack && localScreenAudioTrack.readyState === 'live'
+          ? { screenAudio: true } : {})
       } : null;
       const meta = {
         camOn: publicaCamara,
@@ -7790,7 +8290,7 @@
       cfSalaPublisherSessionId = null;
       cfSalaPublisherKey = '';
       cfSalaPublisherDesiredKey = null;
-      cfSalaPublisherSenders = { camera: null, microphone: null, screen: null };
+      cfSalaPublisherSenders = { camera: null, microphone: null, screen: null, screenAudio: null };
       if (oldPc) { try { oldPc.close(); } catch (_) {} }
       if (clearFirebase && db && inRoom) {
         try { await realtimeSfuSalaWritePublication(null); } catch (_) {}
@@ -7845,7 +8345,7 @@
             pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 1, bundlePolicy: 'max-bundle' });
             pc.__sfuRole = 'publisher';
             const transceivers = {};
-            const senders = { camera: null, microphone: null, screen: null };
+            const senders = { camera: null, microphone: null, screen: null, screenAudio: null };
             tracks.forEach((item) => {
               const transceiver = pc.addTransceiver(item.track, { direction: 'sendonly' });
               transceivers[item.trackName] = transceiver;
@@ -7987,7 +8487,7 @@
           for (let pasada = 0; pasada < 5; pasada++) {
             tracks = realtimeSfuSalaLocalTracks();
             key = realtimeSfuSalaPublishKey(tracks);
-            for (const trackName of ['camera', 'microphone', 'screen']) {
+            for (const trackName of ['camera', 'microphone', 'screen', 'screenAudio']) {
               const sender = cfSalaPublisherSenders[trackName];
               if (!sender) continue;
               const trackActual = realtimeSfuSalaTrackActual(trackName);
@@ -8054,7 +8554,7 @@
             cfSalaPublisherPc = null;
             cfSalaPublisherSessionId = null;
             cfSalaPublisherKey = '';
-            cfSalaPublisherSenders = { camera: null, microphone: null, screen: null };
+            cfSalaPublisherSenders = { camera: null, microphone: null, screen: null, screenAudio: null };
           }
           cfSalaPublisherDesiredKey = null;
           if (!myCamOn && !myMicOn && !(localScreenTrack && localScreenTrack.readyState === 'live')) {
@@ -8103,20 +8603,23 @@
           result.push({ uid, sessionId: publication.publisherSessionId, trackName: 'microphone', kind: 'audio' });
         } else if (publication.trackName === 'screen' && visualParticipant.screenSharing) {
           result.push({ uid, sessionId: publication.publisherSessionId, trackName: 'screen', kind: 'screen' });
+        } else if (publication.trackName === 'screenAudio' && visualParticipant.screenSharing &&
+            visualParticipant.sfuTracks && visualParticipant.sfuTracks.screenAudio === true) {
+          result.push({ uid, sessionId: publication.publisherSessionId, trackName: 'screenAudio', kind: 'screenAudio' });
         }
       });
       return result.sort((a, b) => (a.uid + a.trackName).localeCompare(b.uid + b.trackName));
     }
 
     function realtimeSfuSalaUpdateCompatTrack(uid, kind, track) {
-      if (!liveKitRemoteTracks[uid]) liveKitRemoteTracks[uid] = { video: null, audio: null, screen: null };
+      if (!liveKitRemoteTracks[uid]) liveKitRemoteTracks[uid] = { video: null, audio: null, screen: null, screenAudio: null };
       liveKitRemoteTracks[uid][kind] = track ? { mediaStreamTrack: track } : null;
       if (track) {
         cfSalaRemoteTracks[uid] = cfSalaRemoteTracks[uid] || {};
         cfSalaRemoteTracks[uid][kind] = track;
       } else if (cfSalaRemoteTracks[uid]) {
         delete cfSalaRemoteTracks[uid][kind];
-        if (!cfSalaRemoteTracks[uid].video && !cfSalaRemoteTracks[uid].audio && !cfSalaRemoteTracks[uid].screen) delete cfSalaRemoteTracks[uid];
+        if (!cfSalaRemoteTracks[uid].video && !cfSalaRemoteTracks[uid].audio && !cfSalaRemoteTracks[uid].screen && !cfSalaRemoteTracks[uid].screenAudio) delete cfSalaRemoteTracks[uid];
       }
     }
 
@@ -8167,6 +8670,35 @@
       // El tile puede crearse después del evento ontrack; pintar antes de adjuntar.
       renderizarCuadraditosHermanosLegacy();
       const obj = tileElements[uid];
+      if (kind === 'screenAudio') {
+        const audioEl = obj && obj.screenAudioEl;
+        if (!audioEl) return;
+        prepararSalidaAudioRemoto(audioEl);
+        audioEl.muted = false;
+        audioEl.volume = 1;
+        if (obj.cfSfuScreenAudioTrack !== track) {
+          obj.cfSfuScreenAudioTrack = track;
+          const audioStream = new MediaStream([track]);
+          obj.cfSfuScreenAudioStream = audioStream;
+          if (audioEl.srcObject !== audioStream) audioEl.srcObject = audioStream;
+          const retryPlayback = () => {
+            if (obj.cfSfuScreenAudioTrack !== track || !audioEl.srcObject) return;
+            audioEl.play().catch(() => { liveKitAudioPlaybackNeedsUnlock = true; });
+          };
+          track.addEventListener('unmute', retryPlayback);
+          track.addEventListener('ended', () => {
+            if (obj.cfSfuScreenAudioTrack !== track) return;
+            try { audioEl.pause(); } catch (_) {}
+            if (audioEl.srcObject === audioStream) audioEl.srcObject = null;
+            obj.cfSfuScreenAudioTrack = null;
+            obj.cfSfuScreenAudioStream = null;
+          }, { once: true });
+        }
+        if (audioEl.paused) {
+          audioEl.play().catch(() => { liveKitAudioPlaybackNeedsUnlock = true; });
+        }
+        return;
+      }
       if (kind === 'screen') {
         const participant = participantsMap[uid] || {};
         actualizarScreenShareTileTrack(uid, track, participant.name || 'Hermano', uid === mySalaId);
@@ -8301,7 +8833,8 @@
     function realtimeSfuSalaRetirarTrackRemoto(uid, trackName) {
       const kind = trackName === 'camera' ? 'video'
         : trackName === 'microphone' ? 'audio'
-        : trackName === 'screen' ? 'screen' : '';
+        : trackName === 'screen' ? 'screen'
+        : trackName === 'screenAudio' ? 'screenAudio' : '';
       if (!kind) return;
 
       const remote = cfSalaRemoteTracks[uid];
@@ -8349,13 +8882,22 @@
         if (screenObj && (!track || screenObj.track === track)) eliminarScreenShareTile(uid);
       }
 
+      if (kind === 'screenAudio' && obj && (!track || obj.cfSfuScreenAudioTrack === track)) {
+        if (obj.screenAudioEl) {
+          try { obj.screenAudioEl.pause(); } catch (_) {}
+          obj.screenAudioEl.srcObject = null;
+        }
+        obj.cfSfuScreenAudioTrack = null;
+        obj.cfSfuScreenAudioStream = null;
+      }
+
       if (remote) {
         delete remote[kind];
-        if (!remote.video && !remote.audio && !remote.screen) delete cfSalaRemoteTracks[uid];
+        if (!remote.video && !remote.audio && !remote.screen && !remote.screenAudio) delete cfSalaRemoteTracks[uid];
       }
       if (compat) {
         delete compat[kind];
-        if (!compat.video && !compat.audio && !compat.screen) delete liveKitRemoteTracks[uid];
+        if (!compat.video && !compat.audio && !compat.screen && !compat.screenAudio) delete liveKitRemoteTracks[uid];
       }
     }
 
@@ -8381,6 +8923,12 @@
             obj.audioEl.srcObject = null;
             obj.cfSfuAudioStream = null;
             obj.cfSfuAudioTrack = null;
+          }
+          if (tracks.screenAudio && obj.screenAudioEl) {
+            obj.screenAudioEl.pause();
+            obj.screenAudioEl.srcObject = null;
+            obj.cfSfuScreenAudioStream = null;
+            obj.cfSfuScreenAudioTrack = null;
           }
           limpiarDetectorVozTile(uid);
         }
@@ -8775,6 +9323,7 @@
       if (tracks.video) realtimeSfuSalaAttachTrack(uid, 'video', tracks.video);
       if (tracks.audio) realtimeSfuSalaAttachTrack(uid, 'audio', tracks.audio);
       if (tracks.screen) realtimeSfuSalaAttachTrack(uid, 'screen', tracks.screen);
+      if (tracks.screenAudio) realtimeSfuSalaAttachTrack(uid, 'screenAudio', tracks.screenAudio);
     }
 
     function actualizarIndicadoresLiveKitSala() {
@@ -8835,6 +9384,12 @@
         const micOn = !!(participantsMap[uid] && participantsMap[uid].micOn);
         obj.audioEl.muted = !micOn;
         if (micOn) intentarReproducirAudioLiveKit(obj.audioEl);
+      });
+      // El audio compartido es independiente del micrófono del participante.
+      Object.values(tileElements).forEach((obj) => {
+        if (obj && obj.screenAudioEl && obj.screenAudioEl.srcObject) {
+          intentarReproducirAudioLiveKit(obj.screenAudioEl);
+        }
       });
       if (unmuteBanner) unmuteBanner.classList.remove('visible');
     }
@@ -8985,7 +9540,10 @@
             height: { ideal: 900, max: 1080 },
             frameRate: { ideal: 15, max: 24 }
           },
-          audio: false
+          audio: true,
+          // Permite que Chromium ofrezca audio de pestaña, ventana o sistema
+          // cuando la plataforma y la fuente seleccionada lo admiten.
+          systemAudio: 'include'
         });
 
         const track = stream.getVideoTracks()[0];
@@ -8997,7 +9555,20 @@
         }
 
         localScreenTrack = track;
+        localScreenAudioTrack = stream.getAudioTracks().find((audioTrack) => audioTrack.readyState === 'live') || null;
         try { track.contentHint = 'detail'; } catch (_) {}
+        if (localScreenAudioTrack) {
+          try { localScreenAudioTrack.contentHint = 'music'; } catch (_) {}
+          const capturedAudioTrack = localScreenAudioTrack;
+          capturedAudioTrack.addEventListener('ended', () => {
+            if (localScreenAudioTrack !== capturedAudioTrack) return;
+            localScreenAudioTrack = null;
+            cfSalaPublisherDesiredKey = null;
+            sincronizarPistasLiveKitHermano().catch((error) => {
+              console.warn('No se pudo retirar el audio de pantalla:', error);
+            });
+          }, { once: true });
+        }
         track.addEventListener('ended', () => {
           if (localScreenTrack === track) detenerCompartirPantalla(false);
         }, { once: true });
@@ -9011,13 +9582,17 @@
         }
         actualizarUICompartirPantalla();
         await sincronizarPistasLiveKitHermano();
-        mostrarToast('Estás compartiendo tu pantalla');
+        mostrarToast(localScreenAudioTrack
+          ? 'Estás compartiendo tu pantalla y su audio'
+          : 'Pantalla compartida. Para incluir sonido, comparte una pestaña o activa «Compartir audio» en el selector si está disponible.');
       } catch (error) {
         if (stream) stream.getTracks().forEach((item) => { try { item.stop(); } catch (_) {} });
-        if (localScreenTrack && localScreenTrack.readyState === 'live') {
+        if (localScreenTrack || localScreenAudioTrack) {
           localScreenTrack = null;
+          localScreenAudioTrack = null;
           eliminarScreenShareTile(mySalaId);
           actualizarUICompartirPantalla();
+          try { await sincronizarPistasLiveKitHermano(); } catch (_) {}
         }
         const name = String(error && error.name || '');
         if (name !== 'NotAllowedError' && name !== 'AbortError') {
@@ -9029,11 +9604,13 @@
 
     async function detenerCompartirPantalla(forced = false) {
       const track = localScreenTrack;
-      if (!track) {
+      const audioTrack = localScreenAudioTrack;
+      if (!track && !audioTrack) {
         actualizarUICompartirPantalla();
         return;
       }
       localScreenTrack = null;
+      localScreenAudioTrack = null;
       actualizarUICompartirPantalla();
       eliminarScreenShareTile(mySalaId);
 
@@ -9051,7 +9628,8 @@
       try { await sincronizarPistasLiveKitHermano(); } catch (error) {
         console.warn('No se pudo retirar la pista de pantalla del SFU:', error);
       }
-      try { if (track.readyState !== 'ended') track.stop(); } catch (_) {}
+      try { if (track && track.readyState !== 'ended') track.stop(); } catch (_) {}
+      try { if (audioTrack && audioTrack.readyState !== 'ended') audioTrack.stop(); } catch (_) {}
       if (forced) mostrarToast('El administrador desactivó compartir pantalla');
       else mostrarToast('Dejaste de compartir pantalla');
     }
@@ -9103,8 +9681,11 @@
       const result = salirDeSalaLegacy(pedirConfirmacion, mensajeAviso, fueManual, fueExpulsado);
       if (estabaDentro && !inRoom) {
         const screenTrack = localScreenTrack;
+        const screenAudioTrack = localScreenAudioTrack;
         localScreenTrack = null;
+        localScreenAudioTrack = null;
         if (screenTrack) { try { screenTrack.stop(); } catch (_) {} }
+        if (screenAudioTrack) { try { screenAudioTrack.stop(); } catch (_) {} }
         Object.keys(screenShareTileElements).forEach((uid) => eliminarScreenShareTile(uid));
         actualizarUICompartirPantalla();
         cancelarIndicadorSinConexionPendiente();
