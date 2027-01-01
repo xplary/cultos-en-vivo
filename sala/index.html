@@ -2833,6 +2833,8 @@
         font-weight: 400 !important;
         letter-spacing: 0 !important;
         line-height: 1.35 !important;
+        position: relative !important;
+        top: 2px !important;
       }
       header[aria-label="Barra superior"] .navbar-user-tools .admin-access-btn {
         margin-left: 0 !important;
@@ -3400,7 +3402,8 @@
 
     function actualizarNombrePropioNavbar(nombre = myDisplayName) {
       if (!navbarMyName) return;
-      const valor = String(nombre || '').trim();
+      // En el navbar se muestra únicamente el nombre, sin el prefijo visual Hno./Hna.
+      const valor = String(nombre || '').trim().replace(/^(?:Hno\.?|Hna\.?)\s+/i, '').trim();
       navbarMyName.textContent = valor || 'Hermano';
       navbarMyName.title = valor || 'Hermano';
     }
