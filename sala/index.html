@@ -2453,9 +2453,9 @@
     /* Panel de administración: solo escritorio; no modifica la interfaz móvil. */
     .admin-access-btn {
       display: none;
-      width: 32px;
-      height: 32px;
-      flex: 0 0 32px;
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
       align-items: center;
       justify-content: center;
       border: 1px solid rgba(255,255,255,.14);
@@ -2466,7 +2466,7 @@
       cursor: pointer;
       transition: background .16s ease, border-color .16s ease, transform .16s ease;
     }
-    .admin-access-btn svg { width: 17px; height: 17px; }
+    .admin-access-btn svg { width: 25px; height: 25px; }
     .admin-access-btn:hover, .admin-access-btn[aria-expanded="true"] {
       background: linear-gradient(145deg, #7b244b, #40152b);
       border-color: rgba(245,190,215,.5);
@@ -2537,17 +2537,107 @@
     .admin-pin-heading { color: rgba(247,242,245,.78); font-size: 11px; font-weight: 800; }
     .admin-panel-status { min-height: 14px; color: rgba(247,242,245,.68); font-size: 10px; line-height: 1.35; }
     .admin-panel-status.error { color: #ff9cab; }
+    .admin-participants-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: min(52vh, 430px);
+      overflow: auto;
+      padding: 1px 3px 2px 1px;
+      scrollbar-width: thin;
+    }
+    .admin-participant-row {
+      display: grid;
+      grid-template-columns: minmax(100px, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 12px;
+      background: rgba(255,255,255,.045);
+    }
+    .admin-participant-identity { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .admin-participant-avatar {
+      width: 34px; height: 34px; flex: 0 0 34px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,.52); border-radius: 50%;
+      color: white; font-size: 11px; font-weight: 850;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 3px 10px rgba(0,0,0,.2);
+    }
+    .admin-participant-name {
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: #fbf4f7; font-size: 11px; font-weight: 750;
+    }
+    .admin-participant-sub { margin-top: 3px; color: rgba(247,242,245,.52); font-size: 9px; font-weight: 600; }
+    .admin-participant-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+    .admin-row-action {
+      position: relative; width: 30px; height: 30px; flex: 0 0 30px;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0; border: 1px solid rgba(255,255,255,.11); border-radius: 9px;
+      color: rgba(255,255,255,.88); background: rgba(255,255,255,.075);
+      cursor: pointer; transition: background .14s ease, border-color .14s ease, transform .14s ease;
+    }
+    .admin-row-action svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .admin-row-action:hover { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.25); }
+    .admin-row-action:active { transform: scale(.94); }
+    .admin-row-action.is-allowed { color: #a9edc4; background: rgba(45,130,82,.16); border-color: rgba(88,205,136,.18); }
+    .admin-row-action.is-blocked { color: #ffb0bd; background: rgba(160,49,70,.18); border-color: rgba(255,116,139,.2); }
+    .admin-row-action.is-blocked::after {
+      content: ""; position: absolute; width: 17px; border-top: 1.8px solid currentColor;
+      transform: rotate(-48deg); pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45));
+    }
+    .admin-row-action.is-danger { color: #ffc0c9; background: rgba(160,49,70,.14); }
+    .admin-panel-heading > .admin-action-legend {
+      display: grid; grid-template-columns: repeat(4, 30px); gap: 4px;
+      margin-left: auto; color: rgba(247,242,245,.44); text-align: center;
+      font-size: 8px; font-weight: 700; letter-spacing: .01em; white-space: nowrap;
+    }
+    .admin-row-action:disabled { opacity: .32; cursor: not-allowed; }
+    .admin-participants-empty { padding: 18px 10px; color: rgba(247,242,245,.55); text-align: center; font-size: 11px; }
+    .admin-access-btn:focus-visible, .tile-pin-btn:focus-visible, .admin-row-action:focus-visible {
+      outline: 2px solid #f1b8cc; outline-offset: 2px;
+    }
+    .tile-pin-menu {
+      position: absolute;
+      top: 46px;
+      left: 9px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 158px;
+      padding: 5px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 11px;
+      color: #f8f2f5;
+      background: rgba(28,23,30,.96);
+      box-shadow: 0 10px 28px rgba(0,0,0,.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .tile-pin-menu[hidden] { display: none !important; }
+    .tile-pin-menu button {
+      min-height: 31px; padding: 6px 9px; border: 0; border-radius: 7px;
+      color: inherit; background: transparent; text-align: left;
+      font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .tile-pin-menu button:hover { background: rgba(255,255,255,.1); }
+    .hermano-tile.pin-menu-open { overflow: visible !important; z-index: 24; }
+    .hermano-tile.pin-menu-open video { border-radius: inherit; }
     @media (min-width: 769px) {
       .admin-access-btn { display: inline-flex; margin-left: auto; }
-    }
-    @media (min-width: 769px) {
-      body:not(.sala-admin-desktop) .workspace.participants-only .tile-pin-btn {
-        display: none !important;
-        pointer-events: none !important;
+      .tile-pin-btn { width: 32px; height: 32px; }
+      .tile-pin-btn svg { width: 16px; height: 16px; }
+      .workspace.participants-only .hermano-tile:hover .tile-pin-btn,
+      .workspace.participants-only .tile-pin-btn:focus-visible,
+      .workspace.participants-only .tile-pin-btn.active { opacity: 1; pointer-events: auto; }
+      .workspace.participants-only .screen-share-tile:not(:hover) .tile-pin-btn:not(:focus-visible):not(.active) {
+        opacity: 0; pointer-events: none;
       }
     }
     @media (max-width: 768px) {
       .admin-access-btn, .admin-control-panel { display: none !important; }
+      .tile-pin-menu { display: none !important; }
     }
   </style>
 </head>
@@ -2620,24 +2710,15 @@
     </div>
     <div id="adminControlsView" class="admin-panel-body" hidden>
       <div class="admin-unlocked-row"><span class="admin-status-dot"></span><span>Modo administrador activo</span><button type="button" id="adminLogoutBtn">Salir</button></div>
-      <label class="admin-field-label" for="adminParticipantSelect">Hermano que deseas administrar</label>
-      <select id="adminParticipantSelect" class="admin-panel-select"></select>
-      <div class="admin-action-grid">
-        <button type="button" id="adminKickBtn" class="admin-danger-btn">Expulsar de la sala</button>
-        <button type="button" id="adminMicBtn" class="admin-action-btn">Bloquear micrófono</button>
-        <button type="button" id="adminCamBtn" class="admin-action-btn">Apagar cámara</button>
-        <button type="button" id="adminScreenBtn" class="admin-action-btn">Detener pantalla</button>
+      <div class="admin-panel-heading" style="padding:0 0 2px;border:0">
+        <div><strong>Hermanos en la sala</strong><span>Controles individuales</span></div>
+        <div class="admin-action-legend" aria-hidden="true"><span>Mic</span><span>Vídeo</span><span>Pant.</span><span>Salir</span></div>
+      </div>
+      <div id="adminParticipantsList" class="admin-participants-list" aria-label="Lista de hermanos conectados">
+        <div class="admin-participants-empty">Cargando participantes…</div>
       </div>
       <div class="admin-panel-divider"></div>
       <button type="button" id="adminGlobalScreenBtn" class="admin-wide-btn">Desactivar compartir pantalla para todos</button>
-      <div class="admin-panel-divider"></div>
-      <div class="admin-pin-heading">Fijar participante</div>
-      <div class="admin-pin-grid">
-        <button type="button" id="adminPinLocalBtn" class="admin-action-btn">Fijar para mí</button>
-        <button type="button" id="adminPinAllBtn" class="admin-primary-btn">Fijar para todos</button>
-        <button type="button" id="adminUnpinLocalBtn" class="admin-action-btn">Quitar fijado local</button>
-        <button type="button" id="adminUnpinAllBtn" class="admin-action-btn">Quitar fijado global</button>
-      </div>
       <p id="adminPanelStatus" class="admin-panel-status" aria-live="polite"></p>
     </div>
   </section>
@@ -2961,6 +3042,7 @@
     const adminPanelClose = document.getElementById('adminPanelClose');
     const adminLoginView = document.getElementById('adminLoginView');
     const adminControlsView = document.getElementById('adminControlsView');
+    const adminParticipantsList = document.getElementById('adminParticipantsList');
     const adminPasswordInput = document.getElementById('adminPasswordInput');
     const adminLoginBtn = document.getElementById('adminLoginBtn');
     const adminLoginError = document.getElementById('adminLoginError');
@@ -3062,6 +3144,7 @@
     let pinnedParticipantId = null; // fijado local de esta computadora
     let adminPinnedParticipantId = null; // fijado compartido por administración
     const SALA_ADMIN_PASSWORD = 'iebcuerpodecristo';
+    const SALA_ADMIN_CACHE_KEY = 'ieb_sala_admin_unlocked_v1';
     let salaAdminActive = false;
     let adminSelectedParticipantId = '';
     let participantPageIndex = 0;
@@ -3138,16 +3221,18 @@
       if (adminAccessBtn) adminAccessBtn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
       if (abrir) {
         actualizarPanelAdministracion();
-        if (salaAdminActive) adminParticipantSelect && adminParticipantSelect.focus();
+        if (salaAdminActive) adminLogoutBtn && adminLogoutBtn.focus();
         else setTimeout(() => adminPasswordInput && adminPasswordInput.focus(), 30);
       }
     }
 
     function adminPanelCerrarSesion() {
       salaAdminActive = false;
+      try { localStorage.removeItem(SALA_ADMIN_CACHE_KEY); } catch (_) {}
       pinnedParticipantId = null;
       participantPageIndex = 0;
       document.body.classList.remove('sala-admin-desktop');
+      actualizarOpcionesFijadoEnTiles();
       actualizarVistaSinAdmin(!stageAdminHostId || !stageNodesMap[stageAdminHostId], true);
       adminControlsView.hidden = true;
       adminLoginView.hidden = false;
@@ -3155,6 +3240,18 @@
       adminLoginError.textContent = '';
       adminPanelMostrarEstado('');
       actualizarPanelAdministracion();
+    }
+
+    function adminActivarSesionRecordada() {
+      if (!salaAdminEsEscritorio()) return;
+      try {
+        if (localStorage.getItem(SALA_ADMIN_CACHE_KEY) !== '1') return;
+      } catch (_) { return; }
+      salaAdminActive = true;
+      document.body.classList.add('sala-admin-desktop');
+      actualizarOpcionesFijadoEnTiles();
+      adminLoginView.hidden = true;
+      adminControlsView.hidden = false;
     }
 
     function adminPanelAutenticar() {
@@ -3169,7 +3266,9 @@
         return;
       }
       salaAdminActive = true;
+      try { localStorage.setItem(SALA_ADMIN_CACHE_KEY, '1'); } catch (_) {}
       document.body.classList.add('sala-admin-desktop');
+      actualizarOpcionesFijadoEnTiles();
       adminPasswordInput.value = '';
       adminLoginError.textContent = '';
       adminLoginView.hidden = true;
@@ -3179,60 +3278,95 @@
     }
 
     function adminObtenerParticipanteSeleccionado() {
-      const uid = adminParticipantSelect ? adminParticipantSelect.value : adminSelectedParticipantId;
-      return uid && participantsMap[uid] ? uid : null;
+      return adminSelectedParticipantId && participantsMap[adminSelectedParticipantId]
+        ? adminSelectedParticipantId : null;
+    }
+
+    function adminIconoAccion(tipo) {
+      const paths = {
+        mic: '<path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"></path>',
+        cam: '<rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path>',
+        screen: '<rect x="2.5" y="3.5" width="19" height="14" rx="2"></rect><path d="M8 21h8M12 17.5V21"></path>',
+        kick: '<path d="M10 17l5-5-5-5M15 12H3"></path><path d="M13 3h5a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-5"></path>'
+      };
+      return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (paths[tipo] || '') + '</svg>';
+    }
+
+    function adminCrearBotonFila(uid, tipo, label, permitido, disabled = false) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'admin-row-action ' + (tipo === 'kick' ? 'is-danger' : (permitido ? 'is-allowed' : 'is-blocked'));
+      button.dataset.adminAction = tipo;
+      button.dataset.uid = uid;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.innerHTML = adminIconoAccion(tipo);
+      button.disabled = !!disabled;
+      return button;
     }
 
     function actualizarPanelAdministracion() {
       if (!adminControlPanel || !salaAdminEsEscritorio()) return;
-      if (adminAccessBtn) adminAccessBtn.style.display = '';
       if (!salaAdminActive || !adminControlsView || adminControlsView.hidden) return;
 
-      const anterior = (adminParticipantSelect && adminParticipantSelect.value) || adminSelectedParticipantId;
       const lista = Object.entries(participantsMap || {})
         .filter(([uid, data]) => !!data && !data.kicked && (uid === mySalaId || !data.sessionId || data.sessionId === joinedSalaSessionId))
         .sort((a, b) => Number(a[1].joinedAt || 0) - Number(b[1].joinedAt || 0));
+      adminParticipantsList.textContent = '';
 
-      adminParticipantSelect.textContent = '';
-      lista.forEach(([uid, data]) => {
-        const option = document.createElement('option');
-        option.value = uid;
-        option.textContent = (data.name || data.displayName || 'Hermano') + (uid === mySalaId ? ' · Tú' : '');
-        adminParticipantSelect.appendChild(option);
-      });
-      if (lista.some(([uid]) => uid === anterior)) adminParticipantSelect.value = anterior;
-      else if (lista.length) adminParticipantSelect.value = lista[0][0];
-      adminSelectedParticipantId = adminParticipantSelect.value || '';
-
-      const uid = adminObtenerParticipanteSeleccionado();
-      const persona = uid ? participantsMap[uid] : null;
-      const desactivar = !persona;
-      [adminKickBtn, adminMicBtn, adminCamBtn, adminScreenBtn, adminPinLocalBtn, adminPinAllBtn].forEach((btn) => {
-        if (btn) btn.disabled = desactivar;
-      });
-      if (adminKickBtn) adminKickBtn.disabled = desactivar || uid === mySalaId;
-      if (persona) {
-        const micAllowed = typeof persona.allowMic === 'boolean' ? persona.allowMic : !!salaConfig.allowMic;
-        const camAllowed = typeof persona.allowCam === 'boolean' ? persona.allowCam : !!salaConfig.allowCam;
-        const screenAllowed = !!salaConfig.allowScreenShare && persona.allowScreenShare !== false;
-        adminMicBtn.textContent = micAllowed ? 'Bloquear micrófono' : 'Permitir micrófono';
-        adminCamBtn.textContent = camAllowed ? 'Apagar cámara' : 'Permitir cámara';
-        adminScreenBtn.textContent = screenAllowed ? 'Detener pantalla compartida' : 'Permitir pantalla compartida';
-        adminScreenBtn.disabled = !salaConfig.allowScreenShare || desactivar;
-        adminPinLocalBtn.textContent = pinnedParticipantId === uid ? 'Fijado para mí' : 'Fijar para mí';
-        adminPinAllBtn.textContent = adminPinnedParticipantId === uid ? 'Fijado para todos' : 'Fijar para todos';
+      if (!lista.length) {
+        const empty = document.createElement('div');
+        empty.className = 'admin-participants-empty';
+        empty.textContent = 'No hay hermanos conectados.';
+        adminParticipantsList.appendChild(empty);
       } else {
-        adminMicBtn.textContent = 'Bloquear micrófono';
-        adminCamBtn.textContent = 'Apagar cámara';
-        adminScreenBtn.textContent = 'Detener pantalla';
-        adminPinLocalBtn.textContent = 'Fijar para mí';
-        adminPinAllBtn.textContent = 'Fijar para todos';
+        const colores = calcularColoresPastelParticipantes(participantsMap, joinedSalaSessionId || salaConfig.sessionId, COLORES_INTENSOS_HERMANOS);
+        lista.forEach(([uid, data]) => {
+          const name = data.name || data.displayName || 'Hermano';
+          const micAllowed = typeof data.allowMic === 'boolean' ? data.allowMic : !!salaConfig.allowMic;
+          const camAllowed = typeof data.allowCam === 'boolean' ? data.allowCam : !!salaConfig.allowCam;
+          const screenAllowed = !!salaConfig.allowScreenShare && data.allowScreenShare !== false;
+          const row = document.createElement('div');
+          row.className = 'admin-participant-row';
+          row.dataset.uid = uid;
+
+          const identity = document.createElement('div');
+          identity.className = 'admin-participant-identity';
+          const avatar = document.createElement('span');
+          avatar.className = 'admin-participant-avatar';
+          avatar.textContent = obtenerIniciales(name);
+          avatar.style.background = 'linear-gradient(145deg, color-mix(in srgb, ' + (colores[uid] || '#7b244b') + ' 76%, white 24%), ' + (colores[uid] || '#7b244b') + ')';
+          const copy = document.createElement('div');
+          copy.style.minWidth = '0';
+          const title = document.createElement('div');
+          title.className = 'admin-participant-name';
+          title.textContent = name;
+          const sub = document.createElement('div');
+          sub.className = 'admin-participant-sub';
+          sub.textContent = uid === mySalaId ? 'Tú · Este dispositivo' : 'Conectado';
+          copy.append(title, sub);
+          identity.append(avatar, copy);
+
+          const actions = document.createElement('div');
+          actions.className = 'admin-participant-actions';
+          actions.append(
+            adminCrearBotonFila(uid, 'mic', micAllowed ? 'Bloquear micrófono' : 'Permitir micrófono', micAllowed),
+            adminCrearBotonFila(uid, 'cam', camAllowed ? 'Apagar cámara' : 'Permitir cámara', camAllowed),
+            adminCrearBotonFila(uid, 'screen', screenAllowed ? 'Bloquear pantalla compartida' : 'Permitir pantalla compartida', screenAllowed, !salaConfig.allowScreenShare),
+            adminCrearBotonFila(uid, 'kick', 'Expulsar de la sala', false, uid === mySalaId)
+          );
+          row.append(identity, actions);
+          adminParticipantsList.appendChild(row);
+        });
       }
-      adminUnpinLocalBtn.disabled = !pinnedParticipantId;
-      adminUnpinAllBtn.disabled = !adminPinnedParticipantId;
-      adminGlobalScreenBtn.textContent = salaConfig.allowScreenShare
-        ? 'Desactivar compartir pantalla para todos'
-        : 'Permitir compartir pantalla a todos';
+
+      actualizarOpcionesFijadoEnTiles();
+      if (adminGlobalScreenBtn) {
+        adminGlobalScreenBtn.textContent = salaConfig.allowScreenShare
+          ? 'Desactivar compartir pantalla para todos'
+          : 'Permitir compartir pantalla a todos';
+        adminGlobalScreenBtn.classList.toggle('is-disabled-state', !salaConfig.allowScreenShare);
+      }
     }
 
     async function adminActualizarPermiso(uid, campo, valor, mensaje) {
@@ -3246,8 +3380,8 @@
       }
     }
 
-    async function adminExpulsarSeleccionado() {
-      const uid = adminObtenerParticipanteSeleccionado();
+    async function adminExpulsarSeleccionado(uidOverride = null) {
+      const uid = uidOverride || adminObtenerParticipanteSeleccionado();
       if (!salaAdminActive || !db || !inRoom || !uid || uid === mySalaId) return;
       const persona = participantsMap[uid];
       if (!window.confirm('¿Expulsar a ' + (persona.name || 'este hermano') + ' de la sala?')) return;
@@ -3296,8 +3430,8 @@
       actualizarPanelAdministracion();
     }
 
-    async function adminFijarParaTodos() {
-      const uid = adminObtenerParticipanteSeleccionado();
+    async function adminFijarParaTodos(uidOverride = null) {
+      const uid = uidOverride || adminObtenerParticipanteSeleccionado();
       if (!salaAdminActive || !db || !inRoom || !uid) return;
       try {
         await db.ref('sala/config').update({
@@ -3335,6 +3469,18 @@
       }
     }
 
+    function actualizarOpcionesFijadoEnTiles() {
+      [Object.values(tileElements), Object.values(screenShareTileElements)].forEach((items) => items.forEach((obj) => {
+        if (!obj || !obj.pinMenu) return;
+        const globalOption = obj.pinMenu.querySelector('button[role="menuitem"]:nth-child(2)');
+        if (globalOption) globalOption.hidden = !salaAdminActive;
+      }));
+    }
+
+    // Mantiene el acceso desbloqueado en este navegador. Solo se guarda el
+    // estado de autorización local, no se vuelve a solicitar la contraseña.
+    adminActivarSesionRecordada();
+
     if (adminAccessBtn) adminAccessBtn.addEventListener('click', adminPanelAlternar);
     if (adminPanelClose) adminPanelClose.addEventListener('click', adminPanelCerrar);
     if (adminLoginBtn) adminLoginBtn.addEventListener('click', adminPanelAutenticar);
@@ -3342,28 +3488,27 @@
       if (event.key === 'Enter') { event.preventDefault(); adminPanelAutenticar(); }
     });
     if (adminLogoutBtn) adminLogoutBtn.addEventListener('click', adminPanelCerrarSesion);
-    if (adminParticipantSelect) adminParticipantSelect.addEventListener('change', () => {
-      adminSelectedParticipantId = adminParticipantSelect.value || '';
-      actualizarPanelAdministracion();
-    });
-    if (adminKickBtn) adminKickBtn.addEventListener('click', adminExpulsarSeleccionado);
-    if (adminMicBtn) adminMicBtn.addEventListener('click', () => {
-      const uid = adminObtenerParticipanteSeleccionado(); const p = uid && participantsMap[uid];
-      if (!p) return;
-      const allowed = typeof p.allowMic === 'boolean' ? p.allowMic : !!salaConfig.allowMic;
-      adminActualizarPermiso(uid, 'allowMic', !allowed, !allowed ? 'Micrófono permitido.' : 'Micrófono bloqueado.');
-    });
-    if (adminCamBtn) adminCamBtn.addEventListener('click', () => {
-      const uid = adminObtenerParticipanteSeleccionado(); const p = uid && participantsMap[uid];
-      if (!p) return;
-      const allowed = typeof p.allowCam === 'boolean' ? p.allowCam : !!salaConfig.allowCam;
-      adminActualizarPermiso(uid, 'allowCam', !allowed, !allowed ? 'Cámara permitida.' : 'Cámara apagada y bloqueada.');
-    });
-    if (adminScreenBtn) adminScreenBtn.addEventListener('click', () => {
-      const uid = adminObtenerParticipanteSeleccionado(); const p = uid && participantsMap[uid];
-      if (!p || !salaConfig.allowScreenShare) return;
-      const allowed = p.allowScreenShare !== false;
-      adminActualizarPermiso(uid, 'allowScreenShare', !allowed, !allowed ? 'Se permitió compartir pantalla a este hermano.' : 'Se detuvo y bloqueó la pantalla compartida de este hermano.');
+    if (adminParticipantsList) adminParticipantsList.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-admin-action]');
+      if (!button || !adminParticipantsList.contains(button) || !salaAdminActive) return;
+      const uid = button.dataset.uid;
+      const persona = uid && participantsMap[uid];
+      if (!persona) return;
+      adminSelectedParticipantId = uid;
+      const action = button.dataset.adminAction;
+      if (action === 'kick') {
+        adminExpulsarSeleccionado(uid);
+      } else if (action === 'mic') {
+        const allowed = typeof persona.allowMic === 'boolean' ? persona.allowMic : !!salaConfig.allowMic;
+        adminActualizarPermiso(uid, 'allowMic', !allowed, allowed ? 'Micrófono bloqueado.' : 'Micrófono permitido.');
+      } else if (action === 'cam') {
+        const allowed = typeof persona.allowCam === 'boolean' ? persona.allowCam : !!salaConfig.allowCam;
+        adminActualizarPermiso(uid, 'allowCam', !allowed, allowed ? 'Cámara apagada y bloqueada.' : 'Cámara permitida.');
+      } else if (action === 'screen') {
+        if (!salaConfig.allowScreenShare) return;
+        const allowed = persona.allowScreenShare !== false;
+        adminActualizarPermiso(uid, 'allowScreenShare', !allowed, allowed ? 'Compartir pantalla bloqueado para este hermano.' : 'Compartir pantalla permitido para este hermano.');
+      }
     });
     if (adminGlobalScreenBtn) adminGlobalScreenBtn.addEventListener('click', adminAlternarCompartirGlobal);
     if (adminPinLocalBtn) adminPinLocalBtn.addEventListener('click', adminFijarParaMi);
@@ -5829,6 +5974,82 @@
       });
     }
 
+    let tilePinMenuAbierto = null;
+
+    function cerrarMenusFijado() {
+      const grupos = [Object.values(tileElements), Object.values(screenShareTileElements)];
+      grupos.forEach((items) => items.forEach((obj) => {
+        if (!obj || !obj.pinMenu) return;
+        obj.pinMenu.hidden = true;
+        obj.tile.classList.remove('pin-menu-open');
+        if (obj.pinButton) obj.pinButton.setAttribute('aria-expanded', 'false');
+      }));
+      tilePinMenuAbierto = null;
+    }
+
+    function crearControlFijadoTile(uid, tile) {
+      const pinButton = document.createElement('button');
+      pinButton.type = 'button';
+      pinButton.className = 'tile-pin-btn';
+      pinButton.setAttribute('aria-label', 'Opciones para fijar');
+      pinButton.setAttribute('aria-expanded', 'false');
+      pinButton.title = 'Opciones para fijar';
+      pinButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 5 3 3v2h-5v7l-1 1-1-1v-7H5v-2l3-3-1-5Z"></path></svg>';
+
+      const menu = document.createElement('div');
+      menu.className = 'tile-pin-menu';
+      menu.hidden = true;
+      menu.setAttribute('role', 'menu');
+      const localOption = document.createElement('button');
+      localOption.type = 'button';
+      localOption.textContent = 'Fijar para mí';
+      localOption.setAttribute('role', 'menuitem');
+      localOption.addEventListener('click', (event) => {
+        event.preventDefault(); event.stopPropagation();
+        fijarParticipanteLocal(uid);
+        cerrarMenusFijado();
+      });
+      const globalOption = document.createElement('button');
+      globalOption.type = 'button';
+      globalOption.textContent = 'Fijar para todos';
+      globalOption.setAttribute('role', 'menuitem');
+      globalOption.hidden = !salaAdminActive;
+      globalOption.addEventListener('click', (event) => {
+        event.preventDefault(); event.stopPropagation();
+        if (!salaAdminActive) return;
+        adminFijarParaTodos(uid);
+        cerrarMenusFijado();
+      });
+      menu.append(localOption, globalOption);
+      tile.append(pinButton, menu);
+
+      pinButton.addEventListener('click', (event) => {
+        event.preventDefault(); event.stopPropagation();
+        if (!salaAdminEsEscritorio()) {
+          alternarFijarParticipante(uid);
+          return;
+        }
+        const wasHidden = menu.hidden;
+        cerrarMenusFijado();
+        if (wasHidden) {
+          localOption.textContent = pinnedParticipantId === uid ? 'Quitar fijado para mí' : 'Fijar para mí';
+          globalOption.hidden = !salaAdminActive;
+          globalOption.textContent = adminPinnedParticipantId === uid ? 'Quitar fijado para todos' : 'Fijar para todos';
+          menu.hidden = false;
+          tile.classList.add('pin-menu-open');
+          pinButton.setAttribute('aria-expanded', 'true');
+          tilePinMenuAbierto = menu;
+        }
+      });
+
+      return { pinButton, pinMenu: menu };
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+      if (!event.target.closest('.tile-pin-menu') && !event.target.closest('.tile-pin-btn')) cerrarMenusFijado();
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') cerrarMenusFijado(); });
+
     function crearElementoTile(uid, isSelf) {
       const tile = document.createElement('div');
       tile.className = 'hermano-tile' + (isSelf ? ' is-self' : '');
@@ -5865,23 +6086,11 @@
       const micBadge = document.createElement('span');
       micBadge.className = 'hermano-mic-badge off';
 
-      const pinButton = document.createElement('button');
-      pinButton.type = 'button';
-      pinButton.className = 'tile-pin-btn';
-      pinButton.setAttribute('aria-label', 'Fijar participante solo para mí');
-      pinButton.title = 'Fijar solo para mí';
-      pinButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 5 3 3v2h-5v7l-1 1-1-1v-7H5v-2l3-3-1-5Z"></path></svg>';
-      pinButton.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        alternarFijarParticipante(uid);
-      });
-
       tile.appendChild(video);
       tile.appendChild(avatar);
       tile.appendChild(nameEl);
       tile.appendChild(micBadge);
-      tile.appendChild(pinButton);
+      const pinControl = crearControlFijadoTile(uid, tile);
 
       let audioEl = null;
       if (!isSelf) {
@@ -5903,7 +6112,7 @@
         tile.appendChild(screenAudioEl);
       }
 
-      const obj = { tile, video, avatar, nameEl, micBadge, pinButton, audioEl, screenAudioEl };
+      const obj = { tile, video, avatar, nameEl, micBadge, pinButton: pinControl.pinButton, pinMenu: pinControl.pinMenu, audioEl, screenAudioEl };
       tileElements[uid] = obj;
       return obj;
     }
@@ -6118,23 +6327,11 @@
         badge.className = 'screen-share-badge';
         badge.textContent = 'COMPARTIENDO PANTALLA';
 
-        const pinButton = document.createElement('button');
-        pinButton.type = 'button';
-        pinButton.className = 'tile-pin-btn screen-pin-btn';
-        pinButton.setAttribute('aria-label', 'Fijar presentación solo para mí');
-        pinButton.title = 'Fijar presentación solo para mí';
-        pinButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 5 3 3v2h-5v7l-1 1-1-1v-7H5v-2l3-3-1-5Z"></path></svg>';
-        pinButton.addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          alternarFijarParticipante(uid);
-        });
-
         tile.appendChild(video);
         tile.appendChild(label);
         tile.appendChild(badge);
-        tile.appendChild(pinButton);
-        obj = screenShareTileElements[uid] = { tile, video, label, badge, pinButton, track: null };
+        const pinControl = crearControlFijadoTile(uid, tile);
+        obj = screenShareTileElements[uid] = { tile, video, label, badge, pinButton: pinControl.pinButton, pinMenu: pinControl.pinMenu, track: null };
       }
       obj.label.textContent = 'Pantalla · ' + (isSelf ? 'Tú' : (nombre || 'Hermano'));
       if (obj.tile.parentElement !== hermanosList) hermanosList.appendChild(obj.tile);
@@ -6807,11 +7004,7 @@
       });
     }
 
-    function alternarFijarParticipante(uid) {
-      if (salaAdminEsEscritorio() && !salaAdminActive) {
-        mostrarToast('Solo administración puede fijar participantes desde una computadora.');
-        return;
-      }
+    function fijarParticipanteLocal(uid) {
       if (!uid || !participantsMap[uid]) return;
       pinnedParticipantId = pinnedParticipantId === uid ? null : uid;
       participantPageIndex = 0;
@@ -6819,6 +7012,12 @@
       renderizarCuadraditosHermanosLegacy();
       if (pinnedParticipantId) mostrarToast('Participante fijado solo para ti');
       else mostrarToast('Se quitó el participante fijado');
+    }
+
+    function alternarFijarParticipante(uid) {
+      // En escritorio el botón abre un pequeño menú; en móviles conserva
+      // exactamente el comportamiento anterior de fijado local directo.
+      if (!salaAdminEsEscritorio()) fijarParticipanteLocal(uid);
     }
 
     function cambiarPaginaParticipantes(delta) {
