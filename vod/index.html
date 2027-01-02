@@ -1870,6 +1870,100 @@
       .vod-channel-brand { display:none !important; }
     }
 
+
+    /* Ajuste responsive final del reproductor y la marca, sin modificar el resto de VOD. */
+    .vod-channel-brand {
+      width:min(100%,1540px) !important;
+      min-height:clamp(22px,2.4vw,30px) !important;
+      margin:0 auto clamp(5px,.55vw,8px) !important;
+      padding:0 !important;
+      flex:0 0 auto;
+    }
+    .vod-channel-brand-image {
+      width:clamp(120px,12vw,167px) !important;
+      max-width:min(82vw,167px) !important;
+      height:auto !important;
+    }
+
+    @media (min-width:761px) {
+      /* El modal completo puede desplazarse si la pantalla es baja, pero sin barra visible. */
+      .player-shell,
+      .player-shell.glass-panel {
+        align-items:center !important;
+        justify-content:flex-start !important;
+        overflow-x:hidden !important;
+        overflow-y:auto !important;
+        scrollbar-width:none !important;
+        padding:clamp(22px,3.2vh,38px) clamp(12px,2vw,30px) !important;
+      }
+      .player-shell::-webkit-scrollbar { display:none !important; width:0 !important; height:0 !important; }
+
+      /* Panel sin recortes ni scroll interno: todo el contenido se adapta al ancho disponible. */
+      .player-shell .player-panel {
+        display:grid !important;
+        grid-template-columns:minmax(0,1fr) minmax(260px,min(27vw,340px)) !important;
+        align-items:start !important;
+        gap:clamp(14px,1.5vw,22px) !important;
+        width:min(100%,1540px) !important;
+        max-width:1540px !important;
+        max-height:none !important;
+        min-width:0 !important;
+        overflow:visible !important;
+        padding:clamp(12px,1.6vw,24px) !important;
+      }
+      .player-main-column {
+        width:100% !important;
+        min-width:0 !important;
+        max-height:none !important;
+        overflow:visible !important;
+      }
+      .player-main-column .player-stage {
+        width:min(100%,110vh) !important;
+        max-width:100% !important;
+        height:auto !important;
+        max-height:none !important;
+        aspect-ratio:16/9 !important;
+        align-self:start;
+      }
+      .player-recommendations {
+        width:100% !important;
+        min-width:0 !important;
+        max-height:none !important;
+        overflow:visible !important;
+        padding-left:clamp(12px,1.4vw,20px) !important;
+      }
+      .player-recommendations-list {
+        min-height:0 !important;
+        max-height:none !important;
+        overflow:visible !important;
+        padding-right:0 !important;
+      }
+    }
+
+    /* En portátiles estrechos y tabletas horizontales, las recomendaciones bajan en una cuadrícula. */
+    @media (min-width:761px) and (max-width:1050px) {
+      .player-shell .player-panel {
+        grid-template-columns:minmax(0,1fr) !important;
+      }
+      .player-main-column .player-stage {
+        width:min(100%,110vh) !important;
+      }
+      .player-recommendations {
+        padding:16px 0 0 !important;
+        border-left:0 !important;
+        border-top:1px solid var(--line) !important;
+      }
+      .player-recommendations-list {
+        display:grid !important;
+        grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)) !important;
+        gap:14px !important;
+      }
+      .player-recommendation {
+        grid-template-columns:minmax(0,40%) minmax(0,1fr) !important;
+        gap:10px !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1944,8 +2038,8 @@
           <button class="player-close" id="closePlayerButton" type="button" aria-label="Cerrar reproductor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="vod-channel-brand" aria-label="Cuerpo de Cristo, Predicas">
-          <img class="vod-channel-brand-image vod-channel-brand-image--light" src="https://xplary.github.io/cultos-en-vivo/marca-claro.png" alt="Cuerpo de Cristo · Predicas" width="259" height="30" decoding="async">
-          <img class="vod-channel-brand-image vod-channel-brand-image--dark" src="https://xplary.github.io/cultos-en-vivo/marca-oscuro.png" alt="Cuerpo de Cristo · Predicas" width="259" height="30" decoding="async">
+          <img class="vod-channel-brand-image vod-channel-brand-image--light" src="marca-claro.png" alt="Cuerpo de Cristo · Predicas" width="259" height="30" decoding="async">
+          <img class="vod-channel-brand-image vod-channel-brand-image--dark" src="marca-oscuro.png" alt="Cuerpo de Cristo · Predicas" width="259" height="30" decoding="async">
         </div>
         <div class="player-panel">
           <div class="player-main-column">
