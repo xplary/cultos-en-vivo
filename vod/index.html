@@ -1839,32 +1839,13 @@
       color:var(--text);
       line-height:1;
     }
-    .vod-channel-brand-name {
-      color:var(--text);
-      font-family:"Manrope","Roboto",Arial,sans-serif;
-      font-size:clamp(20px,1.85vw,25px);
-      font-weight:800;
-      letter-spacing:-.045em;
-      line-height:1;
-      white-space:nowrap;
-    }
-    .vod-channel-brand-tag {
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      min-height:22px;
-      padding:0 8px;
-      border:1px solid rgba(255,255,255,.82);
-      border-radius:0;
-      background:#c63849;
-      color:#fff;
-      font-family:"Manrope","Roboto",Arial,sans-serif;
-      font-size:10px;
-      font-weight:800;
-      letter-spacing:.01em;
-      line-height:1;
-      white-space:nowrap;
-      box-shadow:0 2px 8px rgba(0,0,0,.12);
+    .vod-channel-brand-image {
+      display:block;
+      width:auto;
+      height:42px;
+      max-width:min(100%,360px);
+      object-fit:contain;
+      object-position:left center;
     }
     .player-shell.is-short .vod-channel-brand { display:none !important; }
     @media(max-width:900px) and (min-width:761px) {
@@ -1948,8 +1929,7 @@
           <button class="player-close" id="closePlayerButton" type="button" aria-label="Cerrar reproductor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="vod-channel-brand" aria-label="Cuerpo de Cristo, Predicas">
-          <span class="vod-channel-brand-name">CUERPO DE CRISTO</span>
-          <span class="vod-channel-brand-tag">Predicas</span>
+          <img class="vod-channel-brand-image" src="https://xplary.github.io/cultos-en-vivo/marca.png" alt="Cuerpo de Cristo · Predicas" width="360" height="42" decoding="async">
         </div>
         <div class="player-panel">
           <div class="player-main-column">
