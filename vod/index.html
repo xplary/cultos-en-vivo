@@ -1842,24 +1842,24 @@
       .player-shell .center-play-btn { pointer-events:auto !important; }
     }
 
-    /* Marca editorial: sin sangría izquierda, con espacio inferior y centrado verticalmente. */
+    /* Marca editorial responsive: alineada a la izquierda, centrada en su alto y con menor separación del reproductor. */
     .vod-channel-brand {
       display:flex;
       align-items:center;
       align-self:center;
       gap:7px;
       width:min(100%,1540px);
-      min-height:42px;
-      margin:0 auto 24px;
+      min-height:clamp(28px,3vw,38px);
+      margin:0 auto clamp(8px,.8vw,12px);
       padding:0;
       color:var(--text);
       line-height:1;
     }
     .vod-channel-brand-image {
       display:block;
-      width:209px;
+      width:clamp(150px,15vw,209px);
       height:auto;
-      max-width:min(90vw,209px);
+      max-width:min(82vw,209px);
       object-fit:contain;
       object-position:left center;
     }
