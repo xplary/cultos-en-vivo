@@ -894,8 +894,21 @@
     .player-shell-title { margin:4px 0 0;color:var(--text);font:700 15px/1.3 "Space Grotesk","Manrope",sans-serif; }
     .player-stage { position:relative; }
     .player-placeholder { background:radial-gradient(circle at 50% 40%,#2a1723 0%,#090609 100%); }
-    .modal-overlay { z-index:100;background:rgba(9,5,9,.68);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px); }
-    .modal-card { width:min(460px,100%);max-height:min(88dvh,780px);overflow:auto;padding:23px;border:1px solid var(--line);border-radius:22px;background:var(--surface-strong);color:var(--text);box-shadow:0 28px 90px rgba(0,0,0,.42);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px); }
+    /* Los paneles administrativos permanecen completamente ocultos al cargar. */
+    .modal-overlay {
+      position:fixed;inset:0;z-index:1000;
+      display:none!important;align-items:center;justify-content:center;
+      width:100%;height:100%;padding:20px;
+      overflow-y:auto;overscroll-behavior:contain;
+      background:rgba(9,5,9,.68);
+      backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+      opacity:0;visibility:hidden;pointer-events:none;
+    }
+    /* Solo openModal() añade .open al pulsar el botón correspondiente. */
+    .modal-overlay.open {
+      display:flex!important;opacity:1;visibility:visible;pointer-events:auto;
+    }
+    .modal-card { position:relative;flex:0 1 auto;width:min(460px,100%);max-height:min(88dvh,780px);overflow:auto;margin:auto;padding:23px;border:1px solid var(--line);border-radius:22px;background:var(--surface-strong);color:var(--text);box-shadow:0 28px 90px rgba(0,0,0,.42);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px); }
     .modal-card::before { height:2px;background:linear-gradient(90deg,transparent,var(--rose),transparent); }
     .modal-title { color:var(--text);font:700 17px/1.25 "Space Grotesk","Manrope",sans-serif;letter-spacing:-.02em;text-transform:none; }
     .modal-desc { color:var(--muted);font-size:10px;line-height:1.65; }
@@ -1008,7 +1021,7 @@
 
   <div class="app-layout">
     <aside class="sidebar" id="sidebar" aria-label="Menú principal">
-      <div class="sidebar-top"><div class="sidebar-year" id="currentYearLabel">2027</div><div class="sidebar-brand"><img class="sidebar-logo" src="oraciones/logo.png" alt="Logo de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high"></div></div>
+      <div class="sidebar-top"><div class="sidebar-year" id="currentYearLabel">2027</div><div class="sidebar-brand"><img class="sidebar-logo" src="./oraciones/logo.png" alt="Logo de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high"></div></div>
       <nav class="side-nav" aria-label="Secciones">
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/inicio/"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Inicio</span></a>
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/oraciones/view"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 5.8a5.1 5.1 0 0 0-7.2 0L12 7l-1.2-1.2a5.1 5.1 0 0 0-7.2 7.2l1.2 1.2L12 21l7.2-6.8 1.2-1.2a5.1 5.1 0 0 0 0-7.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Oraciones</span></a>
@@ -1135,7 +1148,7 @@
   </div>
 
   <!-- Acceso de administración: usa la misma sesión local que index.html -->
-  <div class="modal-overlay" id="passwordModalOverlay" role="presentation">
+  <div class="modal-overlay" id="passwordModalOverlay" role="presentation" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
       <h2 class="modal-title" id="passwordModalTitle">Acceso de administración</h2>
       <p class="modal-desc">Ingresa la contraseña de administración de la iglesia para publicar o eliminar predicaciones y Shorts.</p>
@@ -1149,7 +1162,7 @@
   </div>
 
   <!-- Publicar video o Short -->
-  <div class="modal-overlay" id="addModalOverlay" role="presentation">
+  <div class="modal-overlay" id="addModalOverlay" role="presentation" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
       <h2 class="modal-title" id="addModalTitle">Subir contenido</h2>
       <p class="modal-desc">Pega un enlace de YouTube y elige si se publicará como predicación completa o como Short.</p>
@@ -1175,7 +1188,7 @@
   </div>
 
   <!-- Confirmación de eliminación -->
-  <div class="modal-overlay" id="deleteModalOverlay" role="presentation">
+  <div class="modal-overlay" id="deleteModalOverlay" role="presentation" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
       <h2 class="modal-title" id="deleteModalTitle">Eliminar contenido</h2>
       <p class="modal-desc">¿Seguro que deseas eliminar <strong id="deleteContentName">este contenido</strong>? Esta acción no se puede deshacer.</p>
@@ -1308,11 +1321,15 @@
       toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
     }
     function openModal(overlay) {
+      if (!overlay) return;
+      overlay.setAttribute('aria-hidden', 'false');
       overlay.classList.add('open');
       document.body.classList.add('dialog-open');
     }
     function closeModal(overlay) {
+      if (!overlay) return;
       overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
       if (![...document.querySelectorAll('.modal-overlay.open')].length) document.body.classList.remove('dialog-open');
     }
     document.querySelectorAll('[data-close-modal]').forEach(button => button.addEventListener('click', () => {
@@ -2084,8 +2101,14 @@
           }
         }, error => {
           console.error('No se pudo cargar Firestore:', error);
+          const errorCode = error && error.code ? error.code : 'unknown';
+          const extraHelp = errorCode === 'permission-denied'
+            ? 'Firestore está rechazando la lectura. Publica las reglas incluidas con este archivo y verifica que estés en el proyecto ieb-cuerpo-de-cristo.'
+            : errorCode === 'unavailable'
+              ? 'Firestore no está disponible en este momento. Comprueba tu conexión y vuelve a intentarlo.'
+              : 'Comprueba la configuración del proyecto y las reglas de la colección vods.';
           $('databaseError').hidden = false;
-          $('databaseError').textContent = 'No se pudieron cargar las predicaciones desde Firestore. Revisa que la colección "vods" permita lectura pública y vuelve a cargar la página.';
+          $('databaseError').textContent = `No se pudieron cargar las predicaciones desde Firestore. Código: ${errorCode}. ${extraHelp}`;
           $('videoGrid').setAttribute('aria-busy', 'false');
           $('shortsGrid').setAttribute('aria-busy', 'false');
           $('videoGrid').innerHTML = '<div class="feed-empty"><strong>No se pudo conectar con Firestore</strong>Comprueba la conexión o las reglas de la base de datos.</div>';
