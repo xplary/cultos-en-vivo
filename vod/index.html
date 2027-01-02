@@ -12,8 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Roboto:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.youtube.com/iframe_api"></script>
-  <style>
+    <style>
 
     :root{
       color-scheme:dark;
@@ -1258,6 +1257,173 @@
     }
     .toast { z-index:1300; }
 
+  
+
+    /* Reproductor amplio tipo plataforma de video: recomendaciones a la derecha. */
+    .player-shell-head { width:min(100%,1540px); }
+    .player-shell .player-panel {
+      display:grid !important;
+      grid-template-columns:minmax(0,1fr) minmax(285px,360px);
+      align-items:start;
+      gap:22px;
+      width:min(100%,1540px) !important;
+      max-height:calc(100dvh - 78px);
+      padding:clamp(15px,1.8vw,26px);
+      overflow:hidden;
+    }
+    .player-main-column {
+      display:flex;
+      flex-direction:column;
+      gap:13px;
+      min-width:0;
+      max-height:calc(100dvh - 130px);
+      overflow-y:auto;
+      scrollbar-width:thin;
+      scrollbar-color:var(--line) transparent;
+    }
+    .player-main-column .player-stage {
+      flex:0 0 auto;
+      max-height:min(68vh,780px);
+    }
+    .player-recommendations {
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      min-width:0;
+      max-height:calc(100dvh - 130px);
+      padding-left:18px;
+      border-left:1px solid var(--line);
+      overflow:hidden;
+    }
+    .player-recommendations-title {
+      flex:0 0 auto;
+      margin:0;
+      padding:0 0 11px;
+      border-bottom:1px solid var(--line);
+      color:var(--text);
+      font:600 16px/1.25 "Roboto",Arial,sans-serif;
+    }
+    .player-recommendations-list {
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      min-height:0;
+      overflow-y:auto;
+      padding-right:5px;
+      scrollbar-width:thin;
+      scrollbar-color:var(--line) transparent;
+    }
+    .player-recommendation {
+      display:grid;
+      grid-template-columns:minmax(110px,42%) minmax(0,1fr);
+      align-items:start;
+      gap:11px;
+      width:100%;
+      min-width:0;
+      padding:0;
+      border:0;
+      border-radius:0;
+      background:transparent;
+      color:var(--text);
+      text-align:left;
+      cursor:pointer;
+    }
+    .player-recommendation-thumb {
+      position:relative;
+      display:block;
+      width:100%;
+      aspect-ratio:16/9;
+      overflow:hidden;
+      background:#100a10;
+    }
+    .player-recommendation-thumb img {
+      display:block;
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      transition:transform .25s ease;
+    }
+    .player-recommendation:hover .player-recommendation-thumb img { transform:scale(1.045); }
+    .player-recommendation.is-short .player-recommendation-thumb { aspect-ratio:9/12; }
+    .player-recommendation-info {
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+      min-width:0;
+    }
+    .player-recommendation-name {
+      display:-webkit-box;
+      -webkit-box-orient:vertical;
+      -webkit-line-clamp:2;
+      overflow:hidden;
+      color:var(--text);
+      font:600 13px/1.35 "Roboto",Arial,sans-serif;
+    }
+    .player-recommendation-meta {
+      display:-webkit-box;
+      -webkit-box-orient:vertical;
+      -webkit-line-clamp:2;
+      overflow:hidden;
+      color:var(--muted);
+      font:400 11px/1.4 "Roboto",Arial,sans-serif;
+    }
+    .player-recommendation-kind {
+      color:var(--soft);
+      font:500 10px/1.3 "Roboto",Arial,sans-serif;
+    }
+    .player-recommendations-empty {
+      padding:14px 0;
+      color:var(--muted);
+      font:400 12px/1.55 "Roboto",Arial,sans-serif;
+    }
+    .player-shell.is-short .player-panel { width:min(100%,1540px) !important; }
+    .player-shell.is-short .player-main-column { align-items:center; }
+    .player-shell.is-short .player-main-column .player-stage { width:auto; }
+    .player-shell.is-short .player-info-card { width:100%; }
+
+    @media(max-width:900px) and (min-width:761px) {
+      .player-shell .player-panel {
+        grid-template-columns:minmax(0,1fr) minmax(245px,300px);
+        gap:15px;
+        padding:14px;
+      }
+      .player-recommendations { padding-left:13px; }
+      .player-recommendation { grid-template-columns:minmax(92px,40%) minmax(0,1fr); gap:8px; }
+      .player-recommendation-name { font-size:12px; }
+    }
+    @media(max-width:760px) {
+      .player-shell .player-panel {
+        display:flex !important;
+        flex-direction:column;
+        gap:19px;
+        width:100% !important;
+        max-height:calc(100dvh - 58px);
+        padding:10px;
+        overflow-y:auto;
+      }
+      .player-main-column {
+        width:100%;
+        max-height:none;
+        overflow:visible;
+      }
+      .player-main-column .player-stage { max-height:none; }
+      .player-recommendations {
+        width:100%;
+        max-height:none;
+        padding:15px 0 0;
+        border-left:0;
+        border-top:1px solid var(--line);
+        overflow:visible;
+      }
+      .player-recommendations-title { font-size:15px; }
+      .player-recommendations-list { overflow:visible; gap:13px; padding:0; }
+      .player-recommendation { grid-template-columns:minmax(112px,38%) minmax(0,1fr); gap:12px; }
+      .player-recommendation-name { font-size:13px; }
+      .player-recommendation-meta { font-size:11px; }
+      .player-recommendation-kind { font-size:10px; }
+      .player-shell.is-short .player-main-column .player-stage { height:min(58dvh,560px); width:auto; max-width:100%; aspect-ratio:9/16; }
+    }
+
   </style>
 </head>
 <body>
@@ -1329,6 +1495,7 @@
           <button class="player-close" id="closePlayerButton" type="button" aria-label="Cerrar reproductor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="player-panel">
+          <div class="player-main-column">
           <div id="playerStage" class="player-stage is-paused show-poster controls-visible">
             <div id="ytMount" class="yt-mount"></div>
             <div id="playerPoster" class="player-poster"></div>
@@ -1385,6 +1552,13 @@
               <button type="button" class="action-btn danger admin-only" id="deleteCurrentButton" onclick="solicitarEliminarActual()">Eliminar</button>
             </div>
           </div>
+          </div>
+          <aside class="player-recommendations" aria-label="Videos recomendados">
+            <h3 class="player-recommendations-title">Más contenido</h3>
+            <div id="playerRecommendationsList" class="player-recommendations-list">
+              <div class="player-recommendations-empty">Selecciona un video para ver más predicaciones y Shorts.</div>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -1497,6 +1671,22 @@
   <script>
     'use strict';
 
+    // Registrar el callback ANTES de cargar la API de YouTube.
+    // Así no se pierde onYouTubeIframeAPIReady si la API responde muy rápido.
+    window.__vodYouTubeApiLoaded = false;
+    window.__vodHandleYouTubeApiReady = null;
+    window.onYouTubeIframeAPIReady = function () {
+      window.__vodYouTubeApiLoaded = true;
+      if (typeof window.__vodHandleYouTubeApiReady === 'function') {
+        window.__vodHandleYouTubeApiReady();
+      }
+    };
+    const youtubeApiScript = document.createElement('script');
+    youtubeApiScript.src = 'https://www.youtube.com/iframe_api';
+    youtubeApiScript.async = true;
+    youtubeApiScript.onerror = () => { window.__vodYouTubeApiFailed = true; };
+    document.head.appendChild(youtubeApiScript);
+
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
       authDomain: "ieb-cuerpo-de-cristo.firebaseapp.com",
@@ -1535,6 +1725,7 @@
     let ytPlayer = null;
     let ytPlayerReady = false;
     let pendingVideoLoad = null;
+    let youtubeApiWaitTimer = null;
     let progressTimer = null;
     let hideControlsTimer = null;
     let toastTimer = null;
@@ -1709,33 +1900,105 @@
     }
 
     function onYouTubeIframeAPIReady() {
+      if (!window.YT || typeof window.YT.Player !== 'function') return;
       ytApiReady = true;
-      if (pendingVideoLoad) cargarVideoEnPlayer(pendingVideoLoad.ytId, pendingVideoLoad.autoPlay);
+      clearTimeout(youtubeApiWaitTimer);
+      youtubeApiWaitTimer = null;
+      if (pendingVideoLoad && !ytPlayer) {
+        cargarVideoEnPlayer(pendingVideoLoad.ytId, pendingVideoLoad.autoPlay);
+      }
     }
-    window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+    window.__vodHandleYouTubeApiReady = onYouTubeIframeAPIReady;
+    // Respaldo por si la API ya estaba lista antes de registrar el manejador.
+    if (window.__vodYouTubeApiLoaded || (window.YT && typeof window.YT.Player === 'function')) {
+      onYouTubeIframeAPIReady();
+    }
+
+    function resetearControlesPlayer() {
+      seekFillEl.style.width = '0%';
+      seekThumbEl.style.left = '0%';
+      seekBufferedEl.style.width = '0%';
+      timeCurrentEl.textContent = '00:00';
+      timeTotalEl.textContent = '00:00';
+      placeholderEl.classList.add('hidden');
+    }
 
     function cargarVideoEnPlayer(ytId, autoPlay) {
-      pendingVideoLoad = { ytId, autoPlay };
-      if (!ytApiReady) return;
+      pendingVideoLoad = { ytId, autoPlay: Boolean(autoPlay) };
+      if (!ytApiReady || !window.YT || typeof window.YT.Player !== 'function') {
+        playerStageEl.classList.add('is-buffering', 'show-poster');
+        clearTimeout(youtubeApiWaitTimer);
+        youtubeApiWaitTimer = setTimeout(() => {
+          if (!ytApiReady && pendingVideoLoad && pendingVideoLoad.ytId === ytId) {
+            playerStageEl.classList.remove('is-buffering');
+            placeholderEl.textContent = 'No se pudo conectar con el reproductor de YouTube. Comprueba tu conexión y vuelve a intentarlo.';
+            placeholderEl.classList.remove('hidden');
+          }
+        }, 12000);
+        return;
+      }
+
+      clearTimeout(youtubeApiWaitTimer);
+      youtubeApiWaitTimer = null;
+      resetearControlesPlayer();
+      playerStageEl.classList.add('show-poster');
+      playerStageEl.classList.remove('is-ended');
+
       if (!ytPlayer) {
         const playerVars = {
-          autoplay: 0, controls: 0, modestbranding: 1, rel: 0,
-          iv_load_policy: 3, cc_load_policy: 0, disablekb: 1, fs: 0, playsinline: 1
+          autoplay: autoPlay ? 1 : 0,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0,
+          iv_load_policy: 3,
+          cc_load_policy: 0,
+          disablekb: 1,
+          fs: 0,
+          playsinline: 1,
+          enablejsapi: 1
         };
-        if (window.location.origin && window.location.origin.startsWith('http')) playerVars.origin = window.location.origin;
+        if (window.location.origin && window.location.origin.startsWith('http')) {
+          playerVars.origin = window.location.origin;
+        }
+
         ytPlayer = new YT.Player('ytMount', {
           host: 'https://www.youtube-nocookie.com',
+          width: '100%',
+          height: '100%',
           videoId: ytId,
           playerVars,
           events: {
             onReady: event => {
               ytPlayerReady = true;
+              try {
+                const iframe = event.target.getIframe();
+                iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+                iframe.setAttribute('allowfullscreen', '');
+                iframe.style.pointerEvents = 'none';
+              } catch (_) {}
               event.target.setVolume(lastVolume);
               desactivarSubtitulosYT(event.target);
+
               const next = pendingVideoLoad;
               if (next) {
-                if (next.autoPlay) event.target.loadVideoById(next.ytId);
-                else event.target.cueVideoById(next.ytId);
+                try {
+                  const currentId = event.target.getVideoData && event.target.getVideoData().video_id;
+                  if (currentId !== next.ytId) {
+                    if (next.autoPlay) event.target.loadVideoById(next.ytId);
+                    else event.target.cueVideoById(next.ytId);
+                  }
+                  // El parámetro autoplay=1 y esta llamada cubren los navegadores
+                  // que permiten autoplay en un iframe tras seleccionar una tarjeta.
+                  if (next.autoPlay) {
+                    event.target.playVideo();
+                    playerStageEl.classList.add('is-buffering');
+                  } else {
+                    marcarEstadoPausa(true);
+                  }
+                } catch (error) {
+                  console.warn('No se pudo iniciar el video al estar listo el reproductor:', error);
+                  marcarEstadoPausa(true);
+                }
               }
               actualizarTiempoUI();
             },
@@ -1744,26 +2007,36 @@
             onError: event => {
               console.warn('YouTube Player error:', event.data);
               playerStageEl.classList.remove('is-buffering');
-              placeholderEl.textContent = 'No se pudo reproducir este video. Comprueba que el enlace de YouTube sea público y permita insertarse.';
+              const messages = {
+                2: 'El enlace de YouTube no es válido.',
+                5: 'YouTube no pudo reproducir este formato de video.',
+                100: 'Este video fue eliminado, es privado o no está disponible.',
+                101: 'El propietario del video no permite reproducirlo en esta página.',
+                150: 'El propietario del video no permite reproducirlo en esta página.',
+                153: 'YouTube no pudo verificar el origen de esta reproducción. Abre la página desde su dirección publicada y vuelve a intentarlo.'
+              };
+              placeholderEl.textContent = messages[event.data] || 'No se pudo reproducir este video. Comprueba que siga público y permita la reproducción insertada.';
               placeholderEl.classList.remove('hidden');
-              playerStageEl.classList.add('show-poster');
+              playerStageEl.classList.add('show-poster', 'is-paused');
             }
           }
         });
       } else if (ytPlayerReady) {
-        if (autoPlay) {
-          playerStageEl.classList.add('is-buffering', 'show-poster');
-          ytPlayer.loadVideoById(ytId);
-        } else {
-          ytPlayer.cueVideoById(ytId);
-          marcarEstadoPausa(true);
+        try {
+          desactivarSubtitulosYT(ytPlayer);
+          if (autoPlay) {
+            playerStageEl.classList.add('is-buffering', 'show-poster');
+            ytPlayer.loadVideoById(ytId);
+            ytPlayer.playVideo();
+          } else {
+            ytPlayer.cueVideoById(ytId);
+            marcarEstadoPausa(true);
+          }
+        } catch (error) {
+          console.error('Error al cargar el video seleccionado:', error);
+          placeholderEl.textContent = 'No se pudo iniciar el reproductor. Vuelve a seleccionar el video.';
+          placeholderEl.classList.remove('hidden');
         }
-        desactivarSubtitulosYT(ytPlayer);
-        seekFillEl.style.width = '0%';
-        seekThumbEl.style.left = '0%';
-        seekBufferedEl.style.width = '0%';
-        timeCurrentEl.textContent = '00:00';
-        timeTotalEl.textContent = '00:00';
       }
     }
 
@@ -1771,6 +2044,7 @@
       const state = event.data;
       playerStageEl.classList.remove('is-buffering', 'is-ended');
       if (state === YT.PlayerState.PLAYING) {
+        placeholderEl.classList.add('hidden');
         desactivarSubtitulosYT(event.target);
         setTimeout(() => desactivarSubtitulosYT(event.target), 400);
         playerStageEl.classList.remove('is-paused', 'show-poster');
@@ -1790,6 +2064,10 @@
         detenerProgreso();
       } else if (state === YT.PlayerState.CUED) {
         marcarEstadoPausa(true);
+        // Si el navegador bloqueó el inicio automático, deja visible el botón central.
+        if (pendingVideoLoad && pendingVideoLoad.autoPlay) {
+          playerStageEl.classList.add('is-paused');
+        }
       }
     }
 
@@ -2189,6 +2467,7 @@
       } else {
         shorts.forEach(vod => shortsGrid.append(crearTarjetaShort(vod)));
       }
+      if (vodActual) renderizarRecomendacionesVOD(vodActual);
     }
 
     function filtrarVODs() {
@@ -2200,6 +2479,63 @@
       showAllVideos = !showAllVideos;
       renderizarVODs();
     });
+
+    function renderizarRecomendacionesVOD(actual) {
+      const list = $('playerRecommendationsList');
+      if (!list) return;
+      list.replaceChildren();
+      const candidates = todosLosVODs
+        .filter(item => item.id !== (actual && actual.id))
+        .sort((a, b) => timestampMillis(b.createdAt) - timestampMillis(a.createdAt))
+        .slice(0, 12);
+
+      if (!candidates.length) {
+        const empty = document.createElement('div');
+        empty.className = 'player-recommendations-empty';
+        empty.textContent = 'Todavía no hay otros videos o Shorts para recomendar.';
+        list.append(empty);
+        return;
+      }
+
+      candidates.forEach(item => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'player-recommendation';
+        button.classList.toggle('is-short', tipoContenido(item) === 'short');
+        button.setAttribute('aria-label', 'Reproducir ' + (item.title || 'contenido'));
+
+        const thumb = document.createElement('span');
+        thumb.className = 'player-recommendation-thumb';
+        const image = document.createElement('img');
+        image.src = obtenerMiniaturaYT(item);
+        image.alt = '';
+        image.loading = 'lazy';
+        image.onerror = () => {
+          const id = extraerYouTubeId(item.youtubeId || item.youtubeUrl || item.videoUrl);
+          if (id && !image.dataset.fallback) {
+            image.dataset.fallback = '1';
+            image.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+          }
+        };
+        thumb.append(image);
+
+        const info = document.createElement('span');
+        info.className = 'player-recommendation-info';
+        const title = document.createElement('strong');
+        title.className = 'player-recommendation-name';
+        title.textContent = item.title || (tipoContenido(item) === 'short' ? 'Short' : 'Predicación');
+        const meta = document.createElement('span');
+        meta.className = 'player-recommendation-meta';
+        meta.textContent = `${item.preacher || 'I.E.B. Cuerpo de Cristo'} · ${formatearFecha(item.createdAt)}`;
+        const kind = document.createElement('span');
+        kind.className = 'player-recommendation-kind';
+        kind.textContent = tipoContenido(item) === 'short' ? 'Short' : 'Predicación';
+        info.append(title, meta, kind);
+        button.append(thumb, info);
+        button.addEventListener('click', () => reproducirVOD(item, true));
+        list.append(button);
+      });
+    }
 
     function reproducirVOD(vod, autoPlay = false) {
       const ytId = extraerYouTubeId(vod.youtubeId || vod.youtubeUrl || vod.videoUrl);
@@ -2224,6 +2560,7 @@
       $('timeTotal').textContent = duration || '00:00';
       infoCardEl.classList.add('visible');
       actualizarEstadoCorazon();
+      renderizarRecomendacionesVOD(vod);
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('v', vod.id);
