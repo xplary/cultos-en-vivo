@@ -1668,24 +1668,10 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- Cargar la API IFrame de forma estática, como en la versión original que reproducía correctamente. -->
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     'use strict';
-
-    // Registrar el callback ANTES de cargar la API de YouTube.
-    // Así no se pierde onYouTubeIframeAPIReady si la API responde muy rápido.
-    window.__vodYouTubeApiLoaded = false;
-    window.__vodHandleYouTubeApiReady = null;
-    window.onYouTubeIframeAPIReady = function () {
-      window.__vodYouTubeApiLoaded = true;
-      if (typeof window.__vodHandleYouTubeApiReady === 'function') {
-        window.__vodHandleYouTubeApiReady();
-      }
-    };
-    const youtubeApiScript = document.createElement('script');
-    youtubeApiScript.src = 'https://www.youtube.com/iframe_api';
-    youtubeApiScript.async = true;
-    youtubeApiScript.onerror = () => { window.__vodYouTubeApiFailed = true; };
-    document.head.appendChild(youtubeApiScript);
 
     const firebaseConfig = {
       apiKey: "AIzaSyBZbj-RdJd_0BNpHGpUBcZByZtsPcpKdWA",
@@ -1726,6 +1712,7 @@
     let ytPlayerReady = false;
     let pendingVideoLoad = null;
     let youtubeApiWaitTimer = null;
+    let youtubeApiPollTimer = null;
     let progressTimer = null;
     let hideControlsTimer = null;
     let toastTimer = null;
@@ -1899,18 +1886,31 @@
       } catch (_) {}
     }
 
-    function onYouTubeIframeAPIReady() {
-      if (!window.YT || typeof window.YT.Player !== 'function') return;
-      ytApiReady = true;
-      clearTimeout(youtubeApiWaitTimer);
-      youtubeApiWaitTimer = null;
-      if (pendingVideoLoad && !ytPlayer) {
-        cargarVideoEnPlayer(pendingVideoLoad.ytId, pendingVideoLoad.autoPlay);
+    function detenerEsperaAPIYouTube() {
+      if (youtubeApiWaitTimer) {
+        clearTimeout(youtubeApiWaitTimer);
+        youtubeApiWaitTimer = null;
+      }
+      if (youtubeApiPollTimer) {
+        clearInterval(youtubeApiPollTimer);
+        youtubeApiPollTimer = null;
       }
     }
-    window.__vodHandleYouTubeApiReady = onYouTubeIframeAPIReady;
-    // Respaldo por si la API ya estaba lista antes de registrar el manejador.
-    if (window.__vodYouTubeApiLoaded || (window.YT && typeof window.YT.Player === 'function')) {
+
+    function onYouTubeIframeAPIReady() {
+      // La API normalmente llama este callback cuando YT.Player ya existe.
+      // La comprobación explícita también cubre cargas rápidas o callbacks tardíos.
+      if (!window.YT || typeof window.YT.Player !== 'function') return;
+      ytApiReady = true;
+      detenerEsperaAPIYouTube();
+      if (pendingVideoLoad && !ytPlayer) {
+        const pending = pendingVideoLoad;
+        cargarVideoEnPlayer(pending.ytId, pending.autoPlay);
+      }
+    }
+    window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+    // Respaldo por si la API ya estaba disponible antes de registrar el callback.
+    if (window.YT && typeof window.YT.Player === 'function') {
       onYouTubeIframeAPIReady();
     }
 
@@ -1925,21 +1925,49 @@
 
     function cargarVideoEnPlayer(ytId, autoPlay) {
       pendingVideoLoad = { ytId, autoPlay: Boolean(autoPlay) };
+
+      // No dependemos únicamente del callback global: algunos navegadores o
+      // extensiones pueden retrasarlo aunque YT.Player ya esté disponible.
+      if (!ytApiReady && window.YT && typeof window.YT.Player === 'function') {
+        ytApiReady = true;
+        detenerEsperaAPIYouTube();
+      }
+
       if (!ytApiReady || !window.YT || typeof window.YT.Player !== 'function') {
         playerStageEl.classList.add('is-buffering', 'show-poster');
+
+        // Comprobar la disponibilidad cada 300 ms evita mostrar un falso error
+        // cuando YouTube terminó de cargar pero no notificó el callback a tiempo.
+        if (!youtubeApiPollTimer) {
+          youtubeApiPollTimer = setInterval(() => {
+            if (window.YT && typeof window.YT.Player === 'function') {
+              ytApiReady = true;
+              detenerEsperaAPIYouTube();
+              const pending = pendingVideoLoad;
+              if (pending && !ytPlayer) {
+                cargarVideoEnPlayer(pending.ytId, pending.autoPlay);
+              }
+            }
+          }, 300);
+        }
+
         clearTimeout(youtubeApiWaitTimer);
         youtubeApiWaitTimer = setTimeout(() => {
-          if (!ytApiReady && pendingVideoLoad && pendingVideoLoad.ytId === ytId) {
-            playerStageEl.classList.remove('is-buffering');
-            placeholderEl.textContent = 'No se pudo conectar con el reproductor de YouTube. Comprueba tu conexión y vuelve a intentarlo.';
-            placeholderEl.classList.remove('hidden');
+          if (!pendingVideoLoad || pendingVideoLoad.ytId !== ytId) return;
+          // Última comprobación antes de mostrar el mensaje de conexión.
+          if (window.YT && typeof window.YT.Player === 'function') {
+            onYouTubeIframeAPIReady();
+            return;
           }
-        }, 12000);
+          detenerEsperaAPIYouTube();
+          playerStageEl.classList.remove('is-buffering');
+          placeholderEl.textContent = 'No se pudo cargar la API de YouTube. Comprueba que tu conexión o navegador no esté bloqueando youtube.com y vuelve a intentarlo.';
+          placeholderEl.classList.remove('hidden');
+        }, 20000);
         return;
       }
 
-      clearTimeout(youtubeApiWaitTimer);
-      youtubeApiWaitTimer = null;
+      detenerEsperaAPIYouTube();
       resetearControlesPlayer();
       playerStageEl.classList.add('show-poster');
       playerStageEl.classList.remove('is-ended');
@@ -1974,6 +2002,8 @@
                 const iframe = event.target.getIframe();
                 iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
                 iframe.setAttribute('allowfullscreen', '');
+                // YouTube requiere poder identificar el origen en las reproducciones insertadas.
+                iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
                 iframe.style.pointerEvents = 'none';
               } catch (_) {}
               event.target.setVolume(lastVolume);
@@ -2800,6 +2830,7 @@
       if (typeof vodsUnsubscribe === 'function') vodsUnsubscribe();
       detenerProgreso();
       clearTimeout(hideControlsTimer);
+      detenerEsperaAPIYouTube();
     });
   </script>
 </body>
