@@ -927,6 +927,117 @@
     .btn-primary.danger-solid { background:linear-gradient(135deg,#9d3544,#d35d69); }
     .btn-cancel { min-height:42px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--text);font-size:10px; }
     .modal-actions { gap:9px; }
+
+    /* Ventana de publicación con estética de aplicación de escritorio. */
+    #addModalOverlay {
+      background:transparent !important;
+      backdrop-filter:blur(15px) saturate(118%);
+      -webkit-backdrop-filter:blur(15px) saturate(118%);
+    }
+    #addModalOverlay .add-window {
+      width:min(570px,100%);
+      max-height:min(90dvh,820px);
+      padding:0;
+      overflow:hidden auto;
+      border:1px solid rgba(255,232,239,.20);
+      border-radius:19px;
+      background:linear-gradient(145deg,rgba(57,36,49,.96),rgba(34,23,31,.97));
+      color:var(--text);
+      box-shadow:0 22px 68px rgba(10,5,9,.25),0 2px 8px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.11);
+      backdrop-filter:blur(24px) saturate(135%);
+      -webkit-backdrop-filter:blur(24px) saturate(135%);
+      animation:addWindowIn .24s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes addWindowIn {
+      from { opacity:0;transform:translateY(9px) scale(.985); }
+      to { opacity:1;transform:translateY(0) scale(1); }
+    }
+    #addModalOverlay .add-window-topbar {
+      position:sticky;top:0;z-index:4;
+      min-height:45px;display:flex;align-items:center;gap:13px;
+      padding:0 15px;border-bottom:1px solid var(--line);
+      background:rgba(255,255,255,.055);
+      backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    }
+    #addModalOverlay .window-lights { display:flex;align-items:center;gap:6px;flex:0 0 auto; }
+    #addModalOverlay .window-light { width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
+    #addModalOverlay .window-light.red { background:#f07879; }
+    #addModalOverlay .window-light.yellow { background:#efc36d; }
+    #addModalOverlay .window-light.green { background:#7fca91; }
+    #addModalOverlay .window-tab-label {
+      min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.045em;
+    }
+    #addModalOverlay .add-window-close {
+      width:27px;height:27px;display:grid;place-items:center;margin-left:auto;
+      border:1px solid var(--line);border-radius:8px;background:var(--surface-soft);
+      color:var(--muted);font-size:17px;line-height:1;transition:background .18s ease,color .18s ease;
+    }
+    #addModalOverlay .add-window-close:hover { background:rgba(217,133,154,.14);color:var(--text); }
+    #addModalOverlay .add-window-body { padding:22px 25px 23px; }
+    #addModalOverlay .add-window-kicker {
+      margin:0 0 7px;color:var(--rose);font-size:8px;font-weight:800;
+      letter-spacing:.16em;text-transform:uppercase;
+    }
+    #addModalOverlay .add-window-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:19px; }
+    #addModalOverlay .add-window-heading-copy { min-width:0; }
+    #addModalOverlay .modal-title { margin:0;font-size:23px;line-height:1.15;letter-spacing:-.04em; }
+    #addModalOverlay .modal-desc { max-width:420px;margin:7px 0 0;font-size:10px;line-height:1.65; }
+    #addModalOverlay .add-heading-icon {
+      width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;
+      border:1px solid rgba(217,133,154,.25);border-radius:12px;
+      background:rgba(217,133,154,.12);color:var(--rose);
+    }
+    #addModalOverlay .add-heading-icon svg { width:19px;height:19px; }
+    #addModalOverlay .add-form-grid { display:grid;grid-template-columns:1fr 1fr;gap:14px 13px; }
+    #addModalOverlay .add-field { display:flex;min-width:0;flex-direction:column;gap:7px; }
+    #addModalOverlay .add-field--wide { grid-column:1/-1; }
+    #addModalOverlay .field-label {
+      display:block;margin:0;color:var(--muted);font-size:9px;font-weight:800;
+      letter-spacing:.035em;
+    }
+    #addModalOverlay .modal-input {
+      display:block;width:100%;min-width:0;height:43px;margin:0;padding:0 12px;
+      border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.055);
+      color:var(--text);font-size:10px;outline:none;transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
+    }
+    #addModalOverlay .modal-input::placeholder { color:var(--soft);opacity:.82; }
+    #addModalOverlay .modal-input:focus { border-color:rgba(217,133,154,.65);background:rgba(255,255,255,.085);box-shadow:0 0 0 3px rgba(217,133,154,.12); }
+    #addModalOverlay .modal-input option { background:#2b1c26;color:#fff; }
+    #addModalOverlay .yt-preview-box { display:none;width:100%;max-height:190px;overflow:hidden;border:1px solid var(--line);border-radius:11px;background:rgba(0,0,0,.12); }
+    #addModalOverlay .yt-preview-box.visible { display:block; }
+    #addModalOverlay .yt-preview-box img { display:block;width:100%;max-height:190px;object-fit:contain; }
+    #addModalOverlay .yt-preview-box.is-short { width:min(120px,40%);max-height:190px;aspect-ratio:9/16;margin:0 auto; }
+    #addModalOverlay .yt-preview-box.is-short img { width:100%;height:100%;max-height:190px;object-fit:cover; }
+    #addModalOverlay .add-modal-status { grid-column:1/-1;min-height:14px;margin:0;color:var(--muted);font-size:9px; }
+    #addModalOverlay .add-modal-status.error { color:#ff9b9b; }
+    #addModalOverlay .add-modal-status.ok { color:#9de0b4; }
+    #addModalOverlay .add-modal-actions {
+      grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;
+      padding-top:14px;margin-top:2px;border-top:1px solid var(--line);
+    }
+    #addModalOverlay .btn-cancel,#addModalOverlay .btn-primary { min-height:38px;padding:0 16px;border-radius:10px;font-size:9px;font-weight:800; }
+    #addModalOverlay .btn-cancel { background:rgba(255,255,255,.055); }
+    #addModalOverlay .btn-primary { box-shadow:0 5px 15px rgba(125,54,83,.18); }
+    html[data-theme="light"] #addModalOverlay .add-window {
+      border-color:rgba(112,65,83,.17);
+      background:linear-gradient(145deg,rgba(255,252,253,.985),rgba(246,235,240,.985));
+      box-shadow:0 22px 68px rgba(106,66,83,.17),inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    html[data-theme="light"] #addModalOverlay .add-window-topbar { background:rgba(255,255,255,.55); }
+    html[data-theme="light"] #addModalOverlay .modal-input { background:rgba(112,65,83,.045); }
+    html[data-theme="light"] #addModalOverlay .modal-input:focus { background:rgba(255,255,255,.88); }
+    html[data-theme="light"] #addModalOverlay .modal-input option { background:#fff8fb;color:#3e2934; }
+    @media(max-width:600px) {
+      #addModalOverlay { padding:10px; }
+      #addModalOverlay .add-window { width:100%;max-height:min(92dvh,850px);border-radius:16px; }
+      #addModalOverlay .add-window-body { padding:19px 17px 17px; }
+      #addModalOverlay .modal-title { font-size:21px; }
+      #addModalOverlay .add-form-grid { grid-template-columns:1fr;gap:12px; }
+      #addModalOverlay .add-field--wide,#addModalOverlay .add-modal-status,#addModalOverlay .add-modal-actions { grid-column:1; }
+      #addModalOverlay .add-modal-actions { position:sticky;bottom:0;padding:12px 0 0;background:linear-gradient(0deg,var(--surface-strong) 75%,transparent); }
+    }
+    @media(prefers-reduced-motion:reduce) { #addModalOverlay .add-window { animation:none; } }
     .toast { position:fixed;z-index:120;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,16px);padding:11px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface-strong);color:var(--text);font-size:10px;font-weight:800;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;backdrop-filter:blur(16px);white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis; }
     .toast.is-visible { opacity:1;transform:translate(-50%,0); }
     .vod-error-note { margin:0 0 18px;padding:13px 15px;border:1px solid rgba(227,154,157,.3);border-radius:13px;background:rgba(227,154,157,.08);color:var(--danger);font-size:9px;line-height:1.6; }
@@ -1021,7 +1132,7 @@
 
   <div class="app-layout">
     <aside class="sidebar" id="sidebar" aria-label="Menú principal">
-      <div class="sidebar-top"><div class="sidebar-year" id="currentYearLabel">2027</div><div class="sidebar-brand"><img class="sidebar-logo" src="./oraciones/logo.png" alt="Logo de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high"></div></div>
+      <div class="sidebar-top"><div class="sidebar-year" id="currentYearLabel">2027</div><div class="sidebar-brand"><img class="sidebar-logo" src="oraciones/logo.png" alt="Logo de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high"></div></div>
       <nav class="side-nav" aria-label="Secciones">
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/inicio/"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Inicio</span></a>
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/oraciones/view"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 5.8a5.1 5.1 0 0 0-7.2 0L12 7l-1.2-1.2a5.1 5.1 0 0 0-7.2 7.2l1.2 1.2L12 21l7.2-6.8 1.2-1.2a5.1 5.1 0 0 0 0-7.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Oraciones</span></a>
@@ -1163,27 +1274,52 @@
 
   <!-- Publicar video o Short -->
   <div class="modal-overlay" id="addModalOverlay" role="presentation" aria-hidden="true">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
-      <h2 class="modal-title" id="addModalTitle">Subir contenido</h2>
-      <p class="modal-desc">Pega un enlace de YouTube y elige si se publicará como predicación completa o como Short.</p>
-      <form id="addContentForm">
-        <label class="field-label" for="contentTypeInput">Tipo de contenido</label>
-        <select class="modal-input" id="contentTypeInput" required>
-          <option value="video">Predicación / Video</option>
-          <option value="short">Short</option>
-        </select>
-        <label class="field-label" for="addYoutubeInput">Enlace de YouTube *</label>
-        <input class="modal-input" id="addYoutubeInput" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url" required>
-        <div class="yt-preview-box" id="ytPreviewBox"><img id="ytPreviewImg" alt="Vista previa del video"></div>
-        <label class="field-label" for="addTitleInput">Título *</label>
-        <input class="modal-input" id="addTitleInput" type="text" maxlength="140" placeholder="Título de la predicación o Short" required>
-        <label class="field-label" for="addPreacherInput">Predicador / Hermano (opcional)</label>
-        <input class="modal-input" id="addPreacherInput" type="text" maxlength="90" placeholder="I.E.B. Cuerpo de Cristo">
-        <label class="field-label" for="addDurationInput">Duración opcional (ej. 1:05:30 o 45:00)</label>
-        <input class="modal-input" id="addDurationInput" type="text" inputmode="numeric" placeholder="00:00">
-        <p class="modal-status" id="addModalStatus" aria-live="polite"></p>
-        <div class="modal-actions"><button class="btn-cancel" type="button" data-close-modal="add">Cancelar</button><button class="btn-primary" id="saveContentButton" type="submit">Publicar</button></div>
-      </form>
+    <div class="modal-card add-window" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+      <div class="add-window-topbar">
+        <span class="window-lights" aria-hidden="true"><i class="window-light red"></i><i class="window-light yellow"></i><i class="window-light green"></i></span>
+        <span class="window-tab-label">Biblioteca · Nueva publicación</span>
+        <button class="add-window-close" type="button" data-close-modal="add" aria-label="Cerrar">×</button>
+      </div>
+      <div class="add-window-body">
+        <div class="add-window-heading">
+          <div class="add-window-heading-copy">
+            <p class="add-window-kicker">Panel de contenido</p>
+            <h2 class="modal-title" id="addModalTitle">Subir contenido</h2>
+            <p class="modal-desc">Añade una predicación o un Short desde YouTube a la biblioteca de la iglesia.</p>
+          </div>
+          <span class="add-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor"/></svg></span>
+        </div>
+        <form id="addContentForm" class="add-form-grid">
+          <div class="add-field">
+            <label class="field-label" for="contentTypeInput">Tipo de contenido</label>
+            <select class="modal-input" id="contentTypeInput" required>
+              <option value="video">Predicación / Video</option>
+              <option value="short">Short</option>
+            </select>
+          </div>
+          <div class="add-field">
+            <label class="field-label" for="addDurationInput">Duración (opcional)</label>
+            <input class="modal-input" id="addDurationInput" type="text" inputmode="numeric" placeholder="Ej. 1:05:30 o 45:00">
+          </div>
+          <div class="add-field add-field--wide">
+            <label class="field-label" for="addYoutubeInput">Enlace de YouTube <span aria-hidden="true">*</span></label>
+            <input class="modal-input" id="addYoutubeInput" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url" required>
+          </div>
+          <div class="add-field add-field--wide">
+            <div class="yt-preview-box" id="ytPreviewBox"><img id="ytPreviewImg" alt="Vista previa del video"></div>
+          </div>
+          <div class="add-field add-field--wide">
+            <label class="field-label" for="addTitleInput">Título <span aria-hidden="true">*</span></label>
+            <input class="modal-input" id="addTitleInput" type="text" maxlength="140" placeholder="Título de la predicación o Short" required>
+          </div>
+          <div class="add-field add-field--wide">
+            <label class="field-label" for="addPreacherInput">Predicador / Hermano <span style="font-weight:500;opacity:.7">(opcional)</span></label>
+            <input class="modal-input" id="addPreacherInput" type="text" maxlength="90" placeholder="I.E.B. Cuerpo de Cristo">
+          </div>
+          <p class="modal-status add-modal-status" id="addModalStatus" aria-live="polite"></p>
+          <div class="modal-actions add-modal-actions"><button class="btn-cancel" type="button" data-close-modal="add">Cancelar</button><button class="btn-primary" id="saveContentButton" type="submit">Publicar</button></div>
+        </form>
+      </div>
     </div>
   </div>
 
