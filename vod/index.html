@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#170d12">
   <meta name="description" content="Predicaciones y Shorts de I.E.B. Cuerpo de Cristo">
   <title>Predicas · I.E.B. Cuerpo de Cristo</title>
-  <link rel="icon" type="image/png" href="oraciones/logo.png">
+  <link rel="icon" type="image/png" href="https://xplary.github.io/cultos-en-vivo/oraciones/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Roboto:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
@@ -1100,6 +1100,164 @@
       .time-label { font-size:10px; }
       .ctrl-btn { width:30px;height:30px; }
     }
+  
+
+    /* Tipografía de la interfaz VOD: Roboto, como el texto de interfaz de YouTube. El navbar lateral conserva DM Sans. */
+    body { font-family:"Roboto",Arial,sans-serif; }
+    .shell, .shell * { font-family:"Roboto",Arial,sans-serif !important; }
+
+    /* Metadatos de las tarjetas sin avatar de canal y con títulos más legibles. */
+    .media-card-details { display:block; padding:10px 1px 0; }
+    .media-text { display:block; width:100%; min-width:0; }
+    .media-title { margin:0; font-size:14px; font-weight:600; line-height:1.38; letter-spacing:0; }
+    .media-meta { margin:5px 0 0; font-size:12px; font-weight:400; line-height:1.45; }
+    .short-card .media-meta { padding:0; font-size:11px; }
+    .skeleton-video-info { display:flex; flex-direction:column; gap:8px; padding:11px 1px 0; }
+    .skeleton-avatar { display:none !important; }
+
+    /* Las miniaturas y paneles de reproducción son rectangulares, sin alterar el navbar izquierdo. */
+    .video-thumb, .short-thumb, .skeleton-video-thumb, .skeleton-short-thumb,
+    .player-stage, .player-info-card, .player-panel, .feed-empty { border-radius:0 !important; }
+    .video-duration { border-radius:0 !important; }
+
+    /* Reproductor como ventana modal: fondo desenfocado y sin capa oscura. */
+    body.vod-player-open { overflow:hidden; }
+    .player-shell,
+    .player-shell.glass-panel {
+      position:fixed !important;
+      inset:0 !important;
+      z-index:950 !important;
+      display:flex !important;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      width:100vw !important;
+      height:100dvh !important;
+      max-width:none !important;
+      margin:0 !important;
+      padding:clamp(10px,2.5vw,28px) !important;
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      border:0 !important;
+      border-radius:0 !important;
+      background:rgba(255,255,255,.018) !important;
+      box-shadow:none !important;
+      backdrop-filter:blur(17px) saturate(112%);
+      -webkit-backdrop-filter:blur(17px) saturate(112%);
+      animation:vodOverlayFade .2s ease both;
+    }
+    .player-shell[hidden] { display:none !important; }
+    .player-shell:not([hidden]) { display:flex !important; }
+    @keyframes vodOverlayFade { from { opacity:0; } to { opacity:1; } }
+    .player-shell-head {
+      display:flex;
+      align-items:center;
+      justify-content:flex-end;
+      flex:0 0 auto;
+      width:min(100%,1040px);
+      min-height:36px;
+      margin:0;
+    }
+    .player-close {
+      float:none;
+      width:36px;
+      height:36px;
+      border-radius:0 !important;
+      border:1px solid var(--line);
+      background:var(--surface-strong);
+      color:var(--text);
+      box-shadow:0 6px 20px rgba(0,0,0,.10);
+    }
+    .player-close:hover { background:var(--surface); color:var(--rose); }
+    .player-shell .player-panel {
+      display:flex;
+      flex-direction:column;
+      gap:0;
+      width:min(100%,1040px);
+      max-height:calc(100dvh - 84px);
+      padding:clamp(9px,1.7vw,17px);
+      overflow-y:auto;
+      border:1px solid var(--line);
+      border-radius:0 !important;
+      background:var(--surface-strong);
+      box-shadow:0 24px 78px rgba(0,0,0,.22);
+      backdrop-filter:blur(24px) saturate(125%);
+      -webkit-backdrop-filter:blur(24px) saturate(125%);
+    }
+    .player-shell .player-stage {
+      width:100%;
+      border:0 !important;
+      border-radius:0 !important;
+      box-shadow:none;
+      background:#000;
+    }
+    .player-shell .player-info-card {
+      display:none;
+      gap:7px;
+      padding:13px 0 0;
+      border:0 !important;
+      border-radius:0 !important;
+      background:transparent !important;
+      box-shadow:none;
+    }
+    .player-shell .player-info-card.visible { display:flex; }
+    .player-shell .vod-now-title {
+      margin:0;
+      color:var(--text);
+      font:700 19px/1.32 "Roboto",Arial,sans-serif;
+    }
+    .player-shell .vod-now-meta { gap:6px 14px; font-size:12px; line-height:1.45; color:var(--muted); }
+    .player-shell .vod-now-meta strong { color:var(--rose); font-weight:600; }
+    .player-shell .player-actions { align-items:center; gap:8px; margin-top:5px; }
+    .player-shell .action-btn {
+      min-height:38px;
+      height:auto;
+      padding:7px 13px;
+      border-radius:0 !important;
+      font-size:12px;
+      font-weight:500;
+      letter-spacing:0;
+    }
+    .player-shell .heart-action { display:inline-flex; align-items:center; gap:8px; }
+    .player-shell .heart-action svg { width:17px; height:17px; flex:0 0 auto; transition:transform .18s ease,fill .18s ease; }
+    .player-shell .heart-action.is-liked { color:var(--rose); border-color:var(--rose); background:rgba(217,133,154,.12); }
+    .player-shell .heart-action.is-liked svg { fill:currentColor; transform:scale(1.06); }
+    .player-shell.is-short .player-panel { width:min(100%,560px); }
+    .player-shell.is-short .player-stage {
+      width:auto;
+      height:min(68dvh,680px);
+      max-width:100%;
+      max-height:none;
+      aspect-ratio:9/16;
+      margin:0 auto;
+    }
+    .player-shell.is-short .yt-mount { top:0; height:100%; }
+    .player-shell.is-short .player-info-card { max-width:none; margin:0; }
+    html[data-theme="light"] .player-shell { background:rgba(255,255,255,.018) !important; }
+    html[data-theme="light"] .player-shell .player-panel { box-shadow:0 24px 78px rgba(92,55,72,.16); }
+
+    @media(max-width:760px) {
+      .player-shell,
+      .player-shell.glass-panel { justify-content:center; gap:6px; padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)) !important; }
+      .player-shell-head { width:100%; min-height:32px; }
+      .player-close { width:34px; height:34px; }
+      .player-shell .player-panel { width:100%; max-height:calc(100dvh - 58px); padding:8px; }
+      .player-shell .player-stage { width:100%; aspect-ratio:16/9; }
+      .player-shell .vod-now-title { font-size:16px; }
+      .player-shell .vod-now-meta { font-size:11px; }
+      .player-shell .player-actions { gap:6px; }
+      .player-shell .action-btn { min-height:36px; padding:7px 10px; font-size:11px; }
+      .player-shell.is-short .player-panel { width:min(100%,480px); }
+      .player-shell.is-short .player-stage { height:min(61dvh,590px); width:auto; max-width:100%; aspect-ratio:9/16; }
+    }
+    @media(max-width:420px) {
+      .media-title { font-size:13px; }
+      .media-meta { font-size:11px; }
+      .player-shell .player-actions { flex-wrap:wrap; }
+    }
+    .toast { z-index:1300; }
+
   </style>
 </head>
 <body>
@@ -1132,7 +1290,7 @@
 
   <div class="app-layout">
     <aside class="sidebar" id="sidebar" aria-label="Menú principal">
-      <div class="sidebar-top"><div class="sidebar-year" id="currentYearLabel">2027</div><div class="sidebar-brand"><img class="sidebar-logo" src="oraciones/logo.png" alt="Logo de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high"></div></div>
+      <div class="sidebar-top"><div class="sidebar-year" id="currentYearLabel">2027</div><div class="sidebar-brand"><img class="sidebar-logo" src="https://xplary.github.io/cultos-en-vivo/oraciones/logo.png" alt="Logo de la iglesia" width="1024" height="1024" decoding="async" fetchpriority="high"></div></div>
       <nav class="side-nav" aria-label="Secciones">
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/inicio/"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Inicio</span></a>
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/oraciones/view"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 5.8a5.1 5.1 0 0 0-7.2 0L12 7l-1.2-1.2a5.1 5.1 0 0 0-7.2 7.2l1.2 1.2L12 21l7.2-6.8 1.2-1.2a5.1 5.1 0 0 0 0-7.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Oraciones</span></a>
@@ -1168,7 +1326,6 @@
 
       <section id="playerSection" class="glass-panel player-shell" hidden aria-label="Reproductor de predicación">
         <div class="player-shell-head">
-          <div><p class="player-shell-label">Reproduciendo ahora</p><h2 class="player-shell-title" id="playerShellTitle">Predicación</h2></div>
           <button class="player-close" id="closePlayerButton" type="button" aria-label="Cerrar reproductor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="player-panel">
@@ -1177,7 +1334,6 @@
             <div id="playerPoster" class="player-poster"></div>
             <div class="player-pause-veil"></div>
             <div id="playerClickShield" class="player-click-shield"></div>
-            <div class="player-top-bar"><span id="playerTopTitle" class="player-top-title"></span></div>
             <div id="playerToast" class="player-toast" aria-live="polite"></div>
             <div class="player-center-ui">
               <button type="button" id="centerPlayBtn" class="center-play-btn" onclick="togglePlayPause()" aria-label="Reproducir"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></button>
@@ -1219,10 +1375,13 @@
           </div>
           <div id="playerInfoCard" class="player-info-card">
             <h3 id="vodNowTitle" class="vod-now-title"></h3>
-            <div class="vod-now-meta"><strong id="vodNowPreacher"></strong><span id="vodNowDate"></span><span id="vodNowDuration"></span></div>
+            <div class="vod-now-meta"><strong id="vodNowPreacher"></strong><span id="vodNowDate"></span></div>
             <div class="player-actions">
+              <button type="button" id="heartCurrentButton" class="action-btn heart-action" aria-pressed="false" title="Dar un corazón">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+                <span id="heartCurrentLabel">Dar un corazón</span>
+              </button>
               <button type="button" id="shareBtn" class="action-btn" onclick="compartirVODActual()">Copiar enlace</button>
-              <a id="openYtBtn" class="action-btn" href="#" target="_blank" rel="noopener noreferrer">Ver en YouTube</a>
               <button type="button" class="action-btn danger admin-only" id="deleteCurrentButton" onclick="solicitarEliminarActual()">Eliminar</button>
             </div>
           </div>
@@ -1234,9 +1393,9 @@
           <div class="feed-heading-main"><h2 class="feed-title" id="recentTitle">Predicaciones recientes</h2></div>
         </div>
         <div class="video-grid" id="videoGrid" aria-live="polite" aria-busy="true">
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-avatar skeleton-shimmer"></span><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-avatar skeleton-shimmer"></span><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-avatar skeleton-shimmer"></span><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
+          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
+          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
+          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
         </div>
         <div class="show-more-row" id="showMoreRow" hidden><button type="button" class="show-more-button" id="showMoreButton">Ver todas las predicaciones</button></div>
       </section>
@@ -1349,6 +1508,7 @@
 
     const ADMIN_PASSWORD = 'CambiarClave2026!';
     const ADMIN_SESSION_KEY = 'cuerpo-cristo-actividades-admin';
+    const VOD_HEARTS_STORAGE_KEY = 'cuerpo-cristo-vod-hearts-v1';
     const $ = id => document.getElementById(id);
     const themeToggles = [...document.querySelectorAll('.theme-toggle')];
     const themeModeButtons = [...document.querySelectorAll('[data-theme-mode]')];
@@ -1363,6 +1523,12 @@
     let vodActual = null;
     let vodPendienteEliminar = null;
     let showAllVideos = false;
+    let vodHeartIds = (() => {
+      try {
+        const stored = JSON.parse(localStorage.getItem(VOD_HEARTS_STORAGE_KEY) || '[]');
+        return new Set(Array.isArray(stored) ? stored.filter(id => typeof id === 'string') : []);
+      } catch (_) { return new Set(); }
+    })();
 
     // Estado del reproductor de YouTube con controles propios.
     let ytApiReady = false;
@@ -1381,7 +1547,6 @@
     const playerSectionEl = $('playerSection');
     const playerPosterEl = $('playerPoster');
     const playerClickShieldEl = $('playerClickShield');
-    const playerTopTitleEl = $('playerTopTitle');
     const playerToastEl = $('playerToast');
     const placeholderEl = $('playerPlaceholder');
     const infoCardEl = $('playerInfoCard');
@@ -1456,6 +1621,31 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
     }
+
+    // Corazones personales: se guardan en este navegador, sin cambiar las reglas ni los documentos de Firestore.
+    function actualizarEstadoCorazon() {
+      const button = $('heartCurrentButton');
+      if (!button) return;
+      const liked = Boolean(vodActualId && vodHeartIds.has(vodActualId));
+      button.classList.toggle('is-liked', liked);
+      button.setAttribute('aria-pressed', String(liked));
+      button.title = liked ? 'Quitar corazón' : 'Dar un corazón';
+      $('heartCurrentLabel').textContent = liked ? 'Te gusta' : 'Dar un corazón';
+    }
+
+    function alternarCorazonActual() {
+      if (!vodActualId) return;
+      if (vodHeartIds.has(vodActualId)) {
+        vodHeartIds.delete(vodActualId);
+        showToast('Quitaste tu corazón.');
+      } else {
+        vodHeartIds.add(vodActualId);
+        showToast('Diste un corazón.');
+      }
+      try { localStorage.setItem(VOD_HEARTS_STORAGE_KEY, JSON.stringify([...vodHeartIds])); } catch (_) {}
+      actualizarEstadoCorazon();
+    }
+    $('heartCurrentButton').addEventListener('click', alternarCorazonActual);
     function openModal(overlay) {
       if (!overlay) return;
       overlay.setAttribute('aria-hidden', 'false');
@@ -1791,7 +1981,10 @@
 
     // Atajos de teclado del reproductor.
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') return;
+      if (event.key === 'Escape') {
+        if (!playerSectionEl.hidden && !document.querySelector('.modal-overlay.open')) cerrarPanelReproductor();
+        return;
+      }
       const target = event.target;
       const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || !vodActualId || document.querySelector('.modal-overlay.open')) return;
@@ -1901,11 +2094,6 @@
 
       const details = document.createElement('div');
       details.className = 'media-card-details';
-      const avatar = document.createElement('img');
-      avatar.className = 'channel-avatar';
-      avatar.src = 'oraciones/logo.png';
-      avatar.alt = 'I.E.B. Cuerpo de Cristo';
-      avatar.loading = 'lazy';
       const text = document.createElement('div');
       text.className = 'media-text';
       const title = document.createElement('h3');
@@ -1915,7 +2103,7 @@
       meta.className = 'media-meta';
       meta.textContent = `${vod.preacher || 'I.E.B. Cuerpo de Cristo'} · ${formatearFecha(vod.createdAt)}`;
       text.append(title, meta);
-      details.append(avatar, text);
+      details.append(text);
       openButton.append(details);
       openButton.addEventListener('click', () => reproducirVOD(vod, true));
       card.append(openButton);
@@ -2020,13 +2208,12 @@
       vodActual = vod;
       const isShort = tipoContenido(vod) === 'short';
       playerSectionEl.hidden = false;
+      document.body.classList.add('vod-player-open');
       playerSectionEl.classList.toggle('is-short', isShort);
       playerStageEl.classList.toggle('is-short', isShort);
       playerStageEl.classList.add('show-poster', 'is-paused');
       playerStageEl.classList.remove('is-ended', 'is-buffering');
       playerPosterEl.style.backgroundImage = `url("${obtenerMiniaturaYT(vod)}")`;
-      playerTopTitleEl.textContent = vod.title || (isShort ? 'Short' : 'Predicación');
-      $('playerShellTitle').textContent = vod.title || 'Predicación';
       placeholderEl.classList.add('hidden');
       cargarVideoEnPlayer(ytId, autoPlay);
 
@@ -2034,12 +2221,9 @@
       $('vodNowPreacher').textContent = vod.preacher || 'I.E.B. Cuerpo de Cristo';
       $('vodNowDate').textContent = formatearFecha(vod.createdAt);
       const duration = formatearDuracion(vod.duration);
-      $('vodNowDuration').textContent = duration ? `Duración: ${duration}` : (isShort ? 'Short' : '');
       $('timeTotal').textContent = duration || '00:00';
-      $('openYtBtn').href = isShort
-        ? `https://www.youtube.com/shorts/${ytId}`
-        : `https://www.youtube.com/watch?v=${ytId}`;
       infoCardEl.classList.add('visible');
+      actualizarEstadoCorazon();
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('v', vod.id);
@@ -2048,16 +2232,21 @@
       renderizarVODs();
     }
 
-    $('closePlayerButton').addEventListener('click', () => {
+    function cerrarPanelReproductor() {
       if (ytPlayer && ytPlayerReady) { try { ytPlayer.pauseVideo(); } catch (_) {} }
       playerSectionEl.hidden = true;
       playerSectionEl.classList.remove('is-short');
       playerStageEl.classList.remove('is-short');
+      document.body.classList.remove('vod-player-open');
       try {
         const url = new URL(window.location.href);
         url.searchParams.delete('v');
         window.history.replaceState({}, '', url.toString());
       } catch (_) {}
+    }
+    $('closePlayerButton').addEventListener('click', cerrarPanelReproductor);
+    playerSectionEl.addEventListener('click', event => {
+      if (event.target === playerSectionEl) cerrarPanelReproductor();
     });
 
     async function compartirVODActual() {
@@ -2103,6 +2292,7 @@
           vodActual = null;
           if (ytPlayer && ytPlayerReady) { try { ytPlayer.stopVideo(); } catch (_) {} }
           playerSectionEl.hidden = true;
+          document.body.classList.remove('vod-player-open');
           playerStageEl.classList.remove('is-short');
           playerSectionEl.classList.remove('is-short');
           detenerProgreso();
@@ -2222,11 +2412,11 @@
             if (updated) {
               vodActual = updated;
               $('vodNowTitle').textContent = updated.title || 'Predicación';
-              $('playerShellTitle').textContent = updated.title || 'Predicación';
-            } else {
+                    } else {
               vodActualId = null;
               vodActual = null;
               playerSectionEl.hidden = true;
+              document.body.classList.remove('vod-player-open');
             }
           }
 
