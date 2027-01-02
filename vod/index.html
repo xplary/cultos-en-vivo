@@ -1584,6 +1584,155 @@
       .player-shell.is-short .player-main-column .player-stage { height:min(58dvh,560px); width:auto; max-width:100%; aspect-ratio:9/16; }
     }
 
+
+
+    /* Esqueletos VOD alineados con la estructura y dimensiones de las tarjetas reales. */
+    .video-grid > .skeleton-card,
+    .shorts-grid > .skeleton-card {
+      display:block !important;
+      width:100%;
+      height:auto !important;
+      min-height:0 !important;
+      align-self:start;
+      padding:0 !important;
+      border:0 !important;
+      border-radius:0 !important;
+      background:transparent !important;
+      box-shadow:none !important;
+    }
+    .skeleton-video-thumb {
+      display:block;
+      width:100%;
+      height:auto !important;
+      aspect-ratio:16/9;
+      border-radius:0 !important;
+      background:var(--surface-soft);
+    }
+    .skeleton-video-info {
+      display:block !important;
+      width:100%;
+      padding:10px 1px 0 !important;
+      margin:0;
+    }
+    .vod-skeleton-title-lines {
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      width:100%;
+      margin:0 0 8px;
+    }
+    .vod-skeleton-bar {
+      position:relative;
+      display:block;
+      height:11px;
+      width:88%;
+      margin:0;
+      border-radius:0 !important;
+      background:var(--surface-soft);
+    }
+    .vod-skeleton-bar.is-title-short { width:62%; }
+    .vod-skeleton-bar.is-meta { width:48%; height:9px; }
+    .skeleton-short-thumb {
+      position:relative;
+      display:block;
+      width:100%;
+      height:auto !important;
+      aspect-ratio:9/15.5;
+      overflow:hidden;
+      border-radius:0 !important;
+      background:var(--surface-soft);
+    }
+    .vod-skeleton-short-title {
+      position:absolute;
+      z-index:2;
+      left:10px;
+      right:10px;
+      bottom:12px;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .vod-skeleton-short-title .vod-skeleton-bar {
+      height:9px;
+      width:94%;
+      background:rgba(255,255,255,.23);
+    }
+    .vod-skeleton-short-title .vod-skeleton-bar.is-title-short { width:68%; }
+    .skeleton-short-meta {
+      display:block;
+      width:74%;
+      height:9px;
+      margin:9px 1px 0 !important;
+      border-radius:0 !important;
+    }
+
+    /* En escritorio, alinear el iframe con la superficie visible y dejar un solo botón central propio. */
+    @media (min-width:761px) {
+      .player-stage:not(.is-short) .yt-mount {
+        top:0 !important;
+        height:100% !important;
+      }
+      .player-stage:not(.is-short) .center-play-btn {
+        background:rgba(20,8,12,.98) !important;
+        -webkit-backdrop-filter:none !important;
+        backdrop-filter:none !important;
+      }
+    }
+
+    /* En móviles también se usa el reproductor propio: sin controles ni capas de YouTube. */
+    @media(max-width:760px) {
+      .player-shell .yt-mount,
+      .player-shell .yt-mount iframe {
+        pointer-events:none !important;
+      }
+      .player-shell .player-click-shield {
+        display:block !important;
+        pointer-events:auto !important;
+      }
+      .player-shell .custom-controls {
+        display:flex !important;
+        opacity:1 !important;
+        transform:none !important;
+        pointer-events:auto !important;
+        padding:24px 9px max(9px, env(safe-area-inset-bottom)) !important;
+        gap:6px !important;
+      }
+      .player-shell .custom-controls .seek-wrap {
+        height:20px;
+        touch-action:none;
+      }
+      .player-shell .custom-controls .controls-row {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:4px;
+        min-width:0;
+      }
+      .player-shell .custom-controls .controls-left,
+      .player-shell .custom-controls .controls-right {
+        min-width:0;
+        gap:3px;
+      }
+      .player-shell .custom-controls .ctrl-btn {
+        flex:0 0 auto;
+        width:32px;
+        height:32px;
+      }
+      .player-shell .custom-controls .volume-slider {
+        width:45px;
+      }
+      .player-shell .custom-controls .time-label {
+        white-space:nowrap;
+        font-size:10px;
+      }
+      .player-shell .custom-controls .speed-btn {
+        width:36px;
+        font-size:10px;
+      }
+      .player-shell .custom-controls .controls-right { margin-left:auto; }
+      .player-shell .center-play-btn { pointer-events:auto !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -1623,7 +1772,7 @@
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/sala"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 10 5.5-3v10l-5.5-3M8 10.2h2.5M9.25 8.95v2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Meet Sala</span></a>
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="2" stroke="currentColor" stroke-width="1.7"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>En vivo</span></a>
         <a class="side-link" href="https://xplary.github.io/cultos-en-vivo/actividades/"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 2.5v4M16.5 2.5v4M3 9h18M8 14h3m-3 3h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="m15 14 1.5 1.5L19 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Actividades</span></a>
-        <a class="side-link is-active" href="https://xplary.github.io/cultos-en-vivo/vod.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="m10 8 6 4-6 4V8Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg><span>Predicas</span><b class="side-link-dot"></b></a>
+        <a class="side-link is-active" href="https://xplary.github.io/cultos-en-vivo/vod/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="m10 8 6 4-6 4V8Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg><span>Predicas</span><b class="side-link-dot"></b></a>
       </nav>
       <div class="sidebar-bottom">Diseñado por Asoc. Jóvenes de la Iglesia</div>
     </aside>
@@ -1727,9 +1876,9 @@
           <div class="feed-heading-main"><h2 class="feed-title" id="recentTitle">Predicaciones recientes</h2></div>
         </div>
         <div class="video-grid" id="videoGrid" aria-live="polite" aria-busy="true">
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><span class="skeleton-lines"><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line skeleton-shimmer"></i><i class="skeleton-line short skeleton-shimmer"></i></span></div></div>
+          <div class="skeleton-card skeleton-video-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><div class="vod-skeleton-title-lines"><i class="vod-skeleton-bar skeleton-shimmer"></i><i class="vod-skeleton-bar is-title-short skeleton-shimmer"></i></div><i class="vod-skeleton-bar is-meta skeleton-shimmer"></i></div></div>
+          <div class="skeleton-card skeleton-video-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><div class="vod-skeleton-title-lines"><i class="vod-skeleton-bar skeleton-shimmer"></i><i class="vod-skeleton-bar is-title-short skeleton-shimmer"></i></div><i class="vod-skeleton-bar is-meta skeleton-shimmer"></i></div></div>
+          <div class="skeleton-card skeleton-video-card" aria-hidden="true"><div class="skeleton-video-thumb skeleton-shimmer"></div><div class="skeleton-video-info"><div class="vod-skeleton-title-lines"><i class="vod-skeleton-bar skeleton-shimmer"></i><i class="vod-skeleton-bar is-title-short skeleton-shimmer"></i></div><i class="vod-skeleton-bar is-meta skeleton-shimmer"></i></div></div>
         </div>
         <div class="show-more-row" id="showMoreRow" hidden><button type="button" class="show-more-button" id="showMoreButton">Ver todas las predicaciones</button></div>
       </section>
@@ -1741,11 +1890,11 @@
           </div>
         </div>
         <div class="shorts-grid" id="shortsGrid" aria-live="polite" aria-busy="true">
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"></div><div class="skeleton-short-meta skeleton-shimmer"></div></div>
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"></div><div class="skeleton-short-meta skeleton-shimmer"></div></div>
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"></div><div class="skeleton-short-meta skeleton-shimmer"></div></div>
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"></div><div class="skeleton-short-meta skeleton-shimmer"></div></div>
-          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"></div><div class="skeleton-short-meta skeleton-shimmer"></div></div>
+          <div class="skeleton-card skeleton-short-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"><span class="vod-skeleton-short-title"><i class="vod-skeleton-bar skeleton-shimmer"></i><i class="vod-skeleton-bar is-title-short skeleton-shimmer"></i></span></div><i class="skeleton-short-meta vod-skeleton-bar skeleton-shimmer"></i></div>
+          <div class="skeleton-card skeleton-short-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"><span class="vod-skeleton-short-title"><i class="vod-skeleton-bar skeleton-shimmer"></i><i class="vod-skeleton-bar is-title-short skeleton-shimmer"></i></span></div><i class="skeleton-short-meta vod-skeleton-bar skeleton-shimmer"></i></div>
+          <div class="skeleton-card skeleton-short-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"><span class="vod-skeleton-short-title"><i class="vod-skeleton-bar skeleton-shimmer"></i><i class="vod-skeleton-bar is-title-short skeleton-shimmer"></i></span></div><i class="skeleton-short-meta vod-skeleton-bar skeleton-shimmer"></i></div>
+          <div class="skeleton-card skeleton-short-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"><span class="vod-skeleton-short-title"><i class="vod-skeleton-bar skeleton-shimmer"></i><i class="vod-skeleton-bar is-title-short skeleton-shimmer"></i></span></div><i class="skeleton-short-meta vod-skeleton-bar skeleton-shimmer"></i></div>
+          <div class="skeleton-card skeleton-short-card" aria-hidden="true"><div class="skeleton-short-thumb skeleton-shimmer"><span class="vod-skeleton-short-title"><i class="vod-skeleton-bar skeleton-shimmer"></i><i class="vod-skeleton-bar is-title-short skeleton-shimmer"></i></span></div><i class="skeleton-short-meta vod-skeleton-bar skeleton-shimmer"></i></div>
         </div>
       </section>
     </main>
@@ -2137,19 +2286,18 @@
       playerStageEl.classList.remove('is-ended');
 
       if (!ytPlayer) {
-        const isMobilePlayer = window.matchMedia('(max-width: 760px)').matches;
-        // En móviles se usan controles nativos de YouTube: los navegadores
-        // táctiles gestionan mejor el inicio, pausa y pantalla completa así.
+        // En todos los dispositivos se ocultan los controles nativos de YouTube.
+        // La interfaz propia de VOD controla reproducción, volumen, progreso y pantalla completa.
         const stageRect = playerStageEl.getBoundingClientRect();
         const playerVars = {
           autoplay: autoPlay ? 1 : 0,
-          controls: isMobilePlayer ? 1 : 0,
+          controls: 0,
           modestbranding: 1,
           rel: 0,
           iv_load_policy: 3,
           cc_load_policy: 0,
-          disablekb: isMobilePlayer ? 0 : 1,
-          fs: isMobilePlayer ? 1 : 0,
+          disablekb: 1,
+          fs: 0,
           playsinline: 1,
           enablejsapi: 1
         };
@@ -2175,7 +2323,7 @@
                 iframe.style.width = '100%';
                 iframe.style.height = '100%';
                 iframe.style.border = '0';
-                iframe.style.pointerEvents = window.matchMedia('(max-width: 760px)').matches ? 'auto' : 'none';
+                iframe.style.pointerEvents = 'none';
               } catch (_) {}
               event.target.setVolume(lastVolume);
               desactivarSubtitulosYT(event.target);
