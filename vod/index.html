@@ -190,6 +190,166 @@
     }
     @media(min-width:761px){.mobile-header{display:none!important}}
   
+  
+
+    /* Ajustes solicitados: buscador alineado a la izquierda y metadatos más legibles. */
+    .vod-toolbar {
+      grid-template-columns:minmax(280px,460px) minmax(0,1fr) auto !important;
+    }
+    .vod-toolbar .vod-search-wrap {
+      grid-column:1 !important;
+      justify-self:start !important;
+      margin-left:0 !important;
+    }
+    .vod-toolbar .toolbar-actions {
+      grid-column:3 !important;
+      justify-self:end !important;
+    }
+    .media-title {
+      font-size:16px !important;
+      line-height:1.38 !important;
+      font-weight:700 !important;
+    }
+    .media-meta {
+      font-size:13px !important;
+      line-height:1.5 !important;
+      font-weight:500 !important;
+    }
+    .short-overlay-title {
+      font-size:15px !important;
+      line-height:1.42 !important;
+    }
+    .short-card .media-meta {
+      font-size:13px !important;
+      line-height:1.5 !important;
+    }
+
+    /* El reproductor móvil ocupa el alto disponible y deja recomendaciones debajo. */
+    @media(max-width:760px) {
+      .vod-toolbar {
+        grid-template-columns:minmax(0,1fr) !important;
+        justify-items:start !important;
+      }
+      .vod-toolbar .vod-search-wrap {
+        grid-column:1 !important;
+        width:100% !important;
+        justify-self:start !important;
+      }
+      .player-shell,
+      .player-shell.glass-panel {
+        align-items:stretch !important;
+        justify-content:flex-start !important;
+        gap:4px !important;
+        padding:max(5px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom)) !important;
+        overflow-x:hidden !important;
+        overflow-y:auto !important;
+        -webkit-overflow-scrolling:touch;
+        overscroll-behavior-y:contain;
+      }
+      .player-shell-head {
+        width:100% !important;
+        min-height:38px !important;
+        flex:0 0 38px !important;
+        padding:0 12px !important;
+      }
+      .player-shell .player-panel {
+        display:flex !important;
+        flex:0 0 auto !important;
+        flex-direction:column !important;
+        align-items:stretch !important;
+        gap:14px !important;
+        width:100% !important;
+        max-height:none !important;
+        padding:0 0 20px !important;
+        overflow:visible !important;
+        border:0 !important;
+        background:transparent !important;
+        box-shadow:none !important;
+      }
+      .player-main-column {
+        width:100% !important;
+        max-height:none !important;
+        overflow:visible !important;
+        gap:10px !important;
+      }
+      .player-main-column .player-stage {
+        width:100% !important;
+        height:auto !important;
+        min-height:0 !important;
+        max-height:none !important;
+        aspect-ratio:16/9 !important;
+        margin:0 !important;
+        border:0 !important;
+        border-radius:0 !important;
+      }
+      .yt-mount,
+      .player-shell.is-short .yt-mount {
+        top:0 !important;
+        left:0 !important;
+        width:100% !important;
+        height:100% !important;
+        pointer-events:auto !important;
+      }
+      .yt-mount iframe {
+        position:absolute !important;
+        inset:0 !important;
+        display:block !important;
+        width:100% !important;
+        height:100% !important;
+        min-width:100% !important;
+        min-height:100% !important;
+        pointer-events:auto !important;
+      }
+      .player-click-shield,
+      .custom-controls {
+        display:none !important;
+      }
+      .player-center-ui { z-index:7 !important; }
+      .center-play-btn { pointer-events:auto !important; }
+      .player-shell .player-info-card {
+        display:flex !important;
+        width:100% !important;
+        max-width:none !important;
+        padding:12px 13px 0 !important;
+      }
+      .player-shell .vod-now-title { font-size:18px !important; }
+      .player-shell .vod-now-meta { font-size:12px !important; }
+      .player-shell .player-actions { flex-wrap:wrap; }
+      .player-recommendations {
+        width:100% !important;
+        max-height:none !important;
+        padding:15px 13px 0 !important;
+        border-left:0 !important;
+        border-top:1px solid var(--line) !important;
+        overflow:visible !important;
+      }
+      .player-recommendations-list {
+        display:flex !important;
+        flex-direction:column !important;
+        gap:14px !important;
+        overflow:visible !important;
+        padding:0 !important;
+      }
+      .player-recommendation {
+        grid-template-columns:minmax(112px,38%) minmax(0,1fr) !important;
+        gap:12px !important;
+      }
+      .player-recommendation-name { font-size:15px !important; }
+      .player-recommendation-meta { font-size:12px !important; }
+      .player-shell.is-short .player-main-column { align-items:center !important; }
+      .player-shell.is-short .player-main-column .player-stage {
+        width:auto !important;
+        height:min(62dvh,560px) !important;
+        max-width:100% !important;
+        aspect-ratio:9/16 !important;
+        margin:0 auto !important;
+      }
+      .media-title { font-size:17px !important; }
+      .media-meta { font-size:14px !important; }
+      .short-overlay-title { font-size:16px !important; }
+      .short-card .media-meta { font-size:14px !important; }
+    }
+
   </style>
   <style>
     /* Reproductor personalizado heredado de vod.html */
@@ -864,7 +1024,7 @@
     @keyframes vodSkeletonShimmer { to { transform:translateX(105%); } }
     html[data-theme="light"] .skeleton-shimmer::after { background:linear-gradient(100deg,transparent 18%,rgba(255,255,255,.2) 38%,rgba(255,255,255,.72) 50%,rgba(255,255,255,.2) 62%,transparent 82%); }
     .skeleton-video-thumb { width:100%;aspect-ratio:16/9;background:var(--surface-soft); }
-    .skeleton-video-info { display:grid;grid-template-columns:35px minmax(0,1fr);align-items:start;gap:10px;padding:11px 1px 0; }
+    .skeleton-video-info { display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px;padding:11px 1px 0; }
     .skeleton-avatar { width:34px;height:34px;border-radius:50%; }
     .skeleton-lines { min-width:0;display:flex;flex-direction:column;gap:8px;padding-top:2px; }
     .skeleton-line { display:block;height:8px;width:100%; }
@@ -1699,6 +1859,10 @@
     let vodActual = null;
     let vodPendienteEliminar = null;
     let showAllVideos = false;
+    let vodDataLoaded = false;
+    let pendingHistoryVideoId = null;
+    let vodHistoryDepth = 0;
+    const VOD_BASE_HREF = 'https://xplary.github.io/cultos-en-vivo/vod/';
     let vodHeartIds = (() => {
       try {
         const stored = JSON.parse(localStorage.getItem(VOD_HEARTS_STORAGE_KEY) || '[]');
@@ -1973,15 +2137,19 @@
       playerStageEl.classList.remove('is-ended');
 
       if (!ytPlayer) {
+        const isMobilePlayer = window.matchMedia('(max-width: 760px)').matches;
+        // En móviles se usan controles nativos de YouTube: los navegadores
+        // táctiles gestionan mejor el inicio, pausa y pantalla completa así.
+        const stageRect = playerStageEl.getBoundingClientRect();
         const playerVars = {
           autoplay: autoPlay ? 1 : 0,
-          controls: 0,
+          controls: isMobilePlayer ? 1 : 0,
           modestbranding: 1,
           rel: 0,
           iv_load_policy: 3,
           cc_load_policy: 0,
-          disablekb: 1,
-          fs: 0,
+          disablekb: isMobilePlayer ? 0 : 1,
+          fs: isMobilePlayer ? 1 : 0,
           playsinline: 1,
           enablejsapi: 1
         };
@@ -1991,8 +2159,8 @@
 
         ytPlayer = new YT.Player('ytMount', {
           host: 'https://www.youtube-nocookie.com',
-          width: '100%',
-          height: '100%',
+          width: Math.max(1, Math.round(stageRect.width || 640)),
+          height: Math.max(1, Math.round(stageRect.height || 360)),
           videoId: ytId,
           playerVars,
           events: {
@@ -2000,11 +2168,14 @@
               ytPlayerReady = true;
               try {
                 const iframe = event.target.getIframe();
-                iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+                iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
                 iframe.setAttribute('allowfullscreen', '');
-                // YouTube requiere poder identificar el origen en las reproducciones insertadas.
+                // El referrer permite a YouTube identificar el sitio que inserta el video.
                 iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-                iframe.style.pointerEvents = 'none';
+                iframe.style.width = '100%';
+                iframe.style.height = '100%';
+                iframe.style.border = '0';
+                iframe.style.pointerEvents = window.matchMedia('(max-width: 760px)').matches ? 'auto' : 'none';
               } catch (_) {}
               event.target.setVolume(lastVolume);
               desactivarSubtitulosYT(event.target);
@@ -2466,6 +2637,12 @@
       const shorts = source.filter(vod => tipoContenido(vod) === 'short');
 
       const videoGrid = $('videoGrid');
+      const shortsGrid = $('shortsGrid');
+      if (!vodDataLoaded) {
+        videoGrid.setAttribute('aria-busy', 'true');
+        shortsGrid.setAttribute('aria-busy', 'true');
+        return;
+      }
       videoGrid.setAttribute('aria-busy', 'false');
       videoGrid.replaceChildren();
       if (!videos.length) {
@@ -2484,7 +2661,6 @@
       showMoreRow.hidden = Boolean(query) || videos.length <= 3;
       $('showMoreButton').textContent = showAllVideos ? 'Mostrar solo las tres recientes' : 'Ver todas las predicaciones';
 
-      const shortsGrid = $('shortsGrid');
       shortsGrid.setAttribute('aria-busy', 'false');
       shortsGrid.replaceChildren();
       if (!shorts.length) {
@@ -2567,9 +2743,54 @@
       });
     }
 
-    function reproducirVOD(vod, autoPlay = false) {
+    function crearURLVOD(videoId) {
+      const url = new URL(VOD_BASE_HREF);
+      if (videoId) url.searchParams.set('v', videoId);
+      return url.toString();
+    }
+
+    function guardarVideoEnHistorial(videoId) {
+      try {
+        const state = history.state || {};
+        const currentUrl = new URL(window.location.href);
+        const currentId = state.vodPlayer && state.vodId
+          ? state.vodId
+          : currentUrl.searchParams.get('v');
+
+        if (currentId === videoId) {
+          vodHistoryDepth = Number(state.vodDepth || vodHistoryDepth || 0);
+          history.replaceState({ ...state, vodPlayer: true, vodId: videoId, vodDepth: vodHistoryDepth }, '', crearURLVOD(videoId));
+          return;
+        }
+
+        if (!currentId && !state.vodPlayer) {
+          history.replaceState({ vodPlayer: false, vodDepth: 0 }, '', VOD_BASE_HREF);
+          vodHistoryDepth = 0;
+        }
+
+        const depth = Math.max(0, Number(state.vodDepth || vodHistoryDepth || 0)) + 1;
+        vodHistoryDepth = depth;
+        history.pushState({ vodPlayer: true, vodId: videoId, vodDepth: depth }, '', crearURLVOD(videoId));
+      } catch (error) {
+        console.warn('No se pudo actualizar el historial del reproductor:', error);
+      }
+    }
+
+    function cerrarPanelReproductorVisual() {
+      if (ytPlayer && ytPlayerReady) { try { ytPlayer.pauseVideo(); } catch (_) {} }
+      playerSectionEl.hidden = true;
+      playerSectionEl.classList.remove('is-short');
+      playerStageEl.classList.remove('is-short');
+      document.body.classList.remove('vod-player-open');
+      vodActualId = null;
+      vodActual = null;
+    }
+
+    function reproducirVOD(vod, autoPlay = false, options = {}) {
+      if (!vod) return;
       const ytId = extraerYouTubeId(vod.youtubeId || vod.youtubeUrl || vod.videoUrl);
       if (!ytId) return;
+      if (!options.fromHistory) guardarVideoEnHistorial(vod.id);
       vodActualId = vod.id;
       vodActual = vod;
       const isShort = tipoContenido(vod) === 'short';
@@ -2591,26 +2812,48 @@
       infoCardEl.classList.add('visible');
       actualizarEstadoCorazon();
       renderizarRecomendacionesVOD(vod);
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('v', vod.id);
-        window.history.replaceState({}, '', url.toString());
-      } catch (_) {}
       renderizarVODs();
     }
 
     function cerrarPanelReproductor() {
-      if (ytPlayer && ytPlayerReady) { try { ytPlayer.pauseVideo(); } catch (_) {} }
-      playerSectionEl.hidden = true;
-      playerSectionEl.classList.remove('is-short');
-      playerStageEl.classList.remove('is-short');
-      document.body.classList.remove('vod-player-open');
+      const state = history.state || {};
+      const depth = Number(state.vodDepth || vodHistoryDepth || 0);
+      if (state.vodPlayer && depth > 0) {
+        history.go(-depth);
+        return;
+      }
       try {
-        const url = new URL(window.location.href);
-        url.searchParams.delete('v');
-        window.history.replaceState({}, '', url.toString());
+        history.replaceState({ vodPlayer: false, vodDepth: 0 }, '', VOD_BASE_HREF);
       } catch (_) {}
+      vodHistoryDepth = 0;
+      cerrarPanelReproductorVisual();
     }
+
+    window.addEventListener('popstate', event => {
+      const state = event.state || {};
+      const requestedId = (state.vodPlayer && state.vodId) ||
+        new URLSearchParams(window.location.search).get('v');
+      vodHistoryDepth = Number(state.vodDepth || 0);
+
+      if (requestedId) {
+        const requested = todosLosVODs.find(vod => vod.id === requestedId);
+        if (requested) {
+          pendingHistoryVideoId = null;
+          reproducirVOD(requested, false, { fromHistory: true });
+        } else if (vodDataLoaded) {
+          pendingHistoryVideoId = null;
+          cerrarPanelReproductorVisual();
+          vodHistoryDepth = 0;
+          try { history.replaceState({ vodPlayer: false, vodDepth: 0 }, '', VOD_BASE_HREF); } catch (_) {}
+        } else {
+          pendingHistoryVideoId = requestedId;
+          cerrarPanelReproductorVisual();
+        }
+      } else {
+        pendingHistoryVideoId = null;
+        cerrarPanelReproductorVisual();
+      }
+    });
     $('closePlayerButton').addEventListener('click', cerrarPanelReproductor);
     playerSectionEl.addEventListener('click', event => {
       if (event.target === playerSectionEl) cerrarPanelReproductor();
@@ -2618,14 +2861,13 @@
 
     async function compartirVODActual() {
       if (!vodActualId) return;
-      const url = new URL(window.location.href);
-      url.searchParams.set('v', vodActualId);
+      const url = crearURLVOD(vodActualId);
       try {
-        await navigator.clipboard.writeText(url.toString());
+        await navigator.clipboard.writeText(url);
         $('shareBtn').textContent = '¡Enlace copiado!';
         setTimeout(() => $('shareBtn').textContent = 'Copiar enlace', 2000);
       } catch (_) {
-        prompt('Copia este enlace:', url.toString());
+        prompt('Copia este enlace:', url);
       }
     }
 
@@ -2663,11 +2905,8 @@
           playerStageEl.classList.remove('is-short');
           playerSectionEl.classList.remove('is-short');
           detenerProgreso();
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('v');
-            window.history.replaceState({}, '', url.toString());
-          } catch (_) {}
+          vodHistoryDepth = 0;
+          try { history.replaceState({ vodPlayer: false, vodDepth: 0 }, '', VOD_BASE_HREF); } catch (_) {}
         }
         showToast('Contenido eliminado.');
       } catch (error) {
@@ -2768,6 +3007,7 @@
         db = firebase.firestore();
         $('databaseError').hidden = true;
         vodsUnsubscribe = db.collection('vods').onSnapshot(snapshot => {
+          vodDataLoaded = true;
           todosLosVODs = snapshot.docs
             .map(doc => ({ id:doc.id, ...doc.data() }))
             .filter(vod => extraerYouTubeId(vod.youtubeId || vod.youtubeUrl || vod.videoUrl))
@@ -2780,19 +3020,28 @@
               vodActual = updated;
               $('vodNowTitle').textContent = updated.title || 'Predicación';
                     } else {
-              vodActualId = null;
-              vodActual = null;
-              playerSectionEl.hidden = true;
-              document.body.classList.remove('vod-player-open');
+              cerrarPanelReproductorVisual();
+              vodHistoryDepth = 0;
+              try { history.replaceState({ vodPlayer: false, vodDepth: 0 }, '', VOD_BASE_HREF); } catch (_) {}
             }
           }
 
-          if (!vodActualId) {
-            const requestedId = new URLSearchParams(window.location.search).get('v');
-            const requested = requestedId && todosLosVODs.find(vod => vod.id === requestedId);
-            if (requested) reproducirVOD(requested, false);
+          const requestedId = pendingHistoryVideoId ||
+            (history.state && history.state.vodId) ||
+            new URLSearchParams(window.location.search).get('v');
+          if (requestedId) {
+            const requested = todosLosVODs.find(vod => vod.id === requestedId);
+            if (requested) {
+              pendingHistoryVideoId = null;
+              reproducirVOD(requested, false, { fromHistory: true });
+            } else {
+              pendingHistoryVideoId = null;
+              vodHistoryDepth = 0;
+              try { history.replaceState({ vodPlayer: false, vodDepth: 0 }, '', VOD_BASE_HREF); } catch (_) {}
+            }
           }
         }, error => {
+          vodDataLoaded = true;
           console.error('No se pudo cargar Firestore:', error);
           const errorCode = error && error.code ? error.code : 'unknown';
           const extraHelp = errorCode === 'permission-denied'
@@ -2808,6 +3057,7 @@
           $('shortsGrid').innerHTML = '<div class="feed-empty"><strong>No se pudieron cargar los Shorts</strong>Comprueba la conexión o las reglas de la base de datos.</div>';
         });
       } catch (error) {
+        vodDataLoaded = true;
         console.error('No se pudo iniciar Firebase:', error);
         $('databaseError').hidden = false;
         $('databaseError').textContent = 'No se pudo iniciar Firebase. Revisa la configuración del proyecto.';
