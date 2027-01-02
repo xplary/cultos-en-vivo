@@ -966,8 +966,12 @@
     .vod-admin-actions { display:flex;align-items:center;gap:9px; }
     .vod-search-wrap { position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:0 14px;min-height:43px;border:1px solid var(--line);border-radius:15px;background:var(--surface);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);box-shadow:var(--shadow-soft); }
     .vod-search-wrap:focus-within { z-index:95; }
-    .vod-search-wrap svg { width:17px;height:17px;flex:0 0 auto;color:var(--soft); }
-    .vod-search-wrap input { width:100%;min-width:0;height:41px;border:0;outline:none;background:transparent;color:var(--text);font-size:11px;font-weight:600; }
+    .vod-search-wrap svg { width:23px;height:23px;flex:0 0 auto;color:var(--soft); }
+    .vod-search-wrap input {
+      width:100%;min-width:0;height:41px;border:0;outline:none;background:transparent;color:var(--text);
+      font-family:"Google Sans Flex","Manrope",sans-serif;
+      font-size:21px;font-weight:500;letter-spacing:-.035em;line-height:1.1;
+    }
     .vod-search-wrap input::placeholder {
       color:var(--soft);
       font-family:"Google Sans Flex","Manrope",sans-serif;
@@ -1821,6 +1825,47 @@
       .player-shell .center-play-btn { pointer-events:auto !important; }
     }
 
+    /* Marca editorial del reproductor: solo escritorio, fuera del marco del video. */
+    .vod-channel-brand {
+      display:flex;
+      align-items:center;
+      align-self:flex-start;
+      gap:10px;
+      min-height:24px;
+      margin:0 0 -2px 1px;
+      padding:0 2px;
+      color:var(--text);
+      line-height:1;
+    }
+    .vod-channel-brand-name {
+      color:var(--text);
+      font-family:"Roboto",Arial,sans-serif;
+      font-size:12px;
+      font-weight:800;
+      letter-spacing:.16em;
+      line-height:1;
+      white-space:nowrap;
+    }
+    .vod-channel-brand-tag {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:19px;
+      padding:0 7px;
+      border-radius:0;
+      background:#c63849;
+      color:#fff;
+      font-family:"Roboto",Arial,sans-serif;
+      font-size:9px;
+      font-weight:700;
+      letter-spacing:.035em;
+      line-height:1;
+      white-space:nowrap;
+    }
+    @media(max-width:760px) {
+      .vod-channel-brand { display:none !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -1871,10 +1916,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"></circle><path d="m16.5 16.5 4 4"></path></svg>
           <input type="search" id="searchInput" placeholder="Buscar" autocomplete="off" aria-label="Buscar" aria-autocomplete="list" aria-controls="searchHistoryPanel" aria-expanded="false">
           <div class="search-history-panel" id="searchHistoryPanel" hidden>
-            <div class="search-history-heading">
-              <span>Búsquedas recientes</span>
-              <button class="search-history-clear" id="clearSearchHistoryButton" type="button">Borrar historial</button>
-            </div>
             <div class="search-history-list" id="searchHistoryList"></div>
           </div>
         </div>
@@ -1900,6 +1941,10 @@
         </div>
         <div class="player-panel">
           <div class="player-main-column">
+          <div class="vod-channel-brand" aria-label="Cuerpo de Cristo, Predicas">
+            <span class="vod-channel-brand-name">CUERPO DE CRISTO</span>
+            <span class="vod-channel-brand-tag">Predicas</span>
+          </div>
           <div id="playerStage" class="player-stage is-paused show-poster controls-visible">
             <div id="ytMount" class="yt-mount"></div>
             <div id="playerPoster" class="player-poster"></div>
@@ -3020,11 +3065,6 @@
       }
     });
     searchInputEl.addEventListener('change', () => { guardarHistorialBusqueda(searchInputEl.value); cerrarHistorialBusqueda(); });
-    $('clearSearchHistoryButton').addEventListener('click', () => {
-      vodSearchHistory = [];
-      try { localStorage.removeItem(VOD_SEARCH_HISTORY_KEY); } catch (_) {}
-      cerrarHistorialBusqueda();
-    });
     document.addEventListener('pointerdown', event => {
       const searchWrap = document.querySelector('.vod-search-wrap');
       if (searchWrap && !searchWrap.contains(event.target)) cerrarHistorialBusqueda();
