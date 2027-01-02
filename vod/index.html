@@ -351,6 +351,23 @@
       .short-card .media-meta { font-size:14px !important; }
     }
 
+    /* En escritorio, la X queda fuera del flujo y deja libre el espacio superior de la marca. */
+    @media (min-width:761px) {
+      .player-shell-head {
+        position:absolute !important;
+        top:clamp(10px,2.5vw,28px) !important;
+        right:clamp(10px,2.5vw,28px) !important;
+        width:auto !important;
+        min-height:0 !important;
+        margin:0 !important;
+        z-index:20;
+        pointer-events:none;
+      }
+      .player-shell-head .player-close {
+        pointer-events:auto;
+      }
+    }
+
   </style>
   <style>
     /* Reproductor personalizado heredado de vod.html */
@@ -1840,9 +1857,9 @@
     }
     .vod-channel-brand-image {
       display:block;
-      width:220px;
+      width:209px;
       height:auto;
-      max-width:min(90vw,220px);
+      max-width:min(90vw,209px);
       object-fit:contain;
       object-position:left center;
     }
